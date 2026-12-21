@@ -1,1 +1,23 @@
-# gumed-schedule
+# GUMed Schedule
+
+[Demonstracja na GitHub Pages](https://doktorfarm.github.io/gumed-schedule/)
+
+Aplikacja służy do testów na danych fikcyjnych. Wybór roli zmienia widok w karcie przeglądarki. Dane są wspólne dla kont demonstracyjnych w ramach jednego profilu przeglądarki i adresu strony. Nie wprowadzaj rzeczywistych danych osobowych ani medycznych. Zapisane terminy można przywrócić do stanu początkowego w profilu, co usuwa lokalne zmiany.
+
+## Uruchomienie
+
+Użyj Node.js 22.12 lub nowszego, wykonaj `npm ci`, potem `npm run dev`. Polecenie `npm run build` sprawdza TypeScript i tworzy katalog dist. Zmiany na main uruchamiają GitHub Actions.
+
+Testy korzystają z odizolowanych kontekstów Chromium pod /usr/bin/chromium. Przy działającym serwerze wykonaj `TEST_URL=http://localhost:5173 npm test` oraz `TEST_URL=http://localhost:5173 node scenarios.js`. Zegar testowy jest niezależny od aktualnej daty. Testy zmieniają tylko lokalne dane demo.
+
+## Przepływy
+
+- Student wybiera grupę w profilu. Dodanie terminu fakultetu dotyczy tylko osobistego planu.
+- Pracownik otwiera szczegóły zajęć i składa uzasadniony wniosek. Nowe terminy własnych fakultetów zgłasza z listy fakultetów.
+- Administrator w zakładce Wnioski może połączyć szkice. Publikacja po podglądzie nadaje zestawowi numer wersji. Odrzucenie nie zmienia kalendarza.
+- Adresy do map są opcjonalne. Administrator wpisuje zweryfikowany adres w module Kampus i oznacza go jako zweryfikowany. Jedna pozycja katalogu oznacza jedną salę. Dla kolejnej sali w tym samym budynku użyj osobnej nazwy.
+- Eksport ICS zachowuje godziny warszawskie przez zapis momentów w UTC. Zajęcia asynchroniczne są całodniowe. Semestr zimowy demo obejmuje październik–luty, letni marzec–wrzesień. Eksport jest jednorazowy.
+
+## Granice demonstracji
+
+React i TypeScript obsługują logowanie, listę wniosków oraz część logiki domenowej. Pozostałe widoki korzystają z JavaScript. Dane są przechowywane lokalnie. Brak uwierzytelniania serwerowego, synchronizacji między urządzeniami, wysyłki push i e-mail. Interfejs IdentityProvider jest punktem integracji. Przed użyciem uczelnianym konieczne są serwerowe uprawnienia, transakcje, zweryfikowane dane i audyt dostępności.
