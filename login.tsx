@@ -20,8 +20,62 @@ function Login() {
   const [paused, pause] = React.useState(localStorage.motion === "off");
   const [slide, selectSlide] = React.useState(0);
   const touch = React.useRef<number | null>(null);
-  const stepSlide = (direction: number) =>
-    selectSlide((i) => (i + direction + agenda.length) % agenda.length);
+  const track = React.useRef<HTMLDivElement>(null);
+  const stepSlide = (direction: number) => {
+    const next = (slide + direction + agenda.length) % agenda.length;
+    const node = track.current!;
+    const distance = node.offsetHeight - node.firstElementChild!.clientHeight;
+    if (distance > 0)
+      window.scrollBy({
+        top:
+          node.getBoundingClientRect().top +
+          (distance * next) / (agenda.length - 1),
+        behavior: "instant",
+      });
+    selectSlide(next);
+  };
+  React.useLayoutEffect(() => {
+    const node = track.current!;
+    const panel = node.querySelector<HTMLElement>(".frame")!;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let raf = 0;
+    function update() {
+      raf = 0;
+      if (paused || reduced.matches) {
+        panel.style.removeProperty("transform");
+        return;
+      }
+      const distance = node.offsetHeight - node.firstElementChild!.clientHeight;
+      if (distance > 0) {
+        const progress = Math.min(
+          1,
+          Math.max(0, -node.getBoundingClientRect().top / distance),
+        );
+        selectSlide(Math.round(progress * (agenda.length - 1)));
+      }
+      const rect = panel.getBoundingClientRect();
+      const offset =
+        Math.abs(rect.top + rect.height / 2 - innerHeight / 2) / innerHeight;
+      panel.style.transform =
+        "scale(" +
+        (1 - Math.min(0.25, Math.max(0, offset - 0.08) * 0.55)) +
+        ")";
+    }
+    function schedule() {
+      if (!raf) raf = requestAnimationFrame(update);
+    }
+    if (location.hash === "#plan") node.scrollIntoView({ behavior: "instant" });
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    reduced.addEventListener("change", schedule);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      reduced.removeEventListener("change", schedule);
+    };
+  }, [paused, agenda.length]);
   const motionLabel = t(paused ? "Play animation" : "Pause animation");
   React.useEffect(() => {
     if (!("IntersectionObserver" in window)) return;
@@ -124,98 +178,102 @@ function Login() {
             <span>{t("Your classes,")}</span>{" "}
             <span>{t("all in one place.")}</span>
           </h1>
-          <a href="#how" className="discover">
+          <a href="#plan" className="discover">
             {t("How it works")} ↓
           </a>
         </div>
       </div>
-      <section className="walkthrough">
-        <div className="frame">
-          <div className="between">
-            <b>✚　GUMed Schedule</b>
-            <small>Demo · Anna Kowalska</small>
+      <div id="plan" ref={track}>
+        <section className="walkthrough">
+          <div className="frame">
+            <div className="between">
+              <b>✚　GUMed Schedule</b>
+              <small>Demo · Anna Kowalska</small>
+            </div>
+            <h2>
+              {t("Daily agenda")} <small> · Demo</small>
+            </h2>
+            <div
+              className="deck"
+              role="group"
+              aria-label={t("Daily agenda")}
+              onKeyDown={(ev) => {
+                if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
+                  ev.preventDefault();
+                  stepSlide(ev.key === "ArrowLeft" ? -1 : 1);
+                }
+              }}
+              onTouchStart={(ev) => {
+                touch.current =
+                  ev.touches.length === 1 ? ev.touches[0].clientX : null;
+              }}
+              onTouchCancel={() => {
+                touch.current = null;
+              }}
+              onTouchEnd={(ev) => {
+                if (touch.current === null) return;
+                const dx = ev.changedTouches[0].clientX - touch.current;
+                touch.current = null;
+                if (Math.abs(dx) > 48) stepSlide(dx < 0 ? 1 : -1);
+              }}
+            >
+              <div className="deckControls">
+                <output aria-live="polite">
+                  0{slide + 1} / 0{agenda.length}
+                  <span className="deckName"> · {agenda[slide].name}</span>
+                </output>
+                <button
+                  aria-label={t("Previous class")}
+                  onClick={() => stepSlide(-1)}
+                >
+                  ←
+                </button>
+                <button
+                  aria-label={t("Next class slide")}
+                  onClick={() => stepSlide(1)}
+                >
+                  →
+                </button>
+              </div>
+              <div
+                className="rail"
+                style={{ transform: "translateX(-" + slide * 100 + "%)" }}
+              >
+                {agenda.map((e, i) => (
+                  <article key={e.id} aria-hidden={i !== slide}>
+                    <svg
+                      width="36"
+                      height="36"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d={glyphs[i]} />
+                    </svg>
+                    <strong>
+                      {e.start} – {e.end}
+                    </strong>
+                    <h3>{e.name}</h3>
+                    {t(e.type)} · {e.place}
+                    <p>
+                      {e.teacher} · {e.group}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </div>
           </div>
           <h2>
-            {t("Daily agenda")} <small> · Demo</small>
+            {t(
+              "Check your schedule, see room changes and find your next class.",
+            )}
           </h2>
-          <div
-            className="deck"
-            role="group"
-            aria-label={t("Daily agenda")}
-            onKeyDown={(ev) => {
-              if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
-                ev.preventDefault();
-                stepSlide(ev.key === "ArrowLeft" ? -1 : 1);
-              }
-            }}
-            onTouchStart={(ev) => {
-              touch.current =
-                ev.touches.length === 1 ? ev.touches[0].clientX : null;
-            }}
-            onTouchCancel={() => {
-              touch.current = null;
-            }}
-            onTouchEnd={(ev) => {
-              if (touch.current === null) return;
-              const dx = ev.changedTouches[0].clientX - touch.current;
-              touch.current = null;
-              if (Math.abs(dx) > 48) stepSlide(dx < 0 ? 1 : -1);
-            }}
-          >
-            <div className="deckControls">
-              <output aria-live="polite">
-                0{slide + 1} / 0{agenda.length}
-                <span className="deckName"> · {agenda[slide].name}</span>
-              </output>
-              <button
-                aria-label={t("Previous class")}
-                onClick={() => stepSlide(-1)}
-              >
-                ←
-              </button>
-              <button
-                aria-label={t("Next class slide")}
-                onClick={() => stepSlide(1)}
-              >
-                →
-              </button>
-            </div>
-            <div
-              className="rail"
-              style={{ transform: "translateX(-" + slide * 100 + "%)" }}
-            >
-              {agenda.map((e, i) => (
-                <article key={e.id} aria-hidden={i !== slide}>
-                  <svg
-                    width="36"
-                    height="36"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinejoin="round"
-                    strokeLinecap="round"
-                    aria-hidden="true"
-                  >
-                    <path d={glyphs[i]} />
-                  </svg>
-                  <strong>
-                    {e.start} – {e.end}
-                  </strong>
-                  <h3>{e.name}</h3>
-                  {t(e.type)} · {e.place}
-                  <p>
-                    {e.teacher} · {e.group}
-                  </p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </div>
-        <h2>
-          {t("Check your schedule, see room changes and find your next class.")}
-        </h2>
-      </section>
+        </section>
+      </div>
       <section id="how">
         <div>
           <small>01 — 03</small>
@@ -301,5 +359,6 @@ function Login() {
     </main>
   );
 }
-if (["0", "1", "2"].includes(sessionStorage.demo)) import("./main");
+if (location.hash !== "#plan" && ["0", "1", "2"].includes(sessionStorage.demo))
+  import("./main");
 else createRoot(document.getElementById("app")!).render(<Login />);

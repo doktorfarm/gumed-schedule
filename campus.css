@@ -961,27 +961,10 @@ main.landing {
 }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    [data-paused="false"] .walkthrough .frame,
     [data-paused="false"] .walkthrough > h2 {
-      animation: panelIn linear both;
+      animation: copyIn linear both;
       animation-timeline: view();
-      animation-range: cover 0% cover 100%;
-    }
-    [data-paused="false"] .walkthrough > h2 {
-      animation-name: copyIn;
-      animation-range: entry 0% cover 45%;
-    }
-    @keyframes panelIn {
-      0%,
-      100% {
-        transform: scale(0.78);
-        opacity: 0.4;
-      }
-      36%,
-      64% {
-        transform: none;
-        opacity: 1;
-      }
+      animation-range: entry 0% cover 35%;
     }
     @keyframes copyIn {
       from {
@@ -1192,5 +1175,42 @@ main.landing {
   }
   [data-paused="false"] .rail article[aria-hidden="true"] {
     transform: scale(0.86);
+  }
+}
+#plan .walkthrough {
+  min-height: 100svh;
+  padding-block: 24px;
+}
+@media (max-width: 760px) {
+  #plan .walkthrough {
+    justify-content: center;
+    gap: 12px;
+    padding: 12px 4%;
+  }
+  #plan .walkthrough > h2 {
+    font-size: clamp(20px, 5vw, 28px);
+    margin: 0;
+    padding: 0;
+  }
+  #plan .frame {
+    border-radius: 16px;
+  }
+  #plan .frame h2 {
+    font-size: 24px;
+    margin: 12px 0;
+    padding: 0;
+  }
+  #plan .between {
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
+  [data-paused="false"] #plan {
+    height: 250svh;
+  }
+  [data-paused="false"] #plan .walkthrough {
+    position: sticky;
+    top: 0;
   }
 }

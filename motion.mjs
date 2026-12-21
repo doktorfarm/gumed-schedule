@@ -54,7 +54,10 @@ try {
     "paused",
   );
   await p.click(".motion");
-  await p.click('.pitch a[href="#how"]');
+  await p.click('.pitch a[href="#plan"]');
+  await p
+    .locator("#how")
+    .evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
   await p.waitForSelector(".step.in-view");
   assert.equal(
     await p

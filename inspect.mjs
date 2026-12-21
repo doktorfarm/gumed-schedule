@@ -28,8 +28,8 @@ try {
     }
   }
   await p.selectOption("select", "1");
-  await p.click('.pitch a[href="#how"]');
-  await p.waitForURL("**/#how");
+  await p.click('.pitch a[href="#plan"]');
+  await p.waitForURL("**/#plan");
   await p.click('#how a[href="#demo"]');
   await p.click('[data-login="0"]');
   await p.waitForSelector(".hero");
