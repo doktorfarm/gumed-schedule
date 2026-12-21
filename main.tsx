@@ -1,3 +1,4 @@
+import { Companion, Route } from "./companion";
 import {
   iso,
   dt,
@@ -59,6 +60,13 @@ import {
   Plus,
   Check,
   FlaskConical,
+  Sparkles,
+  Columns3,
+  List,
+  Square,
+  Mic,
+  ThumbsUp,
+  ThumbsDown,
 } from "lucide";
 const icons = {
   Search,
@@ -87,6 +95,13 @@ const icons = {
   Plus,
   Check,
   FlaskConical,
+  Sparkles,
+  Columns3,
+  List,
+  Square,
+  Mic,
+  ThumbsUp,
+  ThumbsDown,
 };
 // Only demo sessions may use the local fixture store.
 function demoSession(id: string) {
@@ -394,6 +409,12 @@ function Shell() {
           )}
         </nav>
         <div className="tools">
+          {btn(
+            "Assistant",
+            icon("Sparkles"),
+            page === "Assistant" ? "on" : "",
+            "Assistant",
+          )}
           {btn("search", icon("Search"), "", "Search")}
           {btn(
             "language",
@@ -580,10 +601,53 @@ const Controls = () => (
   </div>
 );
 function Home() {
+  const [board, toggle] = useState(false);
+  const views = (
+    <div className="views">
+      {["Daily agenda", "Board"].map((x, i) => (
+        <button
+          key={x}
+          aria-pressed={board === !!i}
+          onClick={() => toggle(!!i)}
+        >
+          {icon(i ? "Columns3" : "List")}
+          {t(x)}
+        </button>
+      ))}
+      {btn(
+        "Assistant",
+        <>
+          {icon("Sparkles")}
+          {t("Assistant")}
+        </>,
+      )}
+    </div>
+  );
+  if (board)
+    return (
+      <>
+        {views}
+        <div className="between">
+          <Controls />
+          {btn("electives", t("Elective courses"))}
+        </div>
+        <div className="board">
+          {range(4)
+            .map((n) => add(day, n))
+            .map((d) => (
+              <section key={d}>
+                <h2>{fmt(d)}</h2>
+                <Agenda d={d} />
+              </section>
+            ))}
+        </div>
+      </>
+    );
+
   let e = events().find(upcoming);
   return (
     <>
-      {" "}
+      {views}
       {role === 2 ? (
         <article className="between">
           {btn("Calendar", t("Schedule") + " · " + events().length)}
@@ -1481,6 +1545,15 @@ function Campus() {
   );
 }
 function Body() {
+  const next = events().find(upcoming);
+  const location = next
+    ? db.locations?.[places.indexOf(next.place)]
+    : undefined;
+  const describe = (e: Lesson) =>
+    [e.name, fmt(e.date), hours(e), room(e), e.cancelled ? t("Cancelled") : ""]
+      .filter(Boolean)
+      .join(" · ");
+
   switch (page) {
     case "Home":
       return <Home />;
@@ -1488,33 +1561,79 @@ function Body() {
       return <Calendar />;
     case "Campus":
       return <Campus />;
+    case "Assistant":
+      return (
+        <Companion
+          lang={lang}
+          role={role}
+          today={today}
+          items={events()}
+          describe={describe}
+          icon={icon}
+          open={dispatch}
+        />
+      );
     case "Profile":
       return (
-        <article>
-          {role === 2 ? btn("resources", t("Resources"), "primary") : ""}
-          {btn("electives", t("Elective courses"), "outline")}
-          <label>
-            <input
-              type="checkbox"
-              name="notify"
-              defaultChecked={!db.muted?.[role]}
+        <div className="person">
+          <aside>
+            <b className="avatar">
+              {names[role]
+                .split(" ")
+                .map((w) => w[0])
+                .join("")}
+            </b>
+            <h2>{names[role]}</h2>
+            <p>Demo · {t(roles[role])} · Europe/Warsaw</p>
+            {btn(
+              "Assistant",
+              <>
+                {icon("Sparkles")}
+                {t("Assistant")}
+              </>,
+              "outline",
+            )}
+            <a href="#walk">{t("Walking route")} ↓</a>
+          </aside>
+          <section>
+            <div className="views">
+              {btn("Calendar", t("Calendar"))}
+              {btn("Campus", t("Campus"))}
+              {btn("Notifications", t("Notifications"))}
+            </div>
+            <article>
+              {role === 2 ? btn("resources", t("Resources"), "primary") : ""}
+              {btn("electives", t("Elective courses"), "outline")}
+              <label>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  name="notify"
+                  defaultChecked={!db.muted?.[role]}
+                />
+                {t("Notify")}
+              </label>
+              {btn("Reports", t("Reports"), "outline")}
+              {role === 0
+                ? select("Group", groups, studentGroup(), "membership")
+                : ""}
+
+              {select("Language", languages, languages[lang])}
+              {select("Appearance", ["System", "Light", "Dark"], theme)}
+              <p>
+                {btn("accounts", t("Select account"), "primary")}
+                {btn("logout", t("Logout"))}
+                {btn("reset", t("Reset demo"))}
+              </p>
+            </article>
+            <Route
+              key={next?.id}
+              lang={lang}
+              address={location?.verified ? location.address || "" : ""}
+              label={next ? describe(next) : t("No upcoming classes")}
             />
-            {t("Notify")}
-          </label>
-          {btn("Reports", t("Reports"), "outline")}
-          {role === 0
-            ? select("Group", groups, studentGroup(), "membership")
-            : ""}
-          <h2>{names[role]}</h2>
-          <p>Demo · {t(roles[role])} · Europe/Warsaw</p>
-          {select("Language", languages, languages[lang])}
-          {select("Appearance", ["System", "Light", "Dark"], theme)}
-          <p>
-            {btn("accounts", t("Select account"), "primary")}
-            {btn("logout", t("Logout"))}
-            {btn("reset", t("Reset demo"))}
-          </p>
-        </article>
+          </section>
+        </div>
       );
     case "History":
       return (
@@ -1692,6 +1811,7 @@ function modal(title: string, html: ReactNode) {
       </div>,
     ),
   );
+  dialog.classList.toggle("drawer", title === "Schedule");
   dialog.setAttribute("aria-labelledby", "title");
   dialog.showModal();
   dialog.querySelector("button")!.focus();

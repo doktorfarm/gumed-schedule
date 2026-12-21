@@ -41,3 +41,19 @@ extra.split("\n").forEach((line, i) => rows[i].push(...line.split("|")));
   "Gruppi aggiuntivi|Periodo didattico|Mese iniziale|Link iscrizione|Rotazione",
   "Weitere Gruppen|Lehrzeitraum|Startmonat|Anmeldelink|Rotation",
 ].forEach((x, i) => rows[i].push(...x.split("|")));
+[
+  "How it works|Your classes,|all in one place.|Check your schedule, see room changes and find your next class.|Open demo|Choose your role|Check your day|Find the room|Assistant|Ask about your schedule|Tomorrow|Voice|Feedback|Saved on this device|Walking route|Destination|Board|Read aloud|Voice unavailable|New conversation|Type a question|Choose a demo account to see your own view.|Open a class to see its time, group and latest changes.|Enter a destination in your profile to compare walking routes.",
+  "Jak to działa|Twój plan zajęć|w jednym miejscu.|Sprawdź godziny zajęć, zmiany sal i drogę na kolejne zajęcia.|Otwórz demo|Wybierz rolę|Sprawdź plan dnia|Znajdź salę|Asystent|Zapytaj o plan zajęć|Jutro|Głos|Opinia|Zapisano na tym urządzeniu|Trasa piesza|Cel podróży|Tablica|Czytaj na głos|Głos niedostępny|Nowa rozmowa|Wpisz pytanie|Wybierz konto demo, aby zobaczyć plan dla swojej roli.|Otwórz zajęcia, aby sprawdzić godzinę, grupę i ostatnie zmiany.|Podaj cel w profilu, aby porównać trasy piesze.",
+  "Slik fungerer det|Timeplanen din|på ett sted.|Se tider, romendringer og veien til neste time.|Åpne demo|Velg rolle|Se dagen|Finn rommet|Assistent|Spør om timeplanen|I morgen|Stemme|Tilbakemelding|Lagret på enheten|Gangrute|Reisemål|Tavle|Les høyt|Stemme utilgjengelig|Ny samtale|Skriv et spørsmål|Velg en demokonto for å se din visning.|Åpne en time for å se tid, gruppe og endringer.|Angi reisemål i profilen for å sammenligne gangruter.",
+  "Så fungerar det|Ditt schema|på ett ställe.|Se tider, salbyten och vägen till nästa lektion.|Öppna demo|Välj roll|Se din dag|Hitta salen|Assistent|Fråga om schemat|I morgon|Röst|Feedback|Sparat på enheten|Gångväg|Destination|Tavla|Läs upp|Röst saknas|Nytt samtal|Skriv en fråga|Välj ett demokonto för att se din vy.|Öppna en lektion för tid, grupp och ändringar.|Ange mål i profilen för att jämföra gångvägar.",
+  "Come funziona|Le tue lezioni|in un solo posto.|Consulta orari, cambi di aula e percorsi per le lezioni.|Apri demo|Scegli il ruolo|Consulta il giorno|Trova l’aula|Assistente|Chiedi informazioni sugli orari|Domani|Voce|Feedback|Salvato sul dispositivo|A piedi|Destinazione|Bacheca|Leggi ad alta voce|Voce non disponibile|Nuova conversazione|Scrivi una domanda|Scegli un account demo per vedere il tuo piano.|Apri una lezione per vedere orario, gruppo e modifiche.|Inserisci la destinazione nel profilo per confrontare i percorsi a piedi.",
+  "So geht’s|Dein Stundenplan|an einem Ort.|Prüfe Zeiten, Raumänderungen und den Weg zum nächsten Kurs.|Demo öffnen|Rolle wählen|Tag ansehen|Raum finden|Assistent|Frag nach deinem Stundenplan|Morgen|Stimme|Feedback|Auf diesem Gerät gespeichert|Fußweg|Ziel|Tafel|Vorlesen|Sprache nicht verfügbar|Neues Gespräch|Frage eingeben|Wähle ein Demokonto für deine Ansicht.|Öffne einen Kurs für Uhrzeit, Gruppe und Änderungen.|Gib im Profil dein Ziel ein, um Fußwege zu vergleichen.",
+].forEach((x, i) => rows[i].push(...x.split("|")));
+[
+  "Send|Cancel|Only on this device|Try one of the suggestions",
+  "Wyślij|Anuluj|Tylko na tym urządzeniu|Wybierz jedną z podpowiedzi",
+  "Send|Avbryt|Bare på denne enheten|Prøv et forslag",
+  "Skicka|Avbryt|Bara på denna enhet|Prova ett förslag",
+  "Invia|Annulla|Solo su questo dispositivo|Prova un suggerimento",
+  "Senden|Abbrechen|Nur auf diesem Gerät|Wähle einen Vorschlag",
+].forEach((x, i) => rows[i].push(...x.split("|")));

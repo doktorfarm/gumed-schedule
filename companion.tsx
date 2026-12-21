@@ -1,0 +1,318 @@
+import React, { useEffect, useRef, useState } from "react";
+import { add } from "./demo";
+import { upcoming, type Lesson } from "./domain";
+import { translate, languages } from "./lang";
+type Props = {
+  lang: number;
+  role: number;
+  items: Lesson[];
+  today: string;
+  describe: (e: Lesson) => string;
+  icon: (name: string) => React.ReactNode;
+  open: (a: string) => void;
+};
+type Turn = { q: string; answer: string; ids: number[] };
+export function Companion({
+  lang,
+  role,
+  items,
+  today,
+  describe,
+  icon,
+  open,
+}: Props) {
+  const t = translate(lang),
+    locale = languages[lang].toLowerCase(),
+    key = "campus-chat-" + role + "-" + locale;
+  const [turns, set] = useState<Turn[]>(() =>
+    JSON.parse(sessionStorage.getItem(key) || "[]"),
+  );
+  const [query, write] = useState(""),
+    [live, listen] = useState(false),
+    [status, message] = useState(""),
+    [read, speak] = useState(localStorage.voice === "yes");
+  const mic = useRef<{ abort: () => void } | null>(null),
+    feedback = useRef<HTMLDialogElement>(null),
+    log = useRef<HTMLDivElement>(null);
+  const [rating, rate] = useState(0);
+  useEffect(
+    () => () => {
+      mic.current?.abort();
+      window.speechSynthesis?.cancel();
+    },
+    [],
+  );
+  useEffect(() => {
+    sessionStorage.setItem(key, JSON.stringify(turns));
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [turns, key]);
+  const prompts = ["Up next", "Today", "Tomorrow", "Recent changes"].map(t);
+  function ask(raw: string) {
+    const q = raw.trim();
+    if (!q) return;
+    const l = q.toLowerCase(),
+      i = prompts.findIndex((p) => p.toLowerCase() === l);
+    if (i === 3 || /zmian|zmien|change|ändr|endring|modific|änder/.test(l)) {
+      open("Notifications");
+      return;
+    }
+    const date =
+      l.match(/\d{4}-\d\d-\d\d/)?.[0] ||
+      (i === 2 || /jutr|tomorrow|morgen|domani|morgon/.test(l)
+        ? add(today, 1)
+        : i === 1 || /dzi[sś]|today|heute|oggi|i dag|idag/.test(l)
+          ? today
+          : "");
+    const named = items.filter((e) => l.includes(e.name.toLowerCase()));
+    const found = date
+      ? (named.length ? named : items).filter((e) => e.date === date)
+      : named.length
+        ? named.filter((e) => e.date >= today).slice(0, 3)
+        : i === 0 ||
+            /plan|nast[eę]pn|kolejn|gdzie|kiedy|sal[aie]|next|where|when|wo |wann|näch|neste|nästa|dove|prossim|class|zaj[eę]/.test(
+              l,
+            )
+          ? items.filter(upcoming).slice(0, 1)
+          : null;
+    const answer =
+      found?.map(describe).join("\n") ||
+      t(
+        found
+          ? date
+            ? "Daily agenda"
+            : "No upcoming classes"
+          : "Try one of the suggestions",
+      ) + (date ? " · " + date + " · 0" : "");
+    set(
+      [...turns, { q, answer, ids: found?.map((e) => e.id) || [] }].slice(-30),
+    );
+    write("");
+    message("");
+    if (read && window.speechSynthesis) {
+      const voice = new SpeechSynthesisUtterance(answer);
+      voice.lang = locale;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(voice);
+    }
+  }
+  function record() {
+    if (live) {
+      mic.current?.abort();
+      listen(false);
+      return;
+    }
+    const engine =
+      (window as any).SpeechRecognition ||
+      (window as any).webkitSpeechRecognition;
+    if (!engine) return message(t("Voice unavailable"));
+    try {
+      const r = new engine();
+      mic.current = r;
+      r.lang = locale;
+      r.onresult = (ev: any) => ask(ev.results[0][0].transcript);
+      r.onend = () => listen(false);
+      r.onerror = (e: { error: string }) => {
+        if (e.error !== "aborted") message(t("Voice unavailable"));
+      };
+      r.start();
+      listen(true);
+      message("");
+    } catch {
+      message(t("Voice unavailable"));
+    }
+  }
+  return (
+    <article className="companion" onChange={(e) => e.stopPropagation()}>
+      <aside>
+        <button
+          onClick={() => {
+            set([]);
+            message("");
+          }}
+        >
+          {icon("Plus")}
+          {t("New conversation")}
+        </button>
+        {turns.map((turn, i) => (
+          <button
+            key={i}
+            onClick={() =>
+              log.current?.children[i]?.scrollIntoView({ block: "nearest" })
+            }
+          >
+            {turn.q}
+          </button>
+        ))}
+      </aside>
+      <section>
+        <div className={live ? "orb live" : "orb"} />
+        <h2>{t("Ask about your schedule")}</h2>
+        <div ref={log} role="log">
+          {turns.map(({ q, answer, ids }, i) => (
+            <div key={i}>
+              <b>{q}</b>
+              <p>{answer}</p>
+              {ids
+                .map((id) => items.find((e) => e.id === id))
+                .map(
+                  (e) =>
+                    e && (
+                      <button key={e.id} onClick={() => open("event:" + e.id)}>
+                        {e.name} ↗
+                      </button>
+                    ),
+                )}
+            </div>
+          ))}
+        </div>
+        <form
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            ask(query);
+          }}
+        >
+          <input
+            aria-label={t("Type a question")}
+            placeholder={t("Type a question")}
+            value={query}
+            onChange={(ev) => write(ev.target.value)}
+          />
+          <div className="between">
+            <label>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={read}
+                onChange={(ev) => {
+                  speak(ev.target.checked);
+                  localStorage.voice = ev.target.checked ? "yes" : "no";
+                  if (!ev.target.checked) window.speechSynthesis?.cancel();
+                }}
+              />
+              {t("Read aloud")}
+            </label>
+            <button
+              type="button"
+              aria-label={t("Voice")}
+              aria-pressed={live}
+              onClick={record}
+            >
+              {icon(live ? "Square" : "Mic")}
+            </button>
+            <button className="primary" disabled={!query.trim()}>
+              {t("Send")} ↑
+            </button>
+          </div>
+        </form>
+        {prompts.map((p) => (
+          <button key={p} onClick={() => ask(p)}>
+            {p}
+          </button>
+        ))}
+        <div>
+          {t("Feedback")}
+          {[1, -1].map((n) => (
+            <button
+              key={n}
+              aria-label={t("Feedback") + " " + (n > 0 ? "+" : "−")}
+              onClick={() => {
+                rate(n);
+                feedback.current?.showModal();
+              }}
+            >
+              {icon(n === 1 ? "ThumbsUp" : "ThumbsDown")}
+            </button>
+          ))}
+        </div>
+        <div role="status">{status}</div>
+      </section>
+      <dialog ref={feedback} aria-label={t("Feedback")}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = e.currentTarget;
+            localStorage.setItem(
+              "campus-feedback-" + Date.now(),
+              JSON.stringify({
+                role,
+                rating,
+                text: new FormData(f).get("comment"),
+              }),
+            );
+            f.reset();
+            feedback.current?.close();
+            message(t("Saved on this device"));
+          }}
+        >
+          <h2>{t("Feedback")}</h2>
+          <small>{t("Only on this device")}</small>
+          <textarea
+            name="comment"
+            aria-label={t("Feedback")}
+            rows={6}
+            maxLength={1500}
+          />
+          <button type="button" onClick={() => feedback.current?.close()}>
+            {t("Cancel")}
+          </button>
+          <button className="primary">{t("Save")}</button>
+        </form>
+      </dialog>
+    </article>
+  );
+}
+export function Route({
+  address,
+  label,
+  lang,
+}: {
+  address: string;
+  label: string;
+  lang: number;
+}) {
+  const t = translate(lang),
+    [dest, set] = useState(address),
+    q = encodeURIComponent(dest.trim());
+  return (
+    <article id="walk" onChange={(e) => e.stopPropagation()}>
+      <h2>{t("Walking route")}</h2>
+      <p>{label}</p>
+      <iframe
+        title="Gdańsk · OpenStreetMap"
+        loading="lazy"
+        src="https://www.openstreetmap.org/export/embed.html?bbox=18.609%2C54.353%2C18.658%2C54.389&layer=mapnik"
+      />
+      <label>
+        {t("Destination")} ·{" "}
+        {address && address === dest ? t("Verified address") : "Demo"}
+        <input
+          value={dest}
+          onChange={(e) => set(e.target.value)}
+          placeholder={t("Address")}
+        />
+      </label>
+      {q && (
+        <p>
+          <a
+            target="_blank"
+            rel="noreferrer"
+            href={
+              "https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=" +
+              q
+            }
+          >
+            Google Maps ↗
+          </a>
+          　
+          <a
+            target="_blank"
+            rel="noreferrer"
+            href={"https://maps.apple.com/?dirflg=w&daddr=" + q}
+          >
+            Apple Maps ↗
+          </a>
+        </p>
+      )}
+    </article>
+  );
+}
