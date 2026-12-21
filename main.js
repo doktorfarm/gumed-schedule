@@ -1,8 +1,9 @@
+import {directory,lookup} from './features'
 import {now,upcoming,store,calendarFile,validTime,instant} from './domain'
 import '@fontsource-variable/inter'
 import {languages,translate} from './lang'
-import {createIcons,House,CalendarDays,MapPin,Bell,UserRound,Clock3,ChevronRight,ChevronLeft,ChevronDown,ArrowRight,GraduationCap,BookOpen,Microscope,Users,Stethoscope,ClipboardList,Globe,Menu,ChartColumn,X,CalendarRange,Building2,Plus,Check,FlaskConical} from 'lucide'
-const icons={House,CalendarDays,MapPin,Bell,UserRound,Clock3,ChevronRight,ChevronLeft,ChevronDown,ArrowRight,GraduationCap,BookOpen,Microscope,Users,Stethoscope,ClipboardList,Globe,Menu,ChartColumn,X,CalendarRange,Building2,Plus,Check,FlaskConical}
+import {Search,createIcons,House,CalendarDays,MapPin,Bell,UserRound,Clock3,ChevronRight,ChevronLeft,ChevronDown,ArrowRight,GraduationCap,BookOpen,Microscope,Users,Stethoscope,ClipboardList,Globe,Menu,ChartColumn,X,CalendarRange,Building2,Plus,Check,FlaskConical} from 'lucide'
+const icons={Search,House,CalendarDays,MapPin,Bell,UserRound,Clock3,ChevronRight,ChevronLeft,ChevronDown,ArrowRight,GraduationCap,BookOpen,Microscope,Users,Stethoscope,ClipboardList,Globe,Menu,ChartColumn,X,CalendarRange,Building2,Plus,Check,FlaskConical}
 // Only demo sessions may use the local fixture store.
 function demoSession(id){
  if(!roles[Number(id)]) throw new RangeError()
@@ -47,21 +48,30 @@ save()
 const fmt=(d,options={weekday:'long',month:'long',day:'numeric',year:'numeric'})=>dt(d).toLocaleDateString(locale,options)
 const time=v=>new Date('2000-01-01T'+v).toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
 const hours=e=>e.async?t('Asynchronous'):time(e.start)+' – '+time(e.end)
-const room=e=>e.async?'Online':e.place+' · '+t('Room')+' '+rooms[places.indexOf(e.place)]
+const loc=()=>directory({db,places,rooms,field,btn,t,esc,role})
+const room=e=>e.async?'Online':loc().label(places.indexOf(e.place))
 const icon=n=>`<i data-lucide="${n}"></i>`
 const btn=(a,s,c='',label='')=>`<button data-a="${a}" class="${c}" ${label?`aria-label="${t(label)}"`:''}>${s}</button>`
 const arrow=icon('ChevronRight'),link=(a,s)=>btn(a,t(s)+' '+icon('ArrowRight'),'link')
 const field=(s,v,type='text',extra='required')=>`<label>${t(s)}<input name="${s}" value="${esc(v)}" type="${type}" ${extra}></label>`
 const select=(s,arr,val,id=s)=>`<label>${t(s)}<select name="${id}">${arr.map(x=>`<option value="${esc(x)}" ${x===val?'selected':''}>${esc(t(x))}</option>`).join('')}</select></label>`
 const empty=()=>`<p class="empty">${t('No results')}</p>`
-const belongs=e=>role===2|| (role===1?e.teacher===teachers[0]:matches(e.group,studentGroup())&&(e.type!=='Elective'||db.joined.includes(e.name)))
+const catalogLabels=['Location','Lecturer','Group','Program','Year','Unit','Name']
+const audit=action=>{db.audit??=[];db.audit.push({action,user:names[role],at:Date.now()})}
+const joined=e=>db.joined.includes(e.id)||db.joined.includes(e.name)
+function toggle(e){
+ db.joined=db.joined.flatMap(k=>typeof k==='string'?db.events.filter(x=>x.type==='Elective'&&x.name===k).map(x=>x.id):[k])
+ db.joined=joined(e)?db.joined.filter(k=>k!==e.id):db.joined.concat(e.id)
+ finish()
+}
+const belongs=e=>role===2|| (role===1?e.teacher===teachers[0]:matches(e.group,studentGroup())&&(e.type!=='Elective'||joined(e)))
 const events=()=>db.events.filter(belongs).filter(e=>!['Calendar','Reports'].includes(page)||Object.entries(filters).every(([k,v])=>v==='All'||(k==='year'?yearOf(e):k==='program'?programOf(e):k==='term'?term(e.date):e[k])===v||k==='group'&&e.group.startsWith(v+'/'))).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))
 const get=id=>db.events.find(e=>e.id==id)
 const changes=()=>db.changes.map((x,i)=>({...x,i})).filter(x=>belongs(x.after)||x.before&&belongs(x.before)).sort((a,b)=>urgent(b)-urgent(a))
 const urgent=x=>+([x.before,x.after].some(e=>e&&e.date>=today&&e.date<=add(today,1)))
 function shell(){
-let nav=['Home','Calendar','Campus','Notifications','Profile','Requests','Reports'].map((p,i)=>i===4||i===5&&!role||i===6&&role!==2?'':btn(p,icon(['House','CalendarDays','MapPin','Bell','','ClipboardList','ChartColumn'][i])+`<span>${t(p)}</span>`+(i===3&&changes().some(unread)?'<b class="dot"></b>':''),page===p?'on':'',p)).join('')
-return `<header><div class="bar">${role===2?btn('collapse',icon('Menu'),'','Menu'):''}${btn('Home',`<b class="logo">${icon('CalendarDays')}</b><strong>GUMed <em>Schedule</em></strong>`,'brand')}<nav>${nav}${btn('Profile',icon('UserRound')+t('Profile'),'mobile')}</nav><div class="tools">${btn('language',icon('Globe')+languages[lang]+icon('ChevronDown'),'',t('Language')+' '+languages[lang])}${btn('Profile',`<span class="sr">${t("Profile")}</span><b class="avatar">${names[role].split(' ').map(n=>n[0]).join('')}</b><span>${names[role]}<small>${t(roles[role])} · Demo</small></span>${icon('ChevronDown')}`,'profile')}</div></div></header>`
+let nav=['Home','Calendar','Campus','Notifications','Profile','Requests','Reports'].map((p,i)=>i===4||i===5&&!role||i===6&&role!==2?'':btn(p,icon(['House','CalendarDays','MapPin','Bell','','ClipboardList','ChartColumn'][i])+`<span>${t(p)}</span>`+(i===3&&!db.muted?.[role]&&changes().some(unread)?'<b class="dot"></b>':''),page===p?'on':'',p)).join('')
+return `<header><div class="bar">${role===2?btn('collapse',icon('Menu'),'','Menu'):''}${btn('Home',`<b class="logo">${icon('CalendarDays')}</b><strong>GUMed <em>Schedule</em></strong>`,'brand')}<nav>${nav}${btn('Profile',icon('UserRound')+t('Profile'),'mobile')}</nav><div class="tools">${btn('search',icon('Search'),'','Search')}${btn('language',icon('Globe')+languages[lang]+icon('ChevronDown'),'',t('Language')+' '+languages[lang])}${btn('Profile',`<span class="sr">${t("Profile")}</span><b class="avatar">${names[role].split(' ').map(n=>n[0]).join('')}</b><span>${names[role]}<small>${t(roles[role])} · Demo</small></span>${icon('ChevronDown')}`,'profile')}</div></div></header>`
 }
 function badge(e){const changed=db.changes.some(x=>x.after.id===e.id&&x.before)
 return (e.cancelled?'<span class="tag c5">'+t('Cancelled')+'</span>':changed?'<span class="tag orange">'+t('changed')+'</span>':'')+ `<span class="tag c${types.indexOf(e.type)}">${t(e.type)}</span>`}
@@ -90,13 +100,13 @@ function week(){return `<div class="week">${range(7).map(i=>{let d=add(monday(da
 const controls=()=>`<div class="flex">${btn('prev',icon('ChevronLeft'),'','Back')}${btn('today',t('Today'),'outline')}${btn('next',arrow,'','Next')}</div>`
 function home(){
 let e=events().find(upcoming)
-return `<div class="grid"><section>${e?`<article class="hero"><div class="eyebrow"><i></i>${t('Up next')} <span>${t(e.type)}</span></div><h2>${esc(e.name)}</h2><p>${icon('Clock3')} ${e.date===today?'':fmt(e.date)+' · '}${hours(e)}</p><p>${icon('MapPin')} ${room(e)} ${role?' · '+e.group:''}</p>${btn('event:'+e.id,t('View details')+icon('ArrowRight'),'white')}</article>`:''}
+return ` ${role===2?`<article class="between">${btn('Calendar',t('Schedule')+' · '+events().length)}${btn('Requests',t('Pending')+' · '+db.jobs.filter(j=>j.status==='Pending').length)}${btn('inspect',t('Conflicts')+' · '+conflicts(db.events).length)}${btn('resources',t('Resources'),'outline')}</article>`:''}<div class="grid"><section>${e?`<article class="hero"><div class="eyebrow"><i></i>${t('Up next')} <span>${t(e.type)}</span></div><h2>${esc(e.name)}</h2><p>${icon('Clock3')} ${e.date===today?'':fmt(e.date)+' · '}${hours(e)}</p><p>${icon('MapPin')} ${room(e)} ${role?' · '+e.group:''}</p>${btn('event:'+e.id,t('View details')+icon('ArrowRight'),'white')}</article>`:''}
 <article><div class="between"><div><small>${t('Daily agenda')}</small><h2>${fmt(day,{weekday:'short',day:'numeric',month:'long'})}</h2></div>${controls()}</div>${week()}${list(day)}</article></section>
 <aside><article><div class="between"><h2>${t('Recent changes')}</h2>${btn('Notifications',t('View all'),'link')}</div>${changes().slice(0,3).map(note).join('')||empty()}</article>
 <article class="elect"><b class="tile">${icon(role?'ClipboardList':'GraduationCap')}</b><h2>${t(role?'Requests':'Elective courses')}</h2>${link(role?'Requests':'electives',role?'View all':'Browse courses')}<div class="books"><i></i><i></i><i></i></div></article></aside></div>`
 }
 function note(x){let {before:b,after:a,stamp}=x,move=b&&b.place!==a.place,clock=b&&(b.start!==a.start||b.end!==a.end)
-let val=e=>move?t('Room')+' '+rooms[places.indexOf(e.place)]:clock?time(b.start===a.start?e.end:e.start):b&&b.name!==a.name?esc(e.name):b&&b.teacher!==a.teacher?e.teacher:b&&b.group!==a.group?e.group:b&&b.type!==a.type?t(e.type):fmt(e.date,{month:'short',day:'numeric'})
+let val=e=>move?esc(room(e)):clock?time(b.start===a.start?e.end:e.start):b&&b.name!==a.name?esc(e.name):b&&b.teacher!==a.teacher?e.teacher:b&&b.group!==a.group?e.group:b&&b.type!==a.type?t(e.type):fmt(e.date,{month:'short',day:'numeric'})
 return btn('note:'+x.i,`<b class="tile ${move?'orange':'c0'}">${icon(move?'MapPin':'Clock3')}</b><span class="grow"><strong>${esc(a.name)}</strong><small>${b?t(move?'Room':clock?'Time':'Schedule')+' '+t('changed'):t('New event')}</small><div class="diff">${b?'<s>'+val(b)+'</s>'+icon('ArrowRight'):''}${val(a)}</div></span><small>${new Date(stamp).toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</small>` ,unread(x)?'note unseen':'note')}
 
 function term(date){
@@ -112,7 +122,7 @@ ${mode==='Month'?`<div class="month">${range(42).map(i=>{let d=add(monday(day.sl
 function commonFilters(){
 return Object.entries({name:[...new Set(db.events.filter(belongs).map(x=>x.name))],type:types,year:years,program:programs,term:[...new Set(db.events.map(e=>term(e.date)))]}).map(([k,a],i)=>select(['Name','Type','Year','Program','Semester'][i],['All',...a],filters[k],'filter-'+k)).join('')
 }
-function adminBar(){return `<article class="filters flex wrap">${commonFilters()}${Object.entries({place:places,group:groups,teacher:teachers}).map(([k,a],i)=>select(['Location','Group','Lecturer','Type'][i],['All',...a],filters[k],'filter-'+k)).join('')}${btn('copyWeek',t('Copy')+' · '+t('Week'),'outline')}${btn('new',icon('Plus')+t('New event'),'primary')}${btn('bulk',t('Edit')+' ('+selected.length+')','outline')}${btn('inspect',t('Conflicts'),'outline')}</article>`}
+function adminBar(){return `<article class="filters flex wrap">${commonFilters()}${Object.entries({place:places,group:groups,teacher:teachers}).map(([k,a],i)=>select(['Location','Group','Lecturer','Type'][i],['All',...a],filters[k],'filter-'+k)).join('')}${btn('resources',t('Resources'),'outline')}${btn('copyWeek',t('Copy')+' · '+t('Week'),'outline')}${btn('new',icon('Plus')+t('New event'),'primary')}${btn('bulk',t('Edit')+' ('+selected.length+')','outline')}${btn('inspect',t('Conflicts'),'outline')}</article>`}
 function summary(e){return e?`<h3>${esc(e.name)}</h3>${badge(e)}<p>${fmt(e.date)} · ${hours(e)}</p><p>${room(e)}</p><p>${esc(e.teacher)} · ${esc(e.group)}</p><p>${esc(programOf(e))} · ${t('Year')} ${yearOf(e)} · ${t('Semester')} ${term(e.date)}</p><p>${esc(e.unit||units[0])}</p><p>${esc(e.notes||'')}</p>${e.url&&/^https?:\/\//.test(e.url)?`<a href="${esc(e.url)}" target="_blank" rel="noopener">${t('Online link')}</a>`:''}`:'—'}
 function compare(x){return `<div class="compare"><section>${t('Previous')}${summary(x.before)}</section><section>${t('Updated')}${summary(x.after)}</section></div><p>${t('Reason')} · ${esc(x.reason)}</p><p>${t('Unit')} · ${esc(x.after.unit||units[0])}</p>${x.stamp?`<p>${t('Published')} · ${new Date(x.stamp).toLocaleString(locale)}</p>`:''}`}
 function conflicts(arr){
@@ -135,23 +145,46 @@ function editor(ids,copy=false,target=''){
 copying=copy
 editing=ids.map(get)
 let e=editing[0]||{name:'',date:day,start:'09:00',end:'10:30'},multi=ids.length>1
-modal(!ids.length?'New event':role===1?'Request change':'Edit',editing.map(summary).join('')+`<form class="form">${multi?'':field('Name',e.name,'text','required pattern=".*\\S.*"')+select('Type',types,e.type)+field('Date',target||e.date,'date')+field('From',e.start,'time')+field('To',e.end,'time')+select('Group',groups,e.group)+select('Program',programs,e.group?programOf(e):programs[0])+select('Year',years,e.group?yearOf(e):'2')+select('Unit',units,e.unit)+field('Notes',e.notes||'','text','')+field('Online link',e.url||'','url','pattern="https?://.+"')+`<label><input name="async" type="checkbox" ${e.async?'checked':''}>${t('Asynchronous')}</label>`}
+modal(!ids.length||copy?'New event':role===1?'Request change':'Edit',editing.map(summary).join('')+`<form class="form">${multi?'':field('Name',e.name,'text','required pattern=".*\\S.*"')+select('Type',types,e.type)+field('Date',target||e.date,'date')+field('From',e.start,'time')+field('To',e.end,'time')+select('Group',groups,e.group)+select('Program',programs,e.group?programOf(e):programs[0])+select('Year',years,e.group?yearOf(e):'2')+select('Unit',units,e.unit)+field('Notes',e.notes||'','text','')+field('Online link',e.url||'','url','pattern="https?://.+"')+`<label><input name="async" type="checkbox" ${e.async?'checked':''}>${t('Asynchronous')}</label>`}
 ${select('Location',places,e.place)}${select('Lecturer',teachers,e.teacher)}
 ${!ids.length?field('Weekly',1,'number','min="1" max="52" required'):e.series&&!multi&&!copy?`<label><input type="checkbox" name="series">${t('Entire series')}</label>`:''}
 ${ids.length&&!copy?`<label><input type="checkbox" name="cancelled" ${e.cancelled?'checked':''}>${t('Cancelled')}</label>`:''}
 ${field('Reason','','text','required pattern=".*\\S.*"')}<button class="primary">${t(role===1?'Request change':'Save')} · ${t(role===1?'Pending':'Draft')}</button></form>`)
+ if(!multi){
+ const form=dialog.querySelector('form')
+ form.elements.Name.setAttribute('list','subjects')
+ const list=document.createElement('datalist');list.id='subjects'
+ for(const n of catalogs.subjects)list.append(new Option(n,n))
+ form.append(list)
+ if(copy&&role===1)for(const k of ['Name','Type','Lecturer'])form.elements[k].disabled=true
+ }
+
 }
 dialog.onsubmit=ev=>{
 ev.preventDefault()
 let v=Object.fromEntries(new FormData(ev.target)),e=editing[0],id=Date.now(),multi=editing.length>1
+if(ev.target.id==='catalog'||ev.target.id==='location'){
+ if(role!==2)return
+ const k=ev.target.dataset.key||'places',i=Number(ev.target.dataset.index),name=v.Name.trim()
+ if(!name||/[<>&"\\]/.test(name+(v.Room||''))||((k!=='places'||i===places.length)&&catalogs[k].includes(name)))return modal('Conflicts',esc(name))
+ if(k==='places'){
+ db.locations??={}
+ db.locations[i]={number:v.Room,address:v.Address,verified:!!v.verified,access:v.Access,floor:v.Floor,notes:v.Direction,entrance:v.Entrance}
+ }
+ if(!catalogs[k].includes(name)){
+ db.catalogs??={};db.catalogs[k]??=[];db.catalogs[k].push(name);catalogs[k].push(name)
+ }
+ audit(t('Resources')+' · '+name);return finish()
+}
 if(ev.target.id==='copyWeek'){
  const items=events().filter(a=>!a.cancelled&&monday(a.date)===monday(day)).map((a,i)=>({before:null,after:{...a,id:id+i,series:null,done:false,date:add(monday(v.Date),(dt(a.date).getDay()+6)%7)},reason:v.Reason}))
  if(!items.length)return modal('Copy',empty())
  db.jobs.unshift({items,author:2,status:'Draft'});page='Requests';finish();return jobPanel(0)
 }
+if(copying&&role===1){v.Name=e.name;v.Type=e.type;v.Lecturer=e.teacher}
 if(!multi&&(!validTime(v.Date,v.From)||!validTime(v.Date,v.To)||v.From>=v.To)){let f=ev.target.elements.To;f.setCustomValidity(t('Invalid time'));f.reportValidity();ev.target.oninput=()=>f.setCustomValidity('');return}
 let sources=copying?[null]:v.series?db.events.filter(a=>a.series===e.series):e?editing:range(+v.Weekly).map(()=>null)
-if(role===1&&sources.some(a=>!belongs(a)))return modal('Group',t('Entire series')+' · '+t('Administrator'))
+if(role===1&&sources.some(a=>a&&!belongs(a)))return modal('Group',t('Entire series')+' · '+t('Administrator'))
 let items=sources.map((a,i)=>{
 let after={...a,cancelled:!!v.cancelled,place:multi&&e.place===v.Location?a.place:v.Location,teacher:multi&&e.teacher===v.Lecturer?a.teacher:v.Lecturer}
 if(!multi)Object.assign(after,{id:a?.id||id+i,program:v.Program,year:v.Year,unit:v.Unit,notes:v.Notes,url:v['Online link'],name:v.Name.trim(),date:add(v.Date,a?Math.round((dt(a.date)-dt(e.date))/86400000):7*i),start:v.From,end:v.To,teacher:v.Lecturer,type:v.Type,group:v.Group,async:!!v.async,series:a?a.series:+v.Weekly>1?id:null,done:a?.done||false})
@@ -175,10 +208,11 @@ function body(){
 switch(page){
 case 'Home':return home()
 case 'Calendar':return calendar()
-case 'Campus':return `<article>${field('Search','','search','')}<p>Demo · ${t('Location')}</p>${places.map((p,i)=>btn('place:'+i,icon('Building2')+p+' · '+rooms[i]+arrow,'row place')).join('')}</article>`
-case 'Profile':return `<article>${btn('Reports',t('Reports'),'outline')}${role===0?select('Group',groups,studentGroup(),'membership'):''}<h2>${names[role]}</h2><p>Demo · ${t(roles[role])} · Europe/Warsaw</p>${select('Language',languages,languages[lang])}${select('Appearance',['System','Light','Dark'],theme)}<p>${btn('accounts',t('Select account'),'primary')}${btn('logout',t('Logout'))}${btn('reset',t('Reset demo'))}</p></article>`
+case 'Campus':return `<article>${role===2?btn('locationEdit:'+places.length,t('Location')+' +','primary'):''}${field('Search','','search','')}<p>Demo · ${t('Location')}</p>${places.map((p,i)=>btn('place:'+i,icon('Building2')+esc(loc().label(i))+arrow,'row place')).join('')}</article>`
+case 'Profile':return `<article>${role===2?btn('resources',t('Resources'),'primary'):''}${btn('electives',t('Elective courses'),'outline')}<label><input type="checkbox" name="notify" ${db.muted?.[role]?'':'checked'}>${t('Notify')}</label>${btn('Reports',t('Reports'),'outline')}${role===0?select('Group',groups,studentGroup(),'membership'):''}<h2>${names[role]}</h2><p>Demo · ${t(roles[role])} · Europe/Warsaw</p>${select('Language',languages,languages[lang])}${select('Appearance',['System','Light','Dark'],theme)}<p>${btn('accounts',t('Select account'),'primary')}${btn('logout',t('Logout'))}${btn('reset',t('Reset demo'))}</p></article>`
+case 'History':return '<article>'+[...(db.audit||[])].reverse().map(x=>'<p>'+new Date(x.at).toLocaleString(locale)+' · '+esc(x.action)+' · '+esc(x.user)+'</p>').join('')+changes().map(note).join('')+'</article>'
 case 'Reports':return report()
-case 'Requests':return `<article>${db.jobs.map((j,i)=>role===2||j.items.some(x=>x.before&&belongs(x.before))&&j.status!=='Draft'?btn('job:'+i,esc(j.items[0].after.name)+' · '+t(j.status)+arrow,'row'):'').join('')||empty()}</article>`
+case 'Requests':return `<article>${role===1?link('electives','Elective courses'):''}${db.jobs.map((j,i)=>role===2||j.author===1||j.author==null&&j.items.some(x=>x.before&&belongs(x.before))&&j.status!=='Draft'?btn('job:'+i,esc(j.items[0].after.name)+' · '+t(j.status)+arrow,'row'):'').join('')||empty()}</article>`
 case 'Notifications':return inbox()
 }}
 document.ondragstart=ev=>{
@@ -234,11 +268,28 @@ case 'ics':{
  a.download='GUMed.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);return
 }
 case 'history':return modal('History',changes().filter(x=>x.after.id===+v).map(compare).join('')||empty())
-case 'event':return modal('Schedule',summary(e)+btn('history:'+v,t('History'))+btn('ics:'+v,'ICS','outline')+(e.async?'':link('place:'+places.indexOf(e.place),'Location'))+(role?btn('edit:'+v,t(role===1?'Request change':'Edit'),'primary'):'')+(role===2?btn('copy:'+v,t('Copy')):'')+(role===2&&!e.done&&!e.cancelled&&e.date+'T'+e.end<=now()?btn('done:'+v,t('Mark completed')):''))
-case 'done':db.events=db.events.map(x=>x===e?{...e,done:true}:x);return finish()
-case 'place':return modal('Location',`<h3>Demo · ${places[v]}</h3><p>GPS / Address · ${t('Unknown')}</p><p>${t('Entrance')} · ${t('Main')}</p><p>${t('Floor')} · ${rooms[v][0]} · ${t('Room')} ${rooms[v]}</p><p>${t('Access')} · ${t('Lift')}</p>`)
-case 'electives':return modal('Elective courses',Array.from(new Set(db.events.filter(e=>e.type==='Elective').map(e=>e.name))).map(n=>{let x=db.events.find(e=>e.name===n&&e.type==='Elective'&&e.date>=today);return x?summary(x)+btn('join:'+x.id,t(db.joined.includes(n)?'Leave':'Join'),'primary'):''}).join('')||empty())
-case 'join':db.joined=db.joined.includes(e.name)?db.joined.filter(n=>n!==e.name):db.joined.concat(e.name);return finish()
+case 'event':return modal('Schedule',summary(e)+btn('history:'+v,t('History'))+btn('ics:'+v,'ICS','outline')+(e.async?'':link('place:'+places.indexOf(e.place),'Direction'))+(role?btn('edit:'+v,t(role===1?'Request change':'Edit'),'primary'):'')+(role===2?btn('copy:'+v,t('Copy')):'')+(role===2&&!e.done&&!e.cancelled&&e.date+'T'+e.end<=now()?btn('done:'+v,t('Mark completed')):''))
+case 'done':audit(t('Completed')+' · '+e.name);db.events=db.events.map(x=>x===e?{...e,done:true}:x);return finish()
+case 'place':return modal('Location',loc().details(+v))
+case 'locationEdit':return modal('Location',loc().form(+v))
+case 'electives':{
+ const items=db.events.filter(x=>x.type==='Elective'&&!x.cancelled&&x.date>=today&&(role===2||role===1&&belongs(x)||!role&&matches(x.group,studentGroup()))).sort((a,b)=>a.date.localeCompare(b.date))
+ return modal('Elective courses','<p>'+t('Not registered')+'</p>'+ (items.map(x=>summary(x)+(role?btn('copy:'+x.id,t('New event'),'outline'):btn('join:'+x.id,t(joined(x)?'Remove from calendar':'Add to calendar'),'primary'))).join('')||empty()))
+}
+case 'join':{
+ if(!joined(e)){
+ const clash=db.events.filter(x=>belongs(x)&&!x.cancelled&&!x.async&&!e.async&&x.date===e.date&&x.start<e.end&&e.start<x.end)
+ if(clash.length)return modal('Conflicts',clash.map(summary).join('')+btn('accept:'+v,t('Add to calendar'),'primary')+btn('close',t('Cancel')))
+ }
+ return toggle(e)
+}
+case 'accept':return toggle(e)
+case 'search':modal('Search',field('Search','','search','')+'<section id="results"></section>');dialog.querySelector('input').focus();return
+case 'resources':return modal('Resources',Object.keys(catalogs).map((k,i)=>btn('resource:'+k,t(catalogLabels[i])+' · '+catalogs[k].length,'row')).join('')+btn('History',t('History'),'row'))
+case 'resource':{
+ if(v==='places')return modal('Location',places.map((p,i)=>btn('place:'+i,esc(loc().label(i)),'row')).join('')+btn('locationEdit:'+places.length,t('Location')+' +','primary'))
+ return modal(catalogLabels[Object.keys(catalogs).indexOf(v)],'<p>'+catalogs[v].map(esc).join(' · ')+'</p><form id="catalog" data-key="'+v+'">'+field('Name','')+'<button class="primary">'+t('Save')+'</button></form>')
+}
 case 'read':db.read[role]=db.changes.length;return finish()
 case 'unread':case 'all':unreadOnly=a==='unread';break
 case 'note':{
@@ -261,7 +312,7 @@ case 'edit':return editor([+v])
 case 'bulk':return selected.length?editor(selected):modal('Select',t('No results'))
 case 'new':return editor([])
 case 'job':return jobPanel(+v)
-case 'reject':db.jobs[v].status='Rejected';return finish()
+case 'reject':audit(t('Rejected')+' · '+db.jobs[v].items[0].after.name);db.jobs[v].status='Rejected';return finish()
 case 'publish':{
 let j=db.jobs[v]
 if(role!==2||!['Draft','Pending'].includes(j.status))return
@@ -269,7 +320,7 @@ for(let x of j.items){if(JSON.stringify(x.before)===JSON.stringify(x.after))cont
 x.after={...x.after,revision:(x.before?.revision||0)+1,updated:Date.now()}
 db.events=db.events.filter(e=>e.id!==x.after.id).concat(x.after)
 db.changes.unshift({...x,stamp:Date.now(),actor:role})}
-j.status='Approved';return finish()}
+audit(t('Publish')+' · '+j.items[0].after.name);j.status='Approved';return finish()}
 case 'metric':detail=v;break
 case 'print':window.print();return
 case 'csv':{
@@ -278,10 +329,14 @@ default:page=a;window.scrollTo(0,0)
 }
 dialog.close();render();Array.from(document.querySelectorAll('[data-a]')).find(x=>x.dataset.a===action)?.focus({preventScroll:true})
 }
-document.oninput=({target:f})=>{if(f.name==='Search')document.querySelectorAll('.place').forEach(p=>p.hidden=!p.textContent.toLowerCase().includes(f.value.toLowerCase()))}
+document.oninput=({target:f})=>{if(f.name==='Search'&&dialog.open&&$('#results')){
+ const items=db.events.filter(x=>belongs(x)||role===0&&x.type==='Elective'&&matches(x.group,studentGroup()))
+ $('#results').innerHTML=lookup(items,places,loc(),f.value,t,btn,esc)||empty();return
+}
+if(f.name==='Search')document.querySelectorAll('.place').forEach(p=>p.hidden=!p.textContent.toLowerCase().includes(f.value.toLowerCase()))}
 document.onchange=({target:f})=>{
 let v=f.value,n=f.name
-if(!v&&f.type==='date')return; if(n==='membership'){db.studentGroup=v;filters={};save()}
+if(!v&&f.type==='date')return; if(n==='notify'){db.muted??={};db.muted[role]=!f.checked;save()}else if(n==='membership'){db.studentGroup=v;filters={};save()}
 else if(n==='Language'){lang=languages.indexOf(v);localStorage.language=lang;dialog.close()}
 else if(n==='Appearance')localStorage.theme=theme=v
 else if(dialog.open)return

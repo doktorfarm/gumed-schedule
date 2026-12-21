@@ -29,5 +29,6 @@ await click('Profile');await p.selectOption('[name=membership]','M6/EN');await c
 assert.equal(await p.locator('tbody tr').count(),0)
 await click('Profile');await p.selectOption('[name=membership]','M2/A/1');await click('Reports')
 assert.ok(await p.locator('tbody tr').count()>0)
+await click('search');await p.fill('dialog input','Biochemistry');await p.waitForSelector('#results button:visible');await click('close');await click('Profile');await click('electives');await p.locator('[data-a^="join:"]').first().click();await click('Calendar');await click('mode:Agenda');assert.equal(await p.locator('.event .tag.c4').count(),1);await role(2);await click('resources');await click('resource:places');await click('locationEdit:5');await p.fill('[name=Name]','Campus Q');await p.fill('[name=Room]','102');await p.click('form button');await click('Campus');await click('place:5');assert.match(await p.innerText('dialog'),/Campus Q/)
 console.log('Conflict, rejection, cancellation, membership, report OK')
 }finally{await b.close()}

@@ -13,3 +13,4 @@ Logga ut|Återställ demo|Termin|Inställt|Återställ|Kopiera|År|Program|Antec
 Esci|Ripristina demo|Semestre|Annullato|Ripristina|Copia|Anno|Corso|Note|Risorse|Stampa|Simulazione|Test|Altro|Pratica|Indicazioni|Cronologia|Uso aule|Aggiungi al calendario|Rimuovi dal calendario|Ora non valida|Ore per materia|Avvisa|Indirizzo|Il calendario non comporta iscrizione|Link online
 Abmelden|Demo zurücksetzen|Semester|Abgesagt|Wiederherstellen|Kopieren|Jahr|Studiengang|Notizen|Ressourcen|Drucken|Simulation|Test|Andere|Übung|Wegbeschreibung|Verlauf|Raumnutzung|Zum Kalender hinzufügen|Aus Kalender entfernen|Ungültige Zeit|Stunden pro Fach|Benachrichtigen|Adresse|Kalendereintrag ist keine Anmeldung|Online-Link`
 extra.split('\n').forEach((line,i)=>rows[i].push(...line.split('|')))
+;['Verified address','Adres zweryfikowany','Bekreftet adresse','Verifierad adress','Indirizzo verificato','Bestätigte Adresse'].forEach((x,i)=>rows[i].push(x))
