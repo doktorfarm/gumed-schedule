@@ -1,3 +1,4 @@
+import { initialLanguage, LanguageSwitch } from "./LanguageSwitch";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import React from "react";
@@ -112,7 +113,7 @@ function SchedulePreview({ lang, today }: { lang: number; today: string }) {
 }
 function Login() {
   const [theme, setTheme] = React.useState(localStorage.theme || "System");
-  const [lang, setLang] = React.useState(Number(localStorage.language ?? 1));
+  const [lang, setLang] = React.useState(initialLanguage);
   const t = translate(lang);
   const today = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Europe/Warsaw",
@@ -340,20 +341,8 @@ function Login() {
               />
             </svg>
           </button>
-          <select
-            aria-label={t("Language")}
-            value={lang}
-            onChange={(ev) => {
-              setLang(+ev.target.value);
-              localStorage.language = ev.target.value;
-            }}
-          >
-            {languages.map((code, i) => (
-              <option key={code} value={i}>
-                {code}
-              </option>
-            ))}
-          </select>
+          <LanguageSwitch value={lang} change={setLang} />
+
           <a className="glow" href="#demo">
             {t("Open demo")}
             <svg

@@ -12,8 +12,8 @@ try {
   await p.goto(process.env.TEST_URL || "http://localhost:5173");
   for (const width of [1440, 1024, 768, 390]) {
     await p.setViewportSize({ width, height: 900 });
-    for (const [i, lang] of ["en", "pl", "nb", "sv", "it", "de"].entries()) {
-      await p.selectOption("select", String(i));
+    for (const [i, lang] of ["en", "pl"].entries()) {
+      await p.click("[data-lang=" + lang.toUpperCase() + "]");
       await p.waitForSelector('html[lang="' + lang + '"]');
       assert(
         await p.evaluate(
@@ -27,7 +27,7 @@ try {
       );
     }
   }
-  await p.selectOption("select", "1");
+  await p.click("[data-lang=PL]");
   await p.click('.pitch a[href="#plan"]');
   await p.waitForURL("**/#plan");
   await p.click('#how a[href="#demo"]');

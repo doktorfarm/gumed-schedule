@@ -2,8 +2,7 @@ body:has(.desk) {
   background: var(--surface);
 }
 .desk .heading,
-.deskSide,
-.desk .searchBox span {
+.workspace .searchBox span {
   display: none;
 }
 .deskTitle,
@@ -171,121 +170,142 @@ body:has(.desk) {
     transform: translateY(-5px) rotate(-4deg);
   }
 }
+.navFooter,
+.phoneLang {
+  display: none;
+}
 @media (min-width: 1051px) {
-  body:has(.desk) {
-    --rail: 112px;
-    --panel: clamp(210px, 16vw, 280px);
-    --edge: calc(var(--rail) + var(--panel));
-    --inset: clamp(24px, 2.7vw, 60px);
+  body:has(.workspace) {
+    --side: 232px;
+    --gutter: clamp(24px, 3vw, 56px);
   }
-  body.mini:has(.desk) {
-    --panel: 0px;
+  body.mini:has(.workspace) {
+    --side: 80px;
   }
-  .mini .deskSide {
-    display: none;
-  }
-  body .desk .bar,
-  body:has(.desk) .desk main:not(.landing) {
+  body .workspace .bar,
+  body .workspace main:not(.landing) {
+    width: calc(100% - var(--side) - 2 * var(--gutter));
     max-width: none;
-    width: calc(100% - var(--edge) - var(--inset) * 2);
-    margin: 0 0 0 calc(var(--edge) + var(--inset));
+    margin: 0 0 0 calc(var(--side) + var(--gutter));
   }
-  .desk header {
-    border: none;
-    background: var(--surface);
-  }
-  .desk .bar {
+  .workspace .bar {
     height: 80px;
     gap: 12px;
   }
-  .desk .tools {
+  .workspace header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .workspace .bar .brand {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: var(--side);
+    height: 80px;
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+    border-radius: 0;
+    font-size: 18px;
+    gap: 8px;
+  }
+  .mini .workspace .brand strong {
+    display: none;
+  }
+  body .workspace .bar nav {
+    width: var(--side);
+    background: var(--bg);
+    padding: 12px;
+    gap: 6px;
+    border-right: 1px solid var(--border);
+    overflow: auto;
+  }
+  body .workspace .bar nav button {
+    gap: 12px;
+    padding: 12px;
+    flex-shrink: 0;
+  }
+  body.mini .workspace .bar nav button {
+    justify-content: center;
+  }
+  .workspace .navFooter {
+    display: grid;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .workspace .navFooter .langSwitch {
+    justify-self: center;
+  }
+  .workspace .bar nav .langSwitch button {
+    width: auto;
+    justify-content: center;
+    flex: 1;
+  }
+  .mini .navFooter .langSwitch {
+    flex-direction: column;
+  }
+  .workspace .tools {
     flex: 1;
     gap: 12px;
   }
-  .desk .tools .searchBox {
+  .workspace .tools .searchBox {
     display: flex;
     flex: 1;
     justify-content: start;
     color: var(--muted);
     border: 1px solid var(--border);
   }
-  .desk .searchBox span {
+  .workspace .searchBox span {
     display: inline;
   }
-  .desk .bar .brand {
-    position: fixed;
-    inset: 0 auto auto 0;
-    width: var(--rail);
-    height: 80px;
-    background: var(--bg);
-    border-right: 1px solid var(--border);
-    border-radius: 0;
-  }
-  .desk .brand strong {
-    display: none;
-  }
-  body .desk .bar nav {
-    width: var(--rail);
-    background: var(--bg);
-    overflow: auto;
-    border-right: 1px solid var(--border);
-    padding: 8px 4px;
-    gap: 8px;
-  }
-  body .desk .bar nav button {
-    flex-direction: column;
-    justify-content: center;
-    text-align: center;
-    padding: 12px 2px;
-    font-size: 11px;
-    overflow-wrap: anywhere;
-  }
-  .desk nav svg {
-    width: 23px;
-    height: 23px;
-  }
-  .deskSide {
-    position: fixed;
-    inset: 0 auto 0 var(--rail);
-    display: flex;
-    flex-direction: column;
-    width: var(--panel);
-    padding: 16px;
-    background: var(--bg);
-    border-right: 1px solid var(--border);
-    overflow: auto;
-    z-index: 6;
-  }
-  .deskSide button {
-    justify-content: start;
-    text-align: left;
-    flex: none;
-  }
-  .deskSide > button:first-child {
-    margin-bottom: 24px;
-    padding: 4px;
-  }
-  .deskSide h3 {
-    font-size: 14px;
-    margin: 28px 12px 8px;
-  }
-  .deskBottom {
-    margin-top: auto;
-    padding-top: 28px;
-    display: grid;
-    gap: 10px;
-  }
-  .deskBottom button {
-    padding: 16px;
-  }
-  .deskBottom .primary svg:last-child {
-    margin-left: auto;
-  }
   .desk main {
-    padding-top: 12px;
+    padding-top: 24px;
   }
-  .desk .tools .profile {
+}
+@media (max-width: 1050px) {
+  .workspace .phoneLang {
+    display: flex;
+    order: 5;
+  }
+  .workspace .tools {
+    gap: 4px;
+  }
+  .workspace .tools .profile {
     display: none;
+  }
+  .workspace .bar {
+    gap: 4px;
+  }
+}
+@media (max-width: 590px) {
+  .workspace .brand em {
+    display: none;
+  }
+  .workspace .bar .tools {
+    gap: 0;
+  }
+  .workspace .bar button[data-a="collapse"] {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .workspace .brand strong {
+    display: none;
+  }
+}
+.nextStrip .quick {
+  flex-basis: calc((100% - 32px) / 3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1140px) {
+  .nextStrip .quick {
+    flex-basis: calc((100% - 16px) / 2);
+  }
+}
+@media (max-width: 700px) {
+  .nextStrip .quick {
+    flex-basis: 100%;
   }
 }
 @media (max-width: 1190px) {
@@ -322,4 +342,19 @@ body:has(.desk) {
   .folders .folder strong {
     font-size: 14px;
   }
+}
+.workspace .navFooter {
+  width: 100%;
+  justify-items: center;
+}
+.navFooter > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.navFooter > span svg {
+  width: 16px;
+  height: 16px;
 }

@@ -468,3 +468,33 @@ main.landing {
 [data-paused="true"] .pitch > * {
   animation: none;
 }
+.langSwitch {
+  display: flex;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 2px;
+  gap: 2px;
+}
+.langSwitch button {
+  font: 600 13px/1 system-ui;
+  min-width: 44px;
+  padding: 6px;
+  color: var(--muted);
+  border-radius: 11px;
+}
+body .langSwitch button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--surface);
+}
+body .workspace nav .langSwitch button[aria-pressed="true"] {
+  color: var(--surface);
+}
+@media (max-width: 390px) {
+  #start .mast strong {
+    font-size: 15px;
+  }
+  #start .mast i {
+    display: none;
+  }
+}

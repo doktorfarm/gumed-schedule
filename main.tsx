@@ -1,3 +1,4 @@
+import { initialLanguage, LanguageSwitch } from "./LanguageSwitch";
 import "./dashboard.css";
 import { Companion, Route } from "./companion";
 import {
@@ -123,7 +124,7 @@ let db: CampusData = store.read() || seed(today),
   page = role === 2 ? "Calendar" : "Home",
   day = today,
   mode = "Day",
-  lang = Number(localStorage.language || 0),
+  lang = initialLanguage(),
   theme = localStorage.theme || "System",
   collapsed = false,
   filters: Record<string, string> = {},
@@ -410,8 +411,30 @@ function Shell() {
             </>,
             "mobile",
           )}
+          <div className="navFooter">
+            <span>
+              {icon("Globe")}
+              {t("Language")}
+            </span>
+            <LanguageSwitch
+              value={lang}
+              change={(i) => {
+                lang = i;
+                render();
+              }}
+            />
+          </div>
         </nav>
         <div className="tools">
+          <div className="phoneLang">
+            <LanguageSwitch
+              value={lang}
+              change={(i) => {
+                lang = i;
+                render();
+              }}
+            />
+          </div>
           {btn(
             "Assistant",
             icon("Sparkles"),
@@ -422,20 +445,10 @@ function Shell() {
             "search",
             <>
               {icon("Search")}
-              {page === "Home" && <span>{t("Search")}</span>}
+              <span>{t("Search")}</span>
             </>,
             "searchBox",
             "Search",
-          )}
-          {btn(
-            "language",
-            <>
-              {icon("Globe")}
-              {languages[lang]}
-              {icon("ChevronDown")}
-            </>,
-            "",
-            t("Language") + " " + languages[lang],
           )}
           {btn(
             "Profile",
@@ -635,79 +648,6 @@ function Home() {
   );
   return (
     <>
-      <div className="deskSide">
-        {btn(
-          "Profile",
-          <>
-            <b className="avatar">
-              {names[role]
-                .split(" ")
-                .map((w) => w[0])
-                .join("")}
-            </b>
-            <span>
-              {names[role]}
-              <small>{t(roles[role])} · Demo</small>
-            </span>
-            {icon("ChevronDown")}
-          </>,
-        )}
-        {btn(
-          "Calendar",
-          <>
-            {icon("CalendarDays")}
-            {t("Calendar")}
-          </>,
-        )}
-        {btn(
-          "Campus",
-          <>
-            {icon("MapPin")}
-            {t("Campus")}
-          </>,
-        )}
-        <h3>{t("Quick access")}</h3>
-        {btn(
-          "electives",
-          <>
-            {icon("GraduationCap")}
-            {t("Elective courses")}
-          </>,
-        )}
-        {btn(
-          "Assistant",
-          <>
-            {icon("Sparkles")}
-            {t("Assistant")}
-          </>,
-        )}
-        {btn(
-          "Notifications",
-          <>
-            {icon("Bell")}
-            {t("Recent changes")}
-          </>,
-        )}
-        <div className="deskBottom">
-          {btn(
-            "today",
-            <>
-              {icon("CalendarDays")}
-              {fmt(today)}
-            </>,
-            "on",
-          )}
-          {btn(
-            "Calendar",
-            <>
-              {icon("CalendarRange")}
-              {t("Calendar")}
-              {icon("ArrowRight")}
-            </>,
-            "primary",
-          )}
-        </div>
-      </div>
       <div className="deskTitle">
         <h1>{t("Schedule")}</h1>
         {btn(
@@ -1728,7 +1668,6 @@ function Body() {
                 ? select("Group", groups, studentGroup(), "membership")
                 : ""}
 
-              {select("Language", languages, languages[lang])}
               {select("Appearance", ["System", "Light", "Dark"], theme)}
               <p>
                 {btn("accounts", t("Select account"), "primary")}
@@ -1853,8 +1792,8 @@ function Application() {
 
   return (
     <div
-      key={page + role + lang}
-      className={page === "Home" ? "desk" : ""}
+      key={page + role}
+      className={page === "Home" ? "workspace desk" : "workspace"}
       style={{ display: "contents" }}
       onChange={handleChange}
       onDragStart={dragStart}
@@ -1910,7 +1849,7 @@ function modal(title: string, html: ReactNode) {
     modalRoot.render(
       <div
         key={++modalKey}
-        className={page === "Home" ? "desk" : ""}
+        className={page === "Home" ? "workspace desk" : "workspace"}
         style={{ display: "contents" }}
         onChange={handleChange}
         onSubmit={submit}
@@ -1975,8 +1914,7 @@ function dispatch(action: string) {
     case "mode":
       mode = v;
       break;
-    case "language":
-      return modal("Language", select("Language", languages, languages[lang]));
+
     case "accounts":
       return modal(
         "Select account",
@@ -2370,12 +2308,7 @@ function SearchResults() {
 }
 function handleChange(ev: React.FormEvent) {
   const f = ev.target as HTMLInputElement;
-  if (
-    f.closest("#requests") ||
-    f.name === "Search" ||
-    (dialog.open && f.name !== "Language")
-  )
-    return;
+  if (f.closest("#requests") || f.name === "Search" || dialog.open) return;
   let v = f.value,
     n = f.name;
   if (!v && f.type === "date") return;
@@ -2387,10 +2320,6 @@ function handleChange(ev: React.FormEvent) {
     db.studentGroup = v;
     filters = {};
     save();
-  } else if (n === "Language") {
-    lang = languages.indexOf(v);
-    localStorage.language = lang;
-    dialog.close();
   } else if (n === "Appearance") localStorage.theme = theme = v;
   else if (dialog.open) return;
   else if (n.startsWith("filter-")) filters[n.slice(7)] = v;

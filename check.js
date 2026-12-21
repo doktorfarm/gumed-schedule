@@ -8,7 +8,7 @@ p.setDefaultTimeout(8000);
 p.on("pageerror", console.error);
 await p.clock.setFixedTime(new Date("2026-12-21T07:15:00Z"));
 await p.goto(process.env.TEST_URL || "http://localhost:5173");
-await p.selectOption("select", "0");
+await p.click("[data-lang=EN]");
 await p.click('[data-login="0"]');
 await p.waitForSelector(".hero");
 let click = (a) =>
@@ -21,9 +21,8 @@ for (let width of [390, 768, 1024, 1440]) {
   console.log(width, await p.evaluate(() => document.body.scrollWidth));
   await p.screenshot({ path: "/tmp/" + width + ".png" });
 }
-for (let code of ["PL", "NB", "SV", "IT", "DE", "EN"]) {
-  await click("language");
-  await p.selectOption("dialog select", code);
+for (let code of ["PL", "EN"]) {
+  await p.click("[data-lang=" + code + "]:visible");
   await p.setViewportSize({ width: 390, height: 900 });
   console.log(code, await p.evaluate(() => document.body.scrollWidth));
   await p.setViewportSize({ width: 1440, height: 970 });

@@ -15,8 +15,8 @@ try {
   );
   for (const width of [1440, 390, 768, 1024]) {
     await p.setViewportSize({ width, height: 930 });
-    for (const lang of [0, 2, 3, 4, 5, 1]) {
-      await p.selectOption("select", String(lang));
+    for (const lang of [0, 1]) {
+      await p.click(lang ? "[data-lang=PL]" : "[data-lang=EN]");
       assert(
         await p.evaluate(() =>
           [
