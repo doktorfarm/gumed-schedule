@@ -8,8 +8,39 @@ try {
   const p = await b.newPage();
   const url = process.env.TEST_URL || "http://localhost:5192";
   await p.goto(url);
-  const cursor = p.locator(".pointer").first();
-  const matrix = () => cursor.evaluate((el) => getComputedStyle(el).transform);
+  const slot = p.locator(".slot").first();
+  const matrix = () => slot.evaluate((el) => getComputedStyle(el).transform);
+  for (const width of [390, 768, 1024, 1440]) {
+    await p.setViewportSize({ width, height: 844 });
+    assert(
+      await p.evaluate(() => {
+        const cards = [...document.querySelectorAll(".slot")];
+        const title = document
+          .querySelector(".pitch h1")
+          .getBoundingClientRect();
+        return (
+          cards.length === 4 &&
+          cards.every((card) => {
+            const anim = card.getAnimations()[0];
+            const time = anim.currentTime;
+            for (let ms = 0; ms < 8000; ms += 400) {
+              anim.currentTime = ms;
+              const r = card.getBoundingClientRect();
+              if (
+                r.left < 0 ||
+                r.right > innerWidth ||
+                (r.bottom > title.top && r.top < title.bottom)
+              )
+                return false;
+            }
+            anim.currentTime = time;
+            return true;
+          })
+        );
+      }),
+      String(width),
+    );
+  }
   const start = await matrix();
   await p.waitForTimeout(500);
   assert.notEqual(start, await matrix());
@@ -19,7 +50,7 @@ try {
   assert.equal(paused, await matrix());
   await p.reload();
   assert.equal(
-    await cursor.evaluate((el) => getComputedStyle(el).animationPlayState),
+    await slot.evaluate((el) => getComputedStyle(el).animationPlayState),
     "paused",
   );
   await p.click(".motion");
@@ -34,7 +65,7 @@ try {
   );
   await p.emulateMedia({ reducedMotion: "reduce" });
   assert.equal(
-    await cursor.evaluate((el) => getComputedStyle(el).animationName),
+    await slot.evaluate((el) => getComputedStyle(el).animationName),
     "none",
   );
   assert.equal(
@@ -62,7 +93,7 @@ try {
     "slide",
   );
   console.log(
-    "Cursors, persistent pause, drawing, drawer and reduced motion OK",
+    "Agenda cards, persistent pause, drawing, drawer and reduced motion OK",
   );
 } finally {
   await b.close();

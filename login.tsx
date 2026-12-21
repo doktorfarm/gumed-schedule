@@ -3,19 +3,20 @@ import { createRoot } from "react-dom/client";
 import { languages, translate } from "./lang";
 import { seed, iso } from "./demo";
 import "./campus.css";
-function Pointer({ name }: { name: string }) {
-  return (
-    <i className="pointer" aria-hidden="true">
-      <svg viewBox="0 0 24 24">
-        <path d="M2 2L22 11L13 14L10 22Z" stroke="white" fill="currentColor" />
-      </svg>
-      <b>{name}</b>
-    </i>
-  );
-}
+const glyphs = [
+  "M3 5Q8 3 12 6Q16 3 21 5V20Q16 18 12 21Q8 18 3 20ZM12 6V21",
+  "M8 3H16M10 3V10L4 20Q4 21 6 21H18Q20 21 20 20L14 10V3M8 14H16",
+  "M3 4H21V17H14L8 21V17H3ZM7 9H17M7 12H13",
+  "M3 12H7L10 4L14 20L17 12H21",
+];
 function Login() {
   const [lang, setLang] = React.useState(Number(localStorage.language ?? 1));
   const t = translate(lang);
+  const today = iso(new Date());
+  const agenda = React.useMemo(
+    () => seed(today).events.filter((e) => e.date === today),
+    [today],
+  );
   const [paused, pause] = React.useState(localStorage.motion === "off");
   const motionLabel = t(paused ? "Play animation" : "Pause animation");
   React.useEffect(() => {
@@ -95,15 +96,29 @@ function Login() {
           </a>
         </div>
         <div className="pitch">
+          <div className="orbit" aria-hidden="true">
+            {agenda.map((e, i) => (
+              <div className="slot" key={e.id}>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                >
+                  <path d={glyphs[i]} />
+                </svg>
+                <div>
+                  <b>{e.start}</b>
+                  {t(e.type)}
+                </div>
+              </div>
+            ))}
+          </div>
           <h1>
-            <span>
-              {t("Your classes,")}
-              <Pointer name="Anna" />
-            </span>{" "}
-            <span>
-              {t("all in one place.")}
-              <Pointer name="Marek" />
-            </span>
+            <span>{t("Your classes,")}</span>{" "}
+            <span>{t("all in one place.")}</span>
           </h1>
           <a href="#how" className="discover">
             {t("How it works")} ↓
@@ -120,17 +135,15 @@ function Login() {
             {t("Daily agenda")} <small> · Demo</small>
           </h2>
           <div className="samples">
-            {seed(iso(new Date()))
-              .events.filter((e) => e.date === iso(new Date()))
-              .map((e) => (
-                <div key={e.id}>
-                  <small>
-                    {e.start} – {e.end}
-                  </small>
-                  <b>{e.name}</b>
-                  {t(e.type)} · {e.place}
-                </div>
-              ))}
+            {agenda.map((e) => (
+              <div key={e.id}>
+                <small>
+                  {e.start} – {e.end}
+                </small>
+                <b>{e.name}</b>
+                {t(e.type)} · {e.place}
+              </div>
+            ))}
           </div>
         </div>
         <h2>
