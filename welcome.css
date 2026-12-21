@@ -1,0 +1,470 @@
+.landing#app,
+main.landing {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Inter Variable", system-ui, sans-serif;
+}
+.landing #start {
+  padding: 0 0 56px;
+  background: var(--surface);
+  min-height: min(100svh, 1050px);
+}
+.landing #start .mast,
+.welcome {
+  width: min(90%, 1300px);
+  position: relative;
+  margin: 0 auto;
+  inset: auto;
+}
+.landing #start .mast {
+  padding: 20px 0;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
+#start .mast strong {
+  font-size: 22px;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  gap: 10px;
+}
+#start .mast i {
+  display: grid;
+  place-items: center;
+  background: #003b70;
+  color: white;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+#start .mast i svg {
+  width: 24px;
+  height: 24px;
+}
+.landing a,
+#start .actions a {
+  font-weight: 550;
+  font-size: 15px;
+  line-height: 1.3;
+  border-radius: 12px;
+  gap: 12px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+#start a.jump {
+  padding-inline: 14px;
+  color: var(--text);
+  font-size: 14px;
+}
+#start a.jump:hover {
+  background: var(--soft);
+}
+#start .themePick {
+  border-left: 1px solid var(--border);
+  border-radius: 0;
+  color: var(--primary);
+}
+#start select {
+  padding: 6px;
+  cursor: pointer;
+  background: var(--surface);
+  font-weight: 550;
+}
+#start .glow {
+  background: var(--primary);
+  color: var(--surface);
+  border: none;
+}
+#start .glow:hover {
+  background: var(--accent);
+}
+.landing .welcome {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4%;
+  align-items: center;
+  margin: auto;
+  padding-top: 48px;
+}
+#start .pitch {
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  text-align: left;
+  min-width: 0;
+}
+#start .signature {
+  justify-content: start;
+  gap: 10px;
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 24px;
+}
+.signature svg {
+  width: 38px;
+  height: 24px;
+}
+#start .pitch h1 {
+  font-size: clamp(42px, 5.1vw, 76px);
+  line-height: 1.04;
+  letter-spacing: -0.065em;
+  font-weight: 650;
+  text-wrap: balance;
+}
+#start .pitch h1 span {
+  display: block;
+  margin: 0;
+}
+#start h1 span + span {
+  color: var(--accent);
+}
+#start .pitch p {
+  margin: 24px 0 32px;
+  max-width: 38ch;
+  color: var(--muted);
+  font-size: clamp(17px, 1.4vw, 21px);
+  line-height: 1.55;
+}
+#start .actions {
+  justify-content: start;
+  flex-flow: row wrap;
+  gap: 12px;
+}
+#start .actions a {
+  padding: 14px 22px;
+  min-height: 52px;
+  font-size: 16px;
+  font-weight: 600;
+}
+#start .actions a:not(.glow) {
+  border-color: var(--border);
+}
+#start .actions span {
+  font-size: 21px;
+  line-height: 1;
+}
+.livePlan {
+  position: relative;
+  background: #003b70 url("./campus.svg") center bottom / 100% auto no-repeat;
+  isolation: isolate;
+  border-radius: 28px;
+  padding: clamp(22px, 3vw, 48px) 7% clamp(72px, 8vw, 116px);
+  min-width: 0;
+  text-align: left;
+}
+.livePlan:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse at 65% 0%,
+    #0074b8,
+    #003b70 70%,
+    transparent
+  );
+  border-radius: inherit;
+}
+.livePlan .orbit {
+  background: var(--surface);
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 16px 40px #001c4033;
+}
+.calendarHead,
+.days,
+.lessonList button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.calendarHead strong {
+  font-size: 19px;
+  letter-spacing: -0.04em;
+}
+.calendarHead strong:first-letter {
+  text-transform: uppercase;
+}
+.calendarHead span {
+  background: var(--soft);
+  color: var(--primary);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-weight: 600;
+  font-size: 12px;
+}
+.days {
+  margin: 18px 0 8px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.days button {
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.days button b {
+  font-size: 16px;
+  color: var(--text);
+}
+.days [aria-pressed="true"],
+.days [aria-pressed="true"] b {
+  color: white;
+  background: #003b70;
+}
+.lessonList button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 48px 40px minmax(0, 1fr) 18px;
+  gap: 12px;
+  text-align: left;
+  padding: 14px 4px;
+  position: relative;
+}
+.lessonList button + button:before {
+  position: absolute;
+  content: "";
+  inset: 0 4px auto;
+  height: 1px;
+  background: var(--border);
+}
+.lessonList small {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.lessonList strong {
+  font-size: 15px;
+  letter-spacing: -0.025em;
+}
+.lessonList button > svg {
+  width: 17px;
+}
+.lessonList [aria-expanded="true"] {
+  background: var(--soft);
+}
+.lessonList [aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+#start .motion {
+  bottom: 8px;
+  left: 5%;
+  z-index: 3;
+}
+.landing #plan {
+  background: var(--bg);
+}
+.landing #plan .walkthrough {
+  max-width: 1360px;
+  margin: auto;
+  padding-inline: 5%;
+  grid-template-columns: 50% 43%;
+}
+#plan .walkthrough .frame {
+  border-radius: 16px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+#plan .frame h2 {
+  font-size: 24px;
+}
+#plan .frame h2 small {
+  display: none;
+}
+.landing #demo {
+  min-height: 78svh;
+  padding: 80px 5%;
+  background: var(--bg);
+  gap: 20px;
+}
+#demo .between,
+#demo .aurora {
+  display: none;
+}
+#demo h2 {
+  margin: 0 0 20px;
+  text-align: center;
+}
+.demoLabel {
+  color: var(--accent);
+  font-weight: 600;
+}
+#demo .roles button {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  gap: 16px;
+}
+#demo .roles button:hover {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+#demo .roles button span:last-child {
+  margin-left: auto;
+  font-size: 22px;
+}
+.person section > article:first-of-type {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.person section > article:first-of-type label {
+  flex: 1 1 190px;
+  margin: 0;
+}
+.person section > article:first-of-type p {
+  width: 100%;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.person select {
+  appearance: none;
+  min-height: 46px;
+  background: var(--bg);
+  padding: 10px 32px 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-size: 6px 6px;
+  background-position:
+    right 19px center,
+    right 13px center;
+  background-repeat: no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-paused="false"] .lessonList {
+    animation: rise 0.2s ease-out;
+  }
+  #start .motion:hover {
+    background: var(--soft);
+  }
+}
+@media (max-width: 1050px) {
+  #start .jump {
+    display: none;
+  }
+  .livePlan .orbit {
+    padding: 16px;
+  }
+  .livePlan {
+    padding: 20px 4% 68px;
+  }
+  .lessonList button {
+    gap: 6px;
+    grid-template-columns: 42px 36px minmax(0, 1fr) 16px;
+  }
+  .lessonList .tile {
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (max-width: 900px) {
+  .landing .welcome {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+    max-width: 610px;
+  }
+  .livePlan {
+    width: 100%;
+  }
+  #start .pitch {
+    text-align: center;
+  }
+  #start .pitch p {
+    margin: 18px auto 24px;
+  }
+  #start .signature,
+  #start .actions {
+    justify-content: center;
+  }
+  #start .pitch h1 {
+    font-size: clamp(36px, 10vw, 62px);
+  }
+}
+@media (max-width: 640px) {
+  .landing #start .mast {
+    gap: 4px;
+    padding: 12px 0;
+  }
+  #start .mast strong {
+    font-size: 17px;
+    gap: 6px;
+  }
+  #start .mast i {
+    width: 32px;
+    height: 32px;
+  }
+  #start .mast .glow {
+    display: none;
+  }
+  #start .themePick {
+    border: none;
+  }
+  #start .actions a {
+    font-size: 14px;
+    padding: 12px 14px;
+    min-height: 48px;
+  }
+  #start .signature {
+    font-size: 12px;
+    margin-bottom: 16px;
+  }
+  .landing .welcome {
+    padding-top: 36px;
+  }
+  .livePlan {
+    padding: 12px 10px 50px;
+    border-radius: 20px;
+  }
+  .livePlan .orbit {
+    padding: 12px;
+  }
+  .calendarHead strong {
+    font-size: 16px;
+  }
+  .days button {
+    font-size: 11px;
+  }
+  .lessonList strong {
+    font-size: 14px;
+  }
+  .lessonList button {
+    padding: 12px 0;
+  }
+  .landing #plan .walkthrough {
+    padding-inline: 4%;
+  }
+  #plan .walkthrough .frame {
+    padding: 16px;
+  }
+}
+.livePlan .dayOff {
+  display: grid;
+  place-items: center;
+  gap: 20px;
+  min-height: 200px;
+}
+.livePlan .dayOff button {
+  display: inline-flex;
+  width: auto;
+  padding-inline: 20px;
+}
+.livePlan:before {
+  background: linear-gradient(165deg, #006fae 0%, #003b70 54%, transparent 84%);
+}
+.landing .mast a.glow {
+  border-radius: 12px;
+}
+#start .themePick {
+  border: 0;
+  border-radius: 12px;
+}
+[data-paused="true"] .pitch > * {
+  animation: none;
+}

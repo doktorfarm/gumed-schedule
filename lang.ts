@@ -89,3 +89,19 @@ extra.split("\n").forEach((line, i) => rows[i].push(...line.split("|")));
   "Confronta il vecchio e il nuovo orario prima di uscire.",
   "Vergleiche vor dem Aufbruch die alte und die neue Uhrzeit.",
 ].forEach((x, i) => rows[i].push(x));
+[
+  "Day by day, class by class.",
+  "Zobacz, co masz dziś w planie.",
+  "Se dagens timeplan.",
+  "Se dagens schema.",
+  "Scopri le lezioni di oggi.",
+  "Dein heutiger Stundenplan.",
+].forEach((x, i) => rows[i].push(x));
+[
+  "No classes today",
+  "Dzień bez zajęć",
+  "Ingen timer i dag",
+  "Inga lektioner i dag",
+  "Nessuna lezione oggi",
+  "Heute keine Lehrveranstaltungen",
+].forEach((x, i) => rows[i].push(x));

@@ -3,18 +3,120 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { languages, translate } from "./lang";
-import { seed, iso } from "./demo";
+import { seed, rooms, places, add, monday, dt, range, types } from "./demo";
 import "./campus.css";
+import "./welcome.css";
 const glyphs = [
   "M3 5Q8 3 12 6Q16 3 21 5V20Q16 18 12 21Q8 18 3 20ZM12 6V21",
   "M8 3H16M10 3V10L4 20Q4 21 6 21H18Q20 21 20 20L14 10V3M8 14H16",
   "M3 4H21V17H14L8 21V17H3ZM7 9H17M7 12H13",
   "M3 12H7L10 4L14 20L17 12H21",
 ];
+function SchedulePreview({ lang, today }: { lang: number; today: string }) {
+  const t = translate(lang);
+  const locale = languages[lang].toLowerCase();
+  const [date, pick] = React.useState(today);
+  const [open, expand] = React.useState<number | null>(null);
+  const data = React.useMemo(() => seed(today), [today]);
+  const lessons = data.events.filter((e) => e.date === date);
+  const format = (d: string, opts: Intl.DateTimeFormatOptions) =>
+    dt(d).toLocaleDateString(locale, opts);
+  return (
+    <section className="livePlan" aria-label={t("Daily agenda")}>
+      <div className="orbit">
+        <div className="calendarHead">
+          <strong aria-live="polite">
+            {format(date, { weekday: "long", day: "numeric", month: "long" })}
+          </strong>
+          <span>Demo</span>
+        </div>
+        <div className="days">
+          {range(7).map((i) => {
+            const d = add(monday(today), i);
+            return (
+              <button
+                key={d}
+                aria-label={format(d, { dateStyle: "full" })}
+                aria-pressed={d === date}
+                onClick={() => {
+                  pick(d);
+                  expand(null);
+                }}
+              >
+                {format(d, { weekday: "short" })}
+                <b>{dt(d).getDate()}</b>
+              </button>
+            );
+          })}
+        </div>
+        <div className="lessonList" key={date}>
+          {!lessons.length && (
+            <div className="dayOff">
+              <b>{t("No classes today")}</b>
+              <button className="outline" onClick={() => pick(today)}>
+                {t("Today")}
+              </button>
+            </div>
+          )}
+          {lessons.map((e) => {
+            const k = types.indexOf(e.type);
+            return (
+              <button
+                key={e.id}
+                aria-expanded={open === e.id}
+                onClick={() => expand(e.id === open ? null : e.id)}
+              >
+                <span className="lessonTime">
+                  {e.start}
+                  <small>{e.end}</small>
+                </span>
+                <b className={"tile c" + k}>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d={glyphs[k % 4]} />
+                  </svg>
+                </b>
+                <span>
+                  <strong>{e.name}</strong>
+                  <small>
+                    {t(e.type)} · {e.place}
+                  </small>
+                  {open === e.id && (
+                    <small>
+                      {e.teacher} · {e.group} · {t("Room")}{" "}
+                      {rooms[places.indexOf(e.place)]}
+                    </small>
+                  )}
+                </span>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                >
+                  <path d="M6 9L12 15L18 9" />
+                </svg>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
 function Login() {
+  const [theme, setTheme] = React.useState(localStorage.theme || "System");
   const [lang, setLang] = React.useState(Number(localStorage.language ?? 1));
   const t = translate(lang);
-  const today = iso(new Date());
+  const today = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Warsaw",
+  }).format(new Date());
   const agenda = React.useMemo(
     () => seed(today).events.filter((e) => e.date === today),
     [today],
@@ -66,13 +168,13 @@ function Login() {
           onRefresh: follow,
         });
         gsap.to(".orbit", {
-          scale: 1.16,
+          scale: 0.94,
           opacity: 0,
           ease: "none",
           scrollTrigger: {
             trigger: ".intro",
             start: "top top",
-            end: "center top",
+            end: "bottom top",
             scrub: true,
           },
         });
@@ -118,7 +220,7 @@ function Login() {
     return () => media.revert();
   }, [paused, agenda.length, lang]);
   React.useLayoutEffect(() => {
-    if (["#how", "#plan"].includes(location.hash))
+    if (["#how", "#plan", "#demo", "#start"].includes(location.hash))
       document
         .querySelector(location.hash)
         ?.scrollIntoView({ behavior: "instant" });
@@ -165,10 +267,10 @@ function Login() {
     sync();
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
-  }, [lang]);
+  }, [lang, theme]);
   return (
     <main className="landing" data-paused={paused}>
-      <div className="intro">
+      <div className="intro" id="start">
         <button
           className="motion"
           title={motionLabel}
@@ -186,9 +288,58 @@ function Login() {
         </button>
         <div className="mast">
           <strong>
-            <i>✚</i> GUMed Schedule
+            <i>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <rect x="3" y="5" width="18" height="16" rx="3" />
+                <path d="M3 10H21M8 3V7M16 3V7M9 15H15M12 12V18" />
+              </svg>
+            </i>{" "}
+            GUMed Schedule
           </strong>
 
+          <a className="jump" href="#plan">
+            {t("Daily agenda")}
+          </a>
+          <a className="jump" href="#how">
+            {t("How it works")}
+          </a>
+          <button
+            className="themePick"
+            title={t("Appearance") + " · " + t(theme)}
+            aria-label={t("Appearance") + " · " + t(theme)}
+            onClick={() => {
+              const next =
+                theme === "System"
+                  ? "Dark"
+                  : theme === "Dark"
+                    ? "Light"
+                    : "System";
+              localStorage.theme = next;
+              setTheme(next);
+            }}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                d={
+                  theme === "System"
+                    ? "M3 4H21V17H3ZM12 17V21M7 21H17"
+                    : theme === "Dark"
+                      ? "M20 15A9 9 0 0 1 9 4A9 9 0 1 0 20 15Z"
+                      : "M17 12A5 5 0 1 0 7 12A5 5 0 1 0 17 12M12 1V4M12 20V23M1 12H4M20 12H23M4 4L6 6M18 18L20 20M4 20L6 18M18 6L20 4"
+                }
+              />
+            </svg>
+          </button>
           <select
             aria-label={t("Language")}
             value={lang}
@@ -215,34 +366,36 @@ function Login() {
             </svg>
           </a>
         </div>
-        <div className="pitch">
-          <div className="orbit" aria-hidden="true">
-            {agenda.map((e, i) => (
-              <div className="slot" key={e.id}>
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                >
-                  <path d={glyphs[i]} />
-                </svg>
-                <div>
-                  <b>{e.start}</b>
-                  {t(e.type)}
-                </div>
-              </div>
-            ))}
+        <div className="welcome">
+          <div className="pitch">
+            <div className="signature">
+              <svg
+                viewBox="0 0 38 24"
+                fill="none"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M1 13H10L14 3L20 22L25 8L28 13H37" />
+              </svg>
+              Gdański Uniwersytet Medyczny
+            </div>
+            <h1>
+              <span>{t("Your classes,")}</span>{" "}
+              <span>{t("all in one place.")}</span>
+            </h1>
+            <p>
+              {t(
+                "Check your schedule, see room changes and find your next class.",
+              )}
+            </p>
+            <div className="actions">
+              <a href="#demo" className="glow">
+                {t("Open demo")} <span aria-hidden="true">→</span>
+              </a>
+              <a href="#plan">{t("Daily agenda")} ↓</a>
+            </div>
           </div>
-          <h1>
-            <span>{t("Your classes,")}</span>{" "}
-            <span>{t("all in one place.")}</span>
-          </h1>
-          <a href="#plan" className="discover">
-            {t("How it works")} ↓
-          </a>
+          <SchedulePreview lang={lang} today={today} />
         </div>
       </div>
       <div id="plan" ref={track}>
@@ -319,18 +472,15 @@ function Login() {
                     <h3>{e.name}</h3>
                     {t(e.type)} · {e.place}
                     <p>
-                      {e.teacher} · {e.group}
+                      {e.teacher} · {e.group} · {t("Room")}{" "}
+                      {rooms[places.indexOf(e.place)]}
                     </p>
                   </article>
                 ))}
               </div>
             </div>
           </div>
-          <h2>
-            {t(
-              "Check your schedule, see room changes and find your next class.",
-            )}
-          </h2>
+          <h2>{t("Day by day, class by class.")}</h2>
         </section>
       </div>
       <section id="how">
@@ -408,7 +558,7 @@ function Login() {
       </section>
       <div className="showcase" id="demo">
         <div className="aurora" aria-hidden="true" />
-        <div className="campus-mark" aria-hidden="true" />
+        <div className="demoLabel">GUMed Schedule · Demo</div>
         <h2>{t("Select account")}</h2>
         <div className="frame">
           <div className="between">
@@ -434,7 +584,13 @@ function Login() {
                 }}
               >
                 <b className="avatar">{["AK", "MN", "EL"][i]}</b>
-                {t(role)} · {["Anna Kowalska", "Marek Nowak", "Ewa Lis"][i]}
+                <span>
+                  {t(role)}
+                  <small>
+                    {["Anna Kowalska", "Marek Nowak", "Ewa Lis"][i]}
+                  </small>
+                </span>
+                <span aria-hidden="true">→</span>
               </button>
             ))}
           </div>
@@ -444,7 +600,7 @@ function Login() {
   );
 }
 if (
-  !["#how", "#plan"].includes(location.hash) &&
+  !["#how", "#plan", "#demo", "#start"].includes(location.hash) &&
   ["0", "1", "2"].includes(sessionStorage.demo)
 )
   import("./main");

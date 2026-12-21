@@ -709,7 +709,7 @@ input[role="switch"]:checked:before {
       transform: translate(-6%, 4%) rotate(-7deg);
     }
   }
-  [data-paused="true"] :is(.slot, .aurora) {
+  [data-paused="true"] .aurora {
     animation-play-state: paused;
   }
   @supports (animation-timeline: view()) {
@@ -983,125 +983,6 @@ main.landing {
 .landing .intro {
   position: relative;
   min-height: max(100svh, 540px);
-}
-.orbit {
-  position: absolute;
-  inset: 50% 0 auto;
-  pointer-events: none;
-}
-.slot {
-  position: absolute;
-  right: 53%;
-  bottom: clamp(72px, 12svh, 140px);
-  display: flex;
-  align-items: center;
-  text-align: left;
-  gap: 12px;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: 0 6px 20px #003b7010;
-  padding: 12px 16px;
-  font: 500 14px/1.35 system-ui;
-  letter-spacing: 0;
-  --x: -23vw;
-  --y: -13svh;
-  --angle: -8deg;
-  --tone: var(--accent);
-}
-.slot b {
-  display: block;
-  font-size: 17px;
-  font-variant-numeric: tabular-nums;
-}
-.slot svg {
-  width: 40px;
-  height: 40px;
-  padding: 8px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--tone) 12%, transparent);
-  color: var(--tone);
-  flex: none;
-}
-.slot:nth-child(even) {
-  right: auto;
-  left: 53%;
-  --x: 20vw;
-  --angle: 7deg;
-  --tone: var(--primary);
-  animation-delay: -0.65s;
-}
-.slot:nth-child(n + 3) {
-  top: clamp(72px, 12svh, 140px);
-  bottom: auto;
-  --y: 11svh;
-  animation-delay: -1s;
-}
-.slot:nth-child(3) {
-  --x: -16vw;
-  --angle: 5deg;
-}
-.slot:nth-child(4) {
-  --x: 25vw;
-  --angle: -6deg;
-  animation-delay: -0.3s;
-}
-@media (max-width: 900px), (max-height: 680px) {
-  .slot:nth-child(n) {
-    --x: -7vw;
-    --y: -6svh;
-    max-width: 39vw;
-    font-size: 12px;
-    gap: 6px;
-    padding: 8px;
-    overflow-wrap: anywhere;
-  }
-  .slot:nth-child(even) {
-    --x: 7vw;
-  }
-  .slot:nth-child(n + 3) {
-    --y: 6svh;
-  }
-  .slot svg {
-    width: 30px;
-    height: 30px;
-    padding: 5px;
-  }
-  .slot b {
-    font-size: 14px;
-  }
-}
-@media (max-width: 760px) {
-  .slot:nth-child(-n + 2) {
-    bottom: calc(10vw + 32px);
-  }
-  .slot:nth-child(n + 3) {
-    top: calc(10vw + 32px);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .slot {
-    animation: gather 8s cubic-bezier(0.45, 0, 0.2, 1) infinite;
-  }
-  @keyframes gather {
-    0%,
-    100% {
-      transform: translate(var(--x), var(--y)) rotate(var(--angle));
-    }
-    24% {
-      transform: translate(calc(var(--x) * 0.72), calc(var(--y) * 0.38))
-        rotate(calc(var(--angle) * -0.5));
-    }
-    46%,
-    63% {
-      transform: translate(0, 0);
-    }
-    82% {
-      transform: translate(calc(var(--x) * 0.65), calc(var(--y) * 0.9))
-        rotate(var(--angle));
-    }
-  }
 }
 .walkthrough .frame {
   min-width: 0;
