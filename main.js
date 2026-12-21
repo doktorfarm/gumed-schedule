@@ -43,25 +43,43 @@ const get=id=>db.events.find(e=>e.id==id)
 const changes=()=>db.changes.map((x,i)=>({...x,i})).filter(x=>belongs(x.after)||x.before&&belongs(x.before)).sort((a,b)=>urgent(b)-urgent(a))
 const urgent=x=>+([x.before,x.after].some(e=>e&&e.date>=today&&e.date<=add(today,1)))
 function shell(){
-let nav=['Home','Calendar','Campus','Notifications','Profile','Requests','Reports'].map((p,i)=>i===4||i===5&&!role||i===6&&role!==2?'':btn(p,icon(['House','CalendarDays','MapPin','Bell','','ClipboardList','ChartColumn'][i])+`<span>${t(p)}</span>`+(i===3&&changes().some(x=>db.changes.length-x.i>db.read[role])?'<b class="dot"></b>':''),page===p?'on':'',p)).join('')
+let nav=['Home','Calendar','Campus','Notifications','Profile','Requests','Reports'].map((p,i)=>i===4||i===5&&!role||i===6&&role!==2?'':btn(p,icon(['House','CalendarDays','MapPin','Bell','','ClipboardList','ChartColumn'][i])+`<span>${t(p)}</span>`+(i===3&&changes().some(unread)?'<b class="dot"></b>':''),page===p?'on':'',p)).join('')
 return `<header><div class="bar">${role===2?btn('collapse',icon('Menu'),'','Menu'):''}${btn('Home',`<b class="logo">${icon('CalendarDays')}</b><strong>GUMed <em>Schedule</em></strong>`,'brand')}<nav>${nav}${btn('Profile',icon('UserRound')+t('Profile'),'mobile')}</nav><div class="tools">${btn('language',icon('Globe')+languages[lang]+icon('ChevronDown'),'',t('Language')+' '+languages[lang])}${btn('Profile',`<span class="sr">${t("Profile")}</span><b class="avatar">${names[role].split(' ').map(n=>n[0]).join('')}</b><span>${names[role]}<small>${t(roles[role])} · Demo</small></span>${icon('ChevronDown')}`,'profile')}</div></div></header>`
 }
 function badge(e){return `<span class="tag c${types.indexOf(e.type)}">${t(e.type)}</span>`}
 function card(e){let k=types.indexOf(e.type)
 return `<div class="row">${role===2?`<input aria-label="${t('Select')} ${esc(e.name)}" type="checkbox" data-id="${e.id}" ${selected.includes(e.id)?'checked':''}>`:''}${btn('event:'+e.id,`<span class="times">${e.async?t('Asynchronous'):time(e.start)+'<small>'+time(e.end)+'</small>'}</span><b class="tile c${k}">${icon(symbols[k])}</b><span class="grow"><strong>${esc(e.name)}</strong><small>${icon('MapPin')} ${room(e)} ${role?' · '+e.group:''}</small></span>${badge(e)}${arrow}`,'event')}</div>`}
-const list=d=>events().filter(e=>e.date===d).map(card).join('')||empty()
+function list(d){
+ const items=events().filter(e=>e.date===d)
+ if(!items.length)return empty()
+ const minutes=v=>Number(v.slice(0,2))*60+Number(v.slice(3))
+ let end
+ return '<div class="timeline">'+items.map(e=>{
+   const gap=e.async?0:minutes(e.start)-end
+   if(!e.async)end=Math.max(end||0,minutes(e.end))
+   const pause=gap>0?`<div class="pause">${t('Break')} · ${new Intl.NumberFormat(locale,{style:'unit',unit:'minute'}).format(gap)}</div>`:''
+   return pause+card(e)
+ }).join('')+'</div>'
+}
+let unreadOnly=false
+const noticeId=x=>db.changes.length-x.i
+const unread=x=>noticeId(x)>db.read[role]&&!db.seen?.[role]?.includes(noticeId(x))
+function inbox(){
+ const all=changes(),pending=all.filter(unread)
+ return `<article><div class="between"><div class="switch">${btn('all',t('All'),!unreadOnly?'active':'')}${btn('unread',t('Unread')+' ('+pending.length+')',unreadOnly?'active':'')}</div>${btn('read',t('Mark all as read'),'link')}</div>${(unreadOnly?pending:all).map(note).join('')||empty()}</article>`
+}
 function week(){return `<div class="week">${range(7).map(i=>{let d=add(monday(day),i);return btn('date:'+d,`${fmt(d,{weekday:'short'})}<b>${+d.slice(-2)}</b><i class="${events().some(e=>e.date===d)?'has':''}"></i>`,day===d?'active':'',fmt(d,{weekday:'short'})+(+d.slice(-2))+' '+fmt(d))}).join('')}</div>`}
 const controls=()=>`<div class="flex">${btn('prev',icon('ChevronLeft'),'','Back')}${btn('today',t('Today'),'outline')}${btn('next',arrow,'','Next')}</div>`
 function home(){
 let e=events().find(x=>x.date>=today&&!x.done)
 return `<div class="grid"><section>${e?`<article class="hero"><div class="eyebrow"><i></i>${t('Up next')} <span>${t(e.type)}</span></div><h2>${esc(e.name)}</h2><p>${icon('Clock3')} ${e.date===today?'':fmt(e.date)+' · '}${hours(e)}</p><p>${icon('MapPin')} ${room(e)} ${role?' · '+e.group:''}</p>${btn('event:'+e.id,t('View details')+icon('ArrowRight'),'white')}</article>`:''}
-<article><div class="between"><h2>${t('Daily agenda')}</h2>${controls()}</div>${week()}${list(day)}</article></section>
+<article><div class="between"><div><small>${t('Daily agenda')}</small><h2>${fmt(day,{weekday:'short',day:'numeric',month:'long'})}</h2></div>${controls()}</div>${week()}${list(day)}</article></section>
 <aside><article><div class="between"><h2>${t('Recent changes')}</h2>${btn('Notifications',t('View all'),'link')}</div>${changes().slice(0,3).map(note).join('')||empty()}</article>
 <article class="elect"><b class="tile">${icon(role?'ClipboardList':'GraduationCap')}</b><h2>${t(role?'Requests':'Elective courses')}</h2>${link(role?'Requests':'electives',role?'View all':'Browse courses')}<div class="books"><i></i><i></i><i></i></div></article></aside></div>`
 }
 function note(x){let {before:b,after:a,stamp}=x,move=b&&b.place!==a.place,clock=b&&(b.start!==a.start||b.end!==a.end)
 let val=e=>move?t('Room')+' '+rooms[places.indexOf(e.place)]:clock?time(b.start===a.start?e.end:e.start):b&&b.name!==a.name?esc(e.name):b&&b.teacher!==a.teacher?e.teacher:b&&b.group!==a.group?e.group:b&&b.type!==a.type?t(e.type):fmt(e.date,{month:'short',day:'numeric'})
-return btn('note:'+x.i,`<b class="tile ${move?'orange':'c0'}">${icon(move?'MapPin':'Clock3')}</b><span class="grow"><strong>${esc(a.name)}</strong><small>${b?t(move?'Room':clock?'Time':'Schedule')+' '+t('changed'):t('New event')}</small><div class="diff">${b?'<s>'+val(b)+'</s>'+icon('ArrowRight'):''}${val(a)}</div></span><small>${new Date(stamp).toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</small>`,'note')}
+return btn('note:'+x.i,`<b class="tile ${move?'orange':'c0'}">${icon(move?'MapPin':'Clock3')}</b><span class="grow"><strong>${esc(a.name)}</strong><small>${b?t(move?'Room':clock?'Time':'Schedule')+' '+t('changed'):t('New event')}</small><div class="diff">${b?'<s>'+val(b)+'</s>'+icon('ArrowRight'):''}${val(a)}</div></span><small>${new Date(stamp).toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</small>` ,unread(x)?'note unseen':'note')}
 
 function calendar(){
 let days=mode==='Day'?[day]:mode==='Week'?range(7).map(i=>add(monday(day),i)):Array.from(new Set(events().filter(e=>e.date>=day).map(e=>e.date)))
@@ -123,7 +141,7 @@ case 'Campus':return `<article>${field('Search','','search','')}<p>Demo · ${t('
 case 'Profile':return `<article><h2>${names[role]}</h2><p>Demo · ${t(roles[role])} · 08:15</p>${select('Language',languages,languages[lang])}${select('Appearance',['System','Light','Dark'],theme)}<p>${btn('accounts',t('Select account'),'primary')}</p></article>`
 case 'Reports':return report()
 case 'Requests':return `<article>${db.jobs.map((j,i)=>role===2||j.items.some(x=>x.before&&belongs(x.before))&&j.status!=='Draft'?btn('job:'+i,esc(j.items[0].after.name)+' · '+t(j.status)+arrow,'row'):'').join('')||empty()}</article>`
-case 'Notifications':return `<article>${btn('read',t('Mark all as read'),'link')}${changes().map(note).join('')||empty()}</article>`
+case 'Notifications':return inbox()
 }}
 function render(){
 t=translate(lang);locale=languages[lang].toLowerCase();document.documentElement.lang=locale
@@ -153,14 +171,27 @@ case 'date':day=v;mode='Day';break
 case 'mode':mode=v;break
 case 'language':return modal('Language',select('Language',languages,languages[lang]))
 case 'accounts':return modal('Select account',roles.map((r,i)=>btn('role:'+i,'Demo · '+t(r)+' · '+names[i],'row')).join(''))
-case 'role':role=demoSession(v).role;page=role===2?'Calendar':'Home';filters={};selected=[];day=today;mode='Day';break
+case 'role':unreadOnly=false;role=demoSession(v).role;page=role===2?'Calendar':'Home';filters={};selected=[];day=today;mode='Day';break
 case 'event':return modal('Schedule',summary(e)+(e.async?'':link('place:'+places.indexOf(e.place),'Location'))+(role?btn('edit:'+v,t(role===1?'Request change':'Edit'),'primary'):'')+(role===2&&!e.done?btn('done:'+v,t('Mark completed')):''))
 case 'done':db.events=db.events.map(x=>x===e?{...e,done:true}:x);return finish()
 case 'place':return modal('Location',`<h3>Demo · ${places[v]}</h3><p>GPS / Address · ${t('Unknown')}</p><p>${t('Entrance')} · ${t('Main')}</p><p>${t('Floor')} · ${rooms[v][0]} · ${t('Room')} ${rooms[v]}</p><p>${t('Access')} · ${t('Lift')}</p>`)
 case 'electives':return modal('Elective courses',Array.from(new Set(db.events.filter(e=>e.type==='Elective').map(e=>e.name))).map(n=>{let x=db.events.find(e=>e.name===n&&e.type==='Elective'&&e.date>=today);return x?summary(x)+btn('join:'+x.id,t(db.joined.includes(n)?'Leave':'Join'),'primary'):''}).join('')||empty())
 case 'join':db.joined=db.joined.includes(e.name)?db.joined.filter(n=>n!==e.name):db.joined.concat(e.name);return finish()
 case 'read':db.read[role]=db.changes.length;return finish()
-case 'note':return modal('Notifications',compare(db.changes[v]))
+case 'unread':case 'all':unreadOnly=a==='unread';break
+case 'note':{
+ const id=db.changes.length-Number(v)
+ db.seen??=[[],[],[]]
+ if(!db.seen[role].includes(id))db.seen[role].push(id)
+ save()
+ dialog.onclose=()=>{
+   dialog.onclose=null
+   render()
+   const target=Array.from(root.querySelectorAll('button')).find(b=>b.dataset.a===action)||root.querySelector('[data-a=unread]')
+   target?.focus({preventScroll:true})
+ }
+ return modal('Notifications',compare(db.changes[v]))
+}
 case 'inspect':return modal('Conflicts',conflicts(db.events).map(x=>x.html).join('')||empty())
 case 'edit':return editor([+v])
 case 'bulk':return selected.length?editor(selected):modal('Select',t('No results'))

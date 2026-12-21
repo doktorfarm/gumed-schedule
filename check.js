@@ -3,7 +3,7 @@ let browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--n
 let p=await browser.newPage()
 p.setDefaultTimeout(8000)
 p.on('pageerror',console.error)
-await p.goto('http://localhost:5173')
+await p.goto(process.env.TEST_URL||'http://localhost:5173')
 await p.waitForSelector('.hero')
 let click=a=>p.locator('[data-a="'+a+'"]:visible').first().click()
 for(let width of [390,768,1024,1440]){
@@ -12,7 +12,8 @@ console.log(width,await p.evaluate(()=>document.body.scrollWidth))
 await p.screenshot({path:'/tmp/'+width+'.png'})
 }
 for(let code of ['PL','NB','SV','IT','DE','EN']){await click('language');await p.selectOption('dialog select',code);await p.setViewportSize({width:390,height:900});console.log(code,await p.evaluate(()=>document.body.scrollWidth));await p.setViewportSize({width:1440,height:970})}
-await p.addScriptTag({path:'node_modules/axe-core/axe.min.js'})
+await click('Notifications');await click('unread');await click('note:0');await p.keyboard.press('Escape');await p.waitForSelector('[data-a="note:0"]',{state:'hidden'});await click('Home')
+await p.addScriptTag({path:new URL(import.meta.resolve('axe-core/axe.min.js')).pathname})
 console.log(await p.evaluate(async()=> (await axe.run()).violations.map(v=>[v.id,v.nodes.map(n=>n.target),v.nodes[0].failureSummary])))
 let role=async r=>{await click('Profile');await click('accounts');await click('role:'+r)}
 await role(1)
