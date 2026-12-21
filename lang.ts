@@ -57,3 +57,11 @@ extra.split("\n").forEach((line, i) => rows[i].push(...line.split("|")));
   "Invia|Annulla|Solo su questo dispositivo|Prova un suggerimento",
   "Senden|Abbrechen|Nur auf diesem Gerät|Wähle einen Vorschlag",
 ].forEach((x, i) => rows[i].push(...x.split("|")));
+[
+  "Pause animation|Play animation",
+  "Wstrzymaj animację|Włącz animację",
+  "Stopp animasjon|Spill animasjon",
+  "Pausa animationen|Spela animationen",
+  "Pausa animazione|Avvia animazione",
+  "Animation pausieren|Animation starten",
+].forEach((x, i) => rows[i].push(...x.split("|")));

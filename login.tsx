@@ -39,19 +39,21 @@ function Helix() {
               }
               transform={`translate(${x} ${y}) rotate(${side * (a * 57 + 18)})`}
             >
-              <ellipse
-                cy="6"
-                rx="149"
-                ry={side < 0 ? 9 : 37}
-                fill="url(#rim)"
-              />
-              <ellipse
-                rx="149"
-                ry={side < 0 ? 9 : 37}
-                fill="url(#glass)"
-                stroke="white"
-                strokeWidth="2"
-              />
+              <g className="blade" style={{ animationDelay: -i * 0.24 + "s" }}>
+                <ellipse
+                  cy="6"
+                  rx="149"
+                  ry={side < 0 ? 9 : 37}
+                  fill="url(#rim)"
+                />
+                <ellipse
+                  rx="149"
+                  ry={side < 0 ? 9 : 37}
+                  fill="url(#glass)"
+                  stroke="white"
+                  strokeWidth="2"
+                />
+              </g>
             </g>
           );
         }),
@@ -62,6 +64,22 @@ function Helix() {
 function Login() {
   const [lang, setLang] = React.useState(Number(localStorage.language ?? 1));
   const t = translate(lang);
+  const [paused, pause] = React.useState(localStorage.motion === "off");
+  const motionLabel = t(paused ? "Play animation" : "Pause animation");
+  React.useEffect(() => {
+    if (!("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries)
+          entry.target.classList.toggle("in-view", entry.isIntersecting);
+      },
+      { threshold: 0.18 },
+    );
+    document
+      .querySelectorAll(".step")
+      .forEach((step) => observer.observe(step));
+    return () => observer.disconnect();
+  }, []);
   React.useEffect(() => {
     document.documentElement.lang = languages[lang].toLowerCase();
     const media = matchMedia("(prefers-color-scheme:dark)");
@@ -76,9 +94,24 @@ function Login() {
     return () => media.removeEventListener("change", sync);
   }, [lang]);
   return (
-    <main className="landing">
+    <main className="landing" data-paused={paused}>
       <div className="intro">
         <Helix />
+        <button
+          className="motion"
+          title={motionLabel}
+          aria-label={motionLabel}
+          onClick={() => {
+            localStorage.motion = paused ? "on" : "off";
+            pause(!paused);
+          }}
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path
+              d={paused ? "M6 3L21 12L6 21Z" : "M5 4H10V20H5ZM14 4H19V20H14Z"}
+            />
+          </svg>
+        </button>
         <div className="mast">
           <strong>
             <i>✚</i> GUMed Schedule
@@ -179,6 +212,18 @@ function Login() {
           {["Choose your role", "Check your day", "Find the room"].map(
             (k, i) => (
               <div className="step" key={k}>
+                <svg className="sketch" aria-hidden="true" viewBox="0 0 160 80">
+                  <path
+                    pathLength="1"
+                    d={
+                      [
+                        "M50 65V55Q50 40 72 40T94 55V65ZM72 34A13 13 0 1 1 72.1 34 M96 38H120V62H100 M104 48L109 53L121 39",
+                        "M49 17H111V68H49ZM49 31H111M62 10V23M98 10V23M60 42H72M82 42H98M60 55H70M80 55H91",
+                        "M43 55A5 5 0 1 1 43.1 55 M43 55H79Q95 55 95 65T110 73H118 M118 59Q99 36 99 26A19 19 0 1 1 137 26Q137 36 118 59ZM118 32A7 7 0 1 1 118.1 32",
+                      ][i]
+                    }
+                  />
+                </svg>
                 <small>0{i + 1} / 03</small>
                 <h3>{t(k)}</h3>
                 <p>
