@@ -2,9 +2,8 @@
   "name": "gumed-schedule",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
   "scripts": {
-    "test": "node check.js && node scenarios.js",
+    "test": "node check.js && node scenarios.js && node migration.js",
     "dev": "vite",
     "build": "tsc && vite build --base=./"
   },

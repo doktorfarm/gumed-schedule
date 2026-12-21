@@ -1,22 +1,14 @@
 import React from "react";
-import { createRoot, type Root } from "react-dom/client";
-import type { Lesson } from "./domain";
-type Item = { after: Lesson; before: Lesson | null; reason: string };
-type Job = {
-  items: Item[];
-  status: string;
-  version?: number;
-  published?: number;
-  author?: number;
-};
+import type { Job } from "./domain";
 type Props = {
+  open: (i: number) => void;
   jobs: Job[];
   admin: boolean;
   t: (s: string) => string;
   locale: string;
   merge: (ids: number[]) => void;
 };
-function Requests({ jobs, admin, t, locale, merge }: Props) {
+export function Requests({ open, jobs, admin, t, locale, merge }: Props) {
   const [chosen, setChosen] = React.useState<number[]>([]);
   return (
     <>
@@ -46,7 +38,11 @@ function Requests({ jobs, admin, t, locale, merge }: Props) {
               }
             />
           )}
-          <button data-a={"job:" + i} className="between request">
+          <button
+            data-a={"job:" + i}
+            className="between request"
+            onClick={() => open(i)}
+          >
             <span>
               {j.items[0].after.name} · {j.items.length}
               <small>
@@ -76,13 +72,4 @@ function Requests({ jobs, admin, t, locale, merge }: Props) {
       ))}
     </>
   );
-}
-let root: Root | undefined;
-export function clearRequests() {
-  root?.unmount();
-  root = undefined;
-}
-export function showRequests(node: HTMLElement, props: Props) {
-  root = createRoot(node);
-  root.render(<Requests {...props} />);
 }

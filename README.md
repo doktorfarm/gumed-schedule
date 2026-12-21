@@ -8,7 +8,7 @@ Aplikacja służy do testów na danych fikcyjnych. Wybór roli zmienia widok w k
 
 Użyj Node.js 22.12 lub nowszego, wykonaj `npm ci`, potem `npm run dev`. Polecenie `npm run build` sprawdza TypeScript i tworzy katalog dist. Zmiany na main uruchamiają GitHub Actions.
 
-Testy korzystają z odizolowanych kontekstów Chromium pod /usr/bin/chromium. Przy działającym serwerze wykonaj `TEST_URL=http://localhost:5173 npm test` oraz `TEST_URL=http://localhost:5173 node scenarios.js`. Zegar testowy jest niezależny od aktualnej daty. Testy zmieniają tylko lokalne dane demo.
+Testy korzystają z odizolowanych kontekstów Chromium pod /usr/bin/chromium. Przy działającym serwerze wykonaj `TEST_URL=http://localhost:5173 npm test`. Zegar testowy jest niezależny od aktualnej daty. Testy zmieniają tylko lokalne dane demo.
 
 ## Przepływy
 
@@ -20,4 +20,4 @@ Testy korzystają z odizolowanych kontekstów Chromium pod /usr/bin/chromium. Pr
 
 ## Granice demonstracji
 
-React i TypeScript obsługują logowanie, listę wniosków oraz część logiki domenowej. Pozostałe widoki korzystają z JavaScript. Dane są przechowywane lokalnie. Brak uwierzytelniania serwerowego, synchronizacji między urządzeniami, wysyłki push i e-mail. Interfejs IdentityProvider jest punktem integracji. Przed użyciem uczelnianym konieczne są serwerowe uprawnienia, transakcje, zweryfikowane dane i audyt dostępności.
+Wszystkie widoki korzystają z React i TypeScript w trybie strict. Warstwa domenowa i zapis danych znajdują się w domain.ts, dane demonstracyjne w demo.ts, a tłumaczenia w lang.ts. Testy przeglądarkowe pozostają skryptami JavaScript. Dane są przechowywane lokalnie. Brak uwierzytelniania serwerowego, synchronizacji między urządzeniami, wysyłki push i e-mail. Interfejs IdentityProvider jest punktem integracji. Przed użyciem uczelnianym konieczne są serwerowe uprawnienia, transakcje, zweryfikowane dane i audyt dostępności.

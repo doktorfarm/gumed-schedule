@@ -3,6 +3,12 @@ export const zone = "Europe/Warsaw";
 export const now = () =>
   formatInTimeZone(new Date(), zone, "yyyy-MM-dd'T'HH:mm");
 export interface Lesson {
+  year?: string;
+  program?: string;
+  unit?: string;
+  registration?: string;
+  series?: number | null;
+
   id: number;
   name: string;
   date: string;
@@ -89,14 +95,56 @@ export function calendarFile(items: Lesson[], location: (e: Lesson) => string) {
   return lines.map(fold).join("\r\n") + "\r\n";
 }
 export const store = {
-  read() {
+  read(): CampusData | null {
     return JSON.parse(localStorage.getItem("campus") || "null");
   },
-  write(data: unknown) {
+  write(data: CampusData) {
     localStorage.setItem("campus", JSON.stringify(data));
   },
 };
 export interface IdentityProvider {
   signIn(): Promise<{ userId: string; roles: string[] }>;
   signOut(): Promise<void>;
+}
+export type Change = {
+  after: Lesson;
+  before: Lesson | null;
+  reason: string;
+  stamp?: number;
+  actor?: number;
+};
+export type Notice = Change & { stamp: number };
+export type Job = {
+  items: Change[];
+  status: string;
+  author?: number;
+  version?: number;
+  published?: number;
+};
+export interface CampusData {
+  schema: number;
+  events: Lesson[];
+  changes: Notice[];
+  jobs: Job[];
+  joined: (string | number)[];
+  read: number[];
+  studentGroup?: string;
+  version?: number;
+  catalogs?: Record<string, string[]>;
+  muted?: Record<number, boolean>;
+  seen?: number[][];
+  audit?: { action: string; user: string; at: number }[];
+  terms?: { name: string; from: string; to: string }[];
+  locations?: Record<
+    number,
+    {
+      number: string;
+      address: string;
+      verified: boolean;
+      access: string;
+      floor: string;
+      notes: string;
+      entrance: string;
+    }
+  >;
 }

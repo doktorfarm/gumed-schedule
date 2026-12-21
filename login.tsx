@@ -1,6 +1,6 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { languages, translate } from "./lang.js";
+import { languages, translate } from "./lang";
 function Login() {
   const [lang, setLang] = React.useState(Number(localStorage.language ?? 1));
   const t = translate(lang);
@@ -44,5 +44,5 @@ function Login() {
     </main>
   );
 }
-if (["0", "1", "2"].includes(sessionStorage.demo)) import("./main.js");
+if (["0", "1", "2"].includes(sessionStorage.demo)) import("./main");
 else createRoot(document.getElementById("app")!).render(<Login />);
