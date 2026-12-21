@@ -849,3 +849,272 @@ input[role="switch"]:checked:before {
   width: 16px;
   height: 16px;
 }
+main.landing {
+  background: var(--bg);
+}
+.landing .intro {
+  min-height: 100svh;
+  padding-block: 16px;
+  background: linear-gradient(var(--surface), var(--bg));
+}
+.landing .mast {
+  position: absolute;
+  inset: 20px 2% auto;
+  max-width: none;
+  padding: 0 1%;
+  gap: 12px;
+  z-index: 2;
+}
+.landing .mast strong {
+  font-size: clamp(17px, 2.1vw, 32px);
+  letter-spacing: -0.06em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mast strong i {
+  background: var(--primary);
+  color: var(--surface);
+  width: 1.28em;
+  line-height: 1.28em;
+  border-radius: 22%;
+  text-align: center;
+}
+.mast select {
+  background: transparent;
+  border-color: transparent;
+}
+.landing .mast .glow {
+  display: flex;
+  padding: 10px 20px;
+}
+.landing .pitch {
+  padding: 130px 0;
+  width: 95%;
+}
+.landing .pitch h1 {
+  font-size: clamp(29px, 4.2vw, 86px);
+  margin: 0;
+  line-height: 1.14;
+  font-weight: 600;
+  letter-spacing: -0.06em;
+  color: var(--text);
+}
+.pitch .discover {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: none;
+  background: none;
+  white-space: nowrap;
+  animation: none;
+  color: var(--primary);
+}
+.landing .pitch .discover:hover {
+  transform: translateX(-50%);
+  color: var(--accent);
+  box-shadow: none;
+  background: none;
+}
+.intro .motion {
+  bottom: 22px;
+  left: 3%;
+  background: transparent;
+  border: none;
+}
+.walkthrough {
+  min-height: 95svh;
+  display: grid;
+  grid-template-columns: 45% 43%;
+  gap: 7%;
+  align-items: center;
+  overflow: clip;
+  padding: 60px 0;
+}
+.walkthrough .frame {
+  border-radius: 0 18px 18px 0;
+  padding: 32px 5% 32px 10%;
+  box-shadow: 0 16px 70px #003b701a;
+}
+.walkthrough .between {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 20px;
+  margin-bottom: 32px;
+}
+.walkthrough .samples {
+  grid-template-columns: 1fr;
+}
+.walkthrough .samples div {
+  border-top: none;
+  border-left: 4px solid var(--accent);
+  padding: 12px 20px;
+}
+.samples small {
+  float: right;
+  color: var(--primary);
+}
+.walkthrough .samples b {
+  margin: 0 0 4px;
+}
+.walkthrough h2,
+.landing #how h2,
+.landing .showcase h2 {
+  font:
+    600 clamp(32px, 3.8vw, 70px)/1.12 "Inter Variable",
+    system-ui;
+  letter-spacing: -0.055em;
+  color: var(--primary);
+}
+.landing .showcase {
+  min-height: 100svh;
+  width: 100%;
+  margin: 0;
+  padding: 12svh 5% 6svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 36px;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--surface);
+  animation: none;
+}
+.campus-mark {
+  width: clamp(150px, 21vw, 300px);
+  aspect-ratio: 1;
+  background:
+    url("./campus.svg") center/cover,
+    #003b70;
+  clip-path: polygon(
+    32% 0,
+    68% 0,
+    68% 32%,
+    100% 32%,
+    100% 68%,
+    68% 68%,
+    68% 100%,
+    32% 100%,
+    32% 68%,
+    0 68%,
+    0 32%,
+    32% 32%
+  );
+}
+.showcase .frame {
+  width: min(1100px, 100%);
+  box-shadow: none;
+  background: none;
+  padding: 0;
+}
+.showcase .between {
+  justify-content: center;
+}
+.showcase .between b {
+  display: none;
+}
+.showcase .roles button {
+  background: var(--surface);
+}
+.showcase .roles button:hover {
+  background: var(--soft);
+}
+@media (max-width: 760px) {
+  .landing .mast {
+    gap: 4px;
+  }
+  .landing .mast .glow {
+    font-size: 12px;
+    padding: 8px 12px;
+  }
+  .mast .glow svg {
+    display: none;
+  }
+  .landing .mast strong {
+    font-size: 16px;
+  }
+  .landing .mast select {
+    padding-inline: 4px;
+  }
+  .landing .pitch h1 {
+    font-size: 8.6vw;
+  }
+  .landing .pitch h1 span {
+    display: table;
+    margin: auto;
+  }
+  .walkthrough {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 40px;
+    padding-right: 6%;
+  }
+  .walkthrough h2 {
+    padding-left: 6%;
+  }
+  .walkthrough .frame {
+    width: 100%;
+    padding: 20px;
+  }
+  .walkthrough .between {
+    flex-wrap: wrap;
+  }
+  .samples small {
+    float: none;
+  }
+}
+@media (min-width: 761px) {
+  .pitch h1 span:first-child .pointer {
+    top: 100%;
+    transform: translate(-3vw, 9vh);
+  }
+  .pitch h1 span:last-child .pointer {
+    left: 60%;
+    transform: translate(1vw, 6vh);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .pitch h1 span:first-child .pointer {
+      animation-name: markBelow;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    [data-paused="false"] .walkthrough .frame,
+    [data-paused="false"] .walkthrough > h2 {
+      animation: panelIn linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 75%;
+    }
+    [data-paused="false"] .walkthrough > h2 {
+      animation-name: copyIn;
+      animation-range: entry 0% cover 45%;
+    }
+    @keyframes panelIn {
+      from {
+        transform: translateX(-40%) scale(0.9);
+        opacity: 0.2;
+      }
+      to {
+        transform: none;
+        opacity: 1;
+      }
+    }
+    @keyframes copyIn {
+      from {
+        filter: blur(10px);
+        opacity: 0.1;
+        transform: translateY(60px);
+      }
+      to {
+        filter: none;
+        opacity: 1;
+        transform: none;
+      }
+    }
+  }
+}

@@ -48,7 +48,6 @@ function Login() {
   return (
     <main className="landing" data-paused={paused}>
       <div className="intro">
-        <div className="aurora" aria-hidden="true" />
         <button
           className="motion"
           title={motionLabel}
@@ -68,7 +67,7 @@ function Login() {
           <strong>
             <i>✚</i> GUMed Schedule
           </strong>
-          <a href="#how">{t("How it works")}</a>
+
           <select
             aria-label={t("Language")}
             value={lang}
@@ -100,62 +99,22 @@ function Login() {
             <span>
               {t("Your classes,")}
               <Pointer name="Anna" />
-            </span>
-            <br />
+            </span>{" "}
             <span>
               {t("all in one place.")}
               <Pointer name="Marek" />
             </span>
           </h1>
-          <p>
-            {t(
-              "Check your schedule, see room changes and find your next class.",
-            )}
-          </p>
-          <div>
-            <a href="#how">{t("How it works")} ↓</a>
-            <a href="#demo" className="glow">
-              {t("Open demo")}
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-              >
-                <path d="M5 19L19 5M6 5H19V18" />
-              </svg>
-            </a>
-          </div>
+          <a href="#how" className="discover">
+            {t("How it works")} ↓
+          </a>
         </div>
       </div>
-      <div className="showcase" id="demo">
+      <section className="walkthrough">
         <div className="frame">
           <div className="between">
             <b>✚　GUMed Schedule</b>
-            <small>Demo　 /　 {t("Select account")}</small>
-          </div>
-          <div className="roles">
-            {" "}
-            {["Student", "Employee", "Administrator"].map((role, i) => (
-              <button
-                className="row"
-                key={role}
-                data-login={i}
-                onClick={() => {
-                  localStorage.language = String(lang);
-                  sessionStorage.demo = String(i);
-                  history.replaceState(
-                    null,
-                    "",
-                    location.pathname + location.search,
-                  );
-                  location.reload();
-                }}
-              >
-                <b className="avatar">{["AK", "MN", "EL"][i]}</b>
-                {t(role)} · {["Anna Kowalska", "Marek Nowak", "Ewa Lis"][i]}
-              </button>
-            ))}
+            <small>Demo · Anna Kowalska</small>
           </div>
           <h2>
             {t("Daily agenda")} <small> · Demo</small>
@@ -174,7 +133,10 @@ function Login() {
               ))}
           </div>
         </div>
-      </div>
+        <h2>
+          {t("Check your schedule, see room changes and find your next class.")}
+        </h2>
+      </section>
       <section id="how">
         <div>
           <small>01 — 03</small>
@@ -223,6 +185,40 @@ function Login() {
           )}
         </div>
       </section>
+      <div className="showcase" id="demo">
+        <div className="aurora" aria-hidden="true" />
+        <div className="campus-mark" aria-hidden="true" />
+        <h2>{t("Select account")}</h2>
+        <div className="frame">
+          <div className="between">
+            <b>✚　GUMed Schedule</b>
+            <small>Demo　 /　 {t("Select account")}</small>
+          </div>
+          <div className="roles">
+            {" "}
+            {["Student", "Employee", "Administrator"].map((role, i) => (
+              <button
+                className="row"
+                key={role}
+                data-login={i}
+                onClick={() => {
+                  localStorage.language = String(lang);
+                  sessionStorage.demo = String(i);
+                  history.replaceState(
+                    null,
+                    "",
+                    location.pathname + location.search,
+                  );
+                  location.reload();
+                }}
+              >
+                <b className="avatar">{["AK", "MN", "EL"][i]}</b>
+                {t(role)} · {["Anna Kowalska", "Marek Nowak", "Ewa Lis"][i]}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
     </main>
   );
 }
