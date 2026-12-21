@@ -965,18 +965,20 @@ main.landing {
     [data-paused="false"] .walkthrough > h2 {
       animation: panelIn linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 75%;
+      animation-range: cover 0% cover 100%;
     }
     [data-paused="false"] .walkthrough > h2 {
       animation-name: copyIn;
       animation-range: entry 0% cover 45%;
     }
     @keyframes panelIn {
-      from {
-        transform: translateX(-40%) scale(0.9);
-        opacity: 0.2;
+      0%,
+      100% {
+        transform: scale(0.78);
+        opacity: 0.4;
       }
-      to {
+      36%,
+      64% {
         transform: none;
         opacity: 1;
       }
@@ -1116,5 +1118,79 @@ main.landing {
       transform: translate(calc(var(--x) * 0.65), calc(var(--y) * 0.9))
         rotate(var(--angle));
     }
+  }
+}
+.walkthrough .frame {
+  min-width: 0;
+}
+.deck {
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+}
+.deckControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px 16px;
+}
+.deckControls output {
+  margin-right: auto;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+.deckControls button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--primary);
+  font-size: 22px;
+}
+.deckControls button:hover {
+  background: #003b70;
+  color: white;
+}
+.rail {
+  display: flex;
+}
+.rail article {
+  flex: 0 0 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: clamp(20px, 3vw, 48px);
+  background: #e8f2fa;
+  color: #003b70;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.rail svg {
+  display: block;
+  margin-bottom: 32px;
+}
+.rail strong {
+  font-size: 18px;
+}
+.rail h3 {
+  font-size: clamp(26px, 3vw, 48px);
+  letter-spacing: -0.05em;
+  margin: 8px 0;
+}
+.rail p {
+  margin: 24px 0 0;
+  font-size: 14px;
+}
+.rail article:nth-child(even) {
+  background: #003b70;
+  color: white;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-paused="false"] :is(.rail, .rail article) {
+    transition: transform 240ms ease-out;
+  }
+  [data-paused="false"] .rail article[aria-hidden="true"] {
+    transform: scale(0.86);
   }
 }

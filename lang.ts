@@ -65,3 +65,11 @@ extra.split("\n").forEach((line, i) => rows[i].push(...line.split("|")));
   "Pausa animazione|Avvia animazione",
   "Animation pausieren|Animation starten",
 ].forEach((x, i) => rows[i].push(...x.split("|")));
+[
+  "Previous class|Next class slide",
+  "Poprzednie zajęcia|Następne zajęcia",
+  "Forrige time|Neste time",
+  "Föregående lektion|Nästa lektion",
+  "Lezione precedente|Lezione successiva",
+  "Vorherige Veranstaltung|Nächste Veranstaltung",
+].forEach((x, i) => rows[i].push(...x.split("|")));

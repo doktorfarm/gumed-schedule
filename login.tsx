@@ -18,6 +18,10 @@ function Login() {
     [today],
   );
   const [paused, pause] = React.useState(localStorage.motion === "off");
+  const [slide, selectSlide] = React.useState(0);
+  const touch = React.useRef<number | null>(null);
+  const stepSlide = (direction: number) =>
+    selectSlide((i) => (i + direction + agenda.length) % agenda.length);
   const motionLabel = t(paused ? "Play animation" : "Pause animation");
   React.useEffect(() => {
     if (!("IntersectionObserver" in window)) return;
@@ -134,16 +138,78 @@ function Login() {
           <h2>
             {t("Daily agenda")} <small> · Demo</small>
           </h2>
-          <div className="samples">
-            {agenda.map((e) => (
-              <div key={e.id}>
-                <small>
-                  {e.start} – {e.end}
-                </small>
-                <b>{e.name}</b>
-                {t(e.type)} · {e.place}
-              </div>
-            ))}
+          <div
+            className="deck"
+            role="group"
+            aria-label={t("Daily agenda")}
+            onKeyDown={(ev) => {
+              if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
+                ev.preventDefault();
+                stepSlide(ev.key === "ArrowLeft" ? -1 : 1);
+              }
+            }}
+            onTouchStart={(ev) => {
+              touch.current =
+                ev.touches.length === 1 ? ev.touches[0].clientX : null;
+            }}
+            onTouchCancel={() => {
+              touch.current = null;
+            }}
+            onTouchEnd={(ev) => {
+              if (touch.current === null) return;
+              const dx = ev.changedTouches[0].clientX - touch.current;
+              touch.current = null;
+              if (Math.abs(dx) > 48) stepSlide(dx < 0 ? 1 : -1);
+            }}
+          >
+            <div className="deckControls">
+              <output aria-live="polite">
+                0{slide + 1} / 0{agenda.length}
+                <span className="deckName"> · {agenda[slide].name}</span>
+              </output>
+              <button
+                aria-label={t("Previous class")}
+                onClick={() => stepSlide(-1)}
+              >
+                ←
+              </button>
+              <button
+                aria-label={t("Next class slide")}
+                onClick={() => stepSlide(1)}
+              >
+                →
+              </button>
+            </div>
+            <div
+              className="rail"
+              style={{ transform: "translateX(-" + slide * 100 + "%)" }}
+            >
+              {agenda.map((e, i) => (
+                <article key={e.id} aria-hidden={i !== slide}>
+                  <svg
+                    width="36"
+                    height="36"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d={glyphs[i]} />
+                  </svg>
+                  <strong>
+                    {e.start} – {e.end}
+                  </strong>
+                  <h3>{e.name}</h3>
+                  {t(e.type)} · {e.place}
+                  <p>
+                    {e.teacher} · {e.group}
+                  </p>
+                </article>
+              ))}
+            </div>
           </div>
         </div>
         <h2>
