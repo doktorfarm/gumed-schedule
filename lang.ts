@@ -73,3 +73,19 @@ extra.split("\n").forEach((line, i) => rows[i].push(...line.split("|")));
   "Lezione precedente|Lezione successiva",
   "Vorherige Veranstaltung|Nächste Veranstaltung",
 ].forEach((x, i) => rows[i].push(...x.split("|")));
+[
+  "Class cards|Quick access",
+  "Kafelki zajęć|Szybki dostęp",
+  "Timekort|Hurtigtilgang",
+  "Lektionskort|Snabbåtkomst",
+  "Schede lezioni|Accesso rapido",
+  "Kurskarten|Schnellzugriff",
+].forEach((x, i) => rows[i].push(...x.split("|")));
+[
+  "Compare the old and new times before you leave.",
+  "Przed wyjściem porównaj poprzednią i nową godzinę zajęć.",
+  "Sammenlign gammel og ny tid før du går.",
+  "Jämför den gamla och nya tiden innan du går.",
+  "Confronta il vecchio e il nuovo orario prima di uscire.",
+  "Vergleiche vor dem Aufbruch die alte und die neue Uhrzeit.",
+].forEach((x, i) => rows[i].push(x));

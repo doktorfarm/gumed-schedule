@@ -1,3 +1,4 @@
+import "./dashboard.css";
 import { Companion, Route } from "./companion";
 import {
   iso,
@@ -34,6 +35,7 @@ import {
 import "@fontsource-variable/inter";
 import { languages, translate } from "./lang";
 import {
+  LayoutGrid,
   Search,
   House,
   CalendarDays,
@@ -69,6 +71,7 @@ import {
   ThumbsDown,
 } from "lucide";
 const icons = {
+  LayoutGrid,
   Search,
   House,
   CalendarDays,
@@ -415,7 +418,15 @@ function Shell() {
             page === "Assistant" ? "on" : "",
             "Assistant",
           )}
-          {btn("search", icon("Search"), "", "Search")}
+          {btn(
+            "search",
+            <>
+              {icon("Search")}
+              {page === "Home" && <span>{t("Search")}</span>}
+            </>,
+            "searchBox",
+            "Search",
+          )}
           {btn(
             "language",
             <>
@@ -601,53 +612,114 @@ const Controls = () => (
   </div>
 );
 function Home() {
-  const [board, toggle] = useState(false);
+  const [view, setView] = useState(0);
+  const strip = React.useRef<HTMLDivElement>(null);
+  const list = events();
+  const upcomingList = list.filter(upcoming).slice(0, 8);
+  const items = list.filter((e) => e.date === day);
   const views = (
     <div className="views">
-      {["Daily agenda", "Board"].map((x, i) => (
+      {["Class cards", "Daily agenda", "Board"].map((x, i) => (
         <button
           key={x}
-          aria-pressed={board === !!i}
-          onClick={() => toggle(!!i)}
+          title={t(x)}
+          aria-label={t(x)}
+          aria-pressed={view === i}
+          onClick={() => setView(i)}
         >
-          {icon(i ? "Columns3" : "List")}
-          {t(x)}
+          {icon(["LayoutGrid", "List", "Columns3"][i])}
+          <span>{t(x)}</span>
         </button>
       ))}
-      {btn(
-        "Assistant",
-        <>
-          {icon("Sparkles")}
-          {t("Assistant")}
-        </>,
-      )}
     </div>
   );
-  if (board)
-    return (
-      <>
-        {views}
-        <div className="between">
-          <Controls />
-          {btn("electives", t("Elective courses"))}
-        </div>
-        <div className="board">
-          {range(4)
-            .map((n) => add(day, n))
-            .map((d) => (
-              <section key={d}>
-                <h2>{fmt(d)}</h2>
-                <Agenda d={d} />
-              </section>
-            ))}
-        </div>
-      </>
-    );
-
-  let e = events().find(upcoming);
   return (
     <>
-      {views}
+      <div className="deskSide">
+        {btn(
+          "Profile",
+          <>
+            <b className="avatar">
+              {names[role]
+                .split(" ")
+                .map((w) => w[0])
+                .join("")}
+            </b>
+            <span>
+              {names[role]}
+              <small>{t(roles[role])} · Demo</small>
+            </span>
+            {icon("ChevronDown")}
+          </>,
+        )}
+        {btn(
+          "Calendar",
+          <>
+            {icon("CalendarDays")}
+            {t("Calendar")}
+          </>,
+        )}
+        {btn(
+          "Campus",
+          <>
+            {icon("MapPin")}
+            {t("Campus")}
+          </>,
+        )}
+        <h3>{t("Quick access")}</h3>
+        {btn(
+          "electives",
+          <>
+            {icon("GraduationCap")}
+            {t("Elective courses")}
+          </>,
+        )}
+        {btn(
+          "Assistant",
+          <>
+            {icon("Sparkles")}
+            {t("Assistant")}
+          </>,
+        )}
+        {btn(
+          "Notifications",
+          <>
+            {icon("Bell")}
+            {t("Recent changes")}
+          </>,
+        )}
+        <div className="deskBottom">
+          {btn(
+            "today",
+            <>
+              {icon("CalendarDays")}
+              {fmt(today)}
+            </>,
+            "on",
+          )}
+          {btn(
+            "Calendar",
+            <>
+              {icon("CalendarRange")}
+              {t("Calendar")}
+              {icon("ArrowRight")}
+            </>,
+            "primary",
+          )}
+        </div>
+      </div>
+      <div className="deskTitle">
+        <h1>{t("Schedule")}</h1>
+        {btn(
+          "electives",
+          <>
+            {icon("GraduationCap")}
+            {t("Elective courses")}
+          </>,
+          "softAction",
+        )}
+        <Controls />
+      </div>
       {role === 2 ? (
         <article className="between">
           {btn("Calendar", t("Schedule") + " · " + events().length)}
@@ -663,77 +735,115 @@ function Home() {
       ) : (
         ""
       )}
-      <div className="grid">
-        <section>
-          {e ? (
-            <article className="hero">
-              <div className="eyebrow">
-                <i></i>
-                {t("Up next")} <span>{t(e.type)}</span>
-              </div>
-              <h2>{e.name}</h2>
-              <p>
-                {icon("Clock3")} {e.date === today ? "" : fmt(e.date) + " · "}
-                {hours(e)}
-              </p>
-              <p>
-                {icon("MapPin")} {room(e)} {role ? " · " + e.group : ""}
-              </p>
-              {btn(
-                "event:" + e.id,
-                <>
-                  {t("View details")}
-                  {icon("ArrowRight")}
-                </>,
-                "white",
-              )}
-            </article>
-          ) : (
-            <article>{t("No upcoming classes")}</article>
-          )}
-          <article>
-            <div className="between">
-              <div>
-                <small>{t("Daily agenda")}</small>
-                <h2>
-                  {fmt(day, {
-                    weekday: "short",
-                    day: "numeric",
-                    month: "long",
-                  })}
-                </h2>
-              </div>
-              <Controls />
-            </div>
-            <Week />
-            <Agenda d={day} />
-          </article>
-        </section>
-        <aside>
-          <article>
-            <div className="between">
-              <h2>{t("Recent changes")}</h2>
-              {btn("Notifications", t("View all"), "link")}
-            </div>
-            {nodes(changes().slice(0, 3).map(note)) || empty()}
-          </article>
-          <article className="elect">
-            <b className="tile">
-              {icon(role ? "ClipboardList" : "GraduationCap")}
-            </b>
-            <h2>{t(role ? "Requests" : "Elective courses")}</h2>
-            {link(
-              role ? "Requests" : "electives",
-              role ? "View all" : "Browse courses",
-            )}
-            <div className="books">
-              <i></i>
-              <i></i>
-              <i></i>
-            </div>
-          </article>
-        </aside>
+
+      <section className="suggest">
+        <div className="between">
+          <h2>{t("Up next")}</h2>
+          <div>
+            {[-1, 1].map((n) => (
+              <button
+                key={n}
+                aria-label={t(n < 0 ? "Previous class" : "Next class slide")}
+                onClick={() =>
+                  strip.current?.scrollBy({
+                    left:
+                      n *
+                      ((strip.current.firstElementChild?.clientWidth || 280) +
+                        16),
+                    behavior: matchMedia("(prefers-reduced-motion: reduce)")
+                      .matches
+                      ? "instant"
+                      : "smooth",
+                  })
+                }
+              >
+                {icon(n < 0 ? "ChevronLeft" : "ChevronRight")}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="nextStrip" ref={strip}>
+          {upcomingList.length
+            ? upcomingList.map((e, i) => (
+                <button
+                  key={e.id}
+                  className={i ? "quick" : "quick hero white"}
+                  onClick={() => dispatch("event:" + e.id)}
+                >
+                  <b className={"tile c" + types.indexOf(e.type)}>
+                    {icon(symbols[types.indexOf(e.type)])}
+                  </b>
+                  <span>
+                    <h2>{e.name}</h2>
+                    <small>
+                      {e.date === today ? t("Today") : fmt(e.date)} · {hours(e)}
+                    </small>
+                    <small>
+                      {room(e)} {role ? " · " + e.group : ""}
+                    </small>
+                  </span>
+                </button>
+              ))
+            : t("No upcoming classes")}
+        </div>
+      </section>
+      <div className="deskDate">
+        <h2>{fmt(day, { weekday: "long", day: "numeric", month: "long" })}</h2>
+        {views}
       </div>
+      {view === 2 ? (
+        <div className="board">
+          {range(4)
+            .map((n) => add(day, n))
+            .map((d) => (
+              <section key={d}>
+                <h2>{fmt(d)}</h2>
+                <Agenda d={d} />
+              </section>
+            ))}
+        </div>
+      ) : (
+        <>
+          <Week />
+          {view === 1 ? (
+            <Agenda d={day} />
+          ) : items.length ? (
+            <div className="folders">
+              {items.map((e) => {
+                const k = types.indexOf(e.type);
+                return (
+                  <button
+                    key={e.id}
+                    className="event folder"
+                    onClick={() => dispatch("event:" + e.id)}
+                  >
+                    <span className="preview">
+                      <span className={"folio c" + k}>{icon(symbols[k])}</span>
+                    </span>
+                    <strong>{e.name}</strong>
+                    <b>{hours(e)}</b>
+                    <small>
+                      {room(e)} {role ? " · " + e.group : ""}
+                    </small>
+                    <span className="labels">
+                      <Badges e={e} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            empty()
+          )}
+        </>
+      )}
+      <section className="deskUpdates">
+        <div className="between">
+          <h2>{t("Recent changes")}</h2>
+          {btn("Notifications", t("View all"), "link")}
+        </div>
+        {nodes(changes().slice(0, 3).map(note)) || empty()}
+      </section>
     </>
   );
 }
@@ -1744,6 +1854,7 @@ function Application() {
   return (
     <div
       key={page + role + lang}
+      className={page === "Home" ? "desk" : ""}
       style={{ display: "contents" }}
       onChange={handleChange}
       onDragStart={dragStart}
@@ -1799,6 +1910,7 @@ function modal(title: string, html: ReactNode) {
     modalRoot.render(
       <div
         key={++modalKey}
+        className={page === "Home" ? "desk" : ""}
         style={{ display: "contents" }}
         onChange={handleChange}
         onSubmit={submit}

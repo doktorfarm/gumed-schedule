@@ -1214,3 +1214,186 @@ main.landing {
     top: 0;
   }
 }
+.landing #how {
+  display: block;
+  padding: 64px 0;
+  max-width: 1320px;
+}
+.journeyTitle {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 32px;
+}
+.journeyTitle h2 {
+  margin: 0 auto 0 0;
+}
+.journey {
+  position: relative;
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+  background: linear-gradient(
+    to right,
+    transparent 35.9%,
+    var(--border) 36%,
+    transparent 36.1% 63.9%,
+    var(--border) 64%,
+    transparent 64.1%
+  );
+}
+.journey .step {
+  position: relative;
+  width: 34%;
+  padding: 20px 0;
+  border: none;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: max(340px, 60svh);
+  margin-left: 66%;
+}
+.journey .step:nth-child(even) {
+  margin-left: 0;
+  text-align: right;
+  align-items: flex-end;
+}
+.journey .step:before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 105.88%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translate(50%, -50%);
+}
+.journey .step:nth-child(even):before {
+  right: -5.88%;
+}
+.journey .step h3 {
+  margin: 12px 0;
+  font-size: clamp(22px, 3vw, 42px);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.journey .step p {
+  font-size: clamp(14px, 1.4vw, 19px);
+  color: var(--muted);
+}
+.journey .step .sketch {
+  margin: 0;
+  width: 112px;
+  height: 56px;
+}
+.journeyRoute {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: var(--border);
+  stroke-width: 2;
+}
+.journeyLine {
+  stroke: var(--accent);
+  stroke-dasharray: 1;
+}
+.journeyPass {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  pointer-events: none;
+  width: clamp(94px, 10vw, 144px);
+  padding: 12px;
+  color: #003b70;
+  border-radius: 12px;
+  box-shadow: 0 10px 24px #003b7030;
+  background: #e8f2fa;
+  border: 2px solid white;
+  text-align: center;
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.journeyPass b {
+  background: #003b70;
+  color: white;
+  margin: -12px -12px 0;
+  padding: 10px;
+  border-radius: 10px 10px 0 0;
+}
+.journeyPass strong {
+  font-size: clamp(20px, 2.4vw, 32px);
+  letter-spacing: -0.05em;
+}
+.journeyPass i {
+  height: 16px;
+  background: repeating-linear-gradient(
+    90deg,
+    #003b70 0 2px,
+    transparent 2px 5px,
+    #003b70 5px 6px,
+    transparent 6px 8px
+  );
+}
+@media (max-width: 850px) {
+  .journeyTitle {
+    margin-bottom: 72px;
+  }
+  .journey .step,
+  .journey .step:nth-child(even) {
+    width: 54%;
+    margin-left: 46%;
+    align-items: start;
+    text-align: left;
+    min-height: max(300px, 50svh);
+  }
+  .journey .step:before,
+  .journey .step:nth-child(even):before {
+    right: 110%;
+  }
+  .journeyRoute {
+    width: 100%;
+    transform-origin: left;
+    transform: scaleX(0.4);
+  }
+  .journey {
+    background: none;
+  }
+  .journeyPass {
+    left: 0 !important;
+    margin-left: var(--route-x, 20%);
+    width: 80px;
+    font-size: 10px;
+    padding: 8px;
+  }
+  .journeyPass b {
+    margin: -8px -8px 0;
+  }
+}
+[data-paused="true"] .journeyPass {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .journeyPass {
+    display: none;
+  }
+}
+@media (min-width: 851px) {
+  .journey .step:nth-child(odd) {
+    padding-left: clamp(44px, 5vw, 76px);
+  }
+  .journey .step:nth-child(even) {
+    padding-right: clamp(44px, 5vw, 76px);
+  }
+}
+.journey .step h3 {
+  font-family: "Inter Variable", system-ui, sans-serif;
+  font-weight: 550;
+}

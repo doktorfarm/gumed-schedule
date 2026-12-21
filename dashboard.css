@@ -1,0 +1,325 @@
+body:has(.desk) {
+  background: var(--surface);
+}
+.desk .heading,
+.deskSide,
+.desk .searchBox span {
+  display: none;
+}
+.deskTitle,
+.deskDate,
+.labels {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.deskTitle h1,
+.deskDate h2 {
+  margin-right: auto;
+}
+.deskTitle .softAction,
+.deskDate .views button:not([aria-pressed="true"]) {
+  background: var(--bg);
+}
+.deskDate .views {
+  margin: 0;
+}
+.deskDate .views button {
+  border-radius: 24px;
+}
+.suggest {
+  margin: 24px 0 32px;
+}
+.suggest .between h2 {
+  font-size: 16px;
+  color: var(--muted);
+  letter-spacing: -0.25px;
+}
+.nextStrip {
+  display: flex;
+  overflow: auto;
+  gap: 16px;
+  scroll-snap-type: x mandatory;
+  padding: 6px;
+  margin: 0 -6px;
+  scrollbar-width: none;
+}
+.nextStrip .quick {
+  display: flex;
+  flex: 0 0 min(318px, 91%);
+  scroll-snap-align: start;
+  scroll-margin-left: 6px;
+  justify-content: flex-start;
+  background: var(--bg);
+  color: var(--text);
+  margin: 0;
+  padding: 16px;
+  text-align: left;
+  gap: 14px;
+  border-radius: 16px;
+  box-shadow: none;
+}
+.nextStrip .quick.hero {
+  background: var(--soft);
+}
+.nextStrip .quick.hero:after {
+  display: none;
+}
+.nextStrip .quick:hover {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.nextStrip .quick h2 {
+  font-size: 16px;
+  letter-spacing: -0.3px;
+  margin: 0;
+}
+.nextStrip .quick small {
+  display: block;
+  color: var(--text);
+  font-size: 12px;
+  margin: 3px 0 0;
+}
+.desk .week {
+  border-block: 1px solid var(--border);
+  padding: 8px 0;
+  margin-bottom: 24px;
+}
+.folders {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.folders .folder {
+  display: flex;
+  align-items: start;
+  justify-content: start;
+  flex-direction: column;
+  gap: 5px;
+  border: none;
+  padding: 0 0 12px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.folder .preview {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1.28;
+  background: var(--bg);
+  border-radius: 16px;
+  margin-bottom: 8px;
+}
+.folder .folio {
+  width: 46%;
+  aspect-ratio: 1.36;
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 5% 10% 10% 10%;
+  box-shadow: inset 0 -3px #003b7015;
+  isolation: isolate;
+}
+.folio:before {
+  content: "";
+  position: absolute;
+  inset: -12% 54% 76% 0;
+  background: inherit;
+  border-radius: 8px 10px 0 0;
+  transform: skewX(25deg);
+  transform-origin: bottom left;
+  z-index: -1;
+}
+.folio:after {
+  content: "";
+  position: absolute;
+  inset: 8% 0 0;
+  border-radius: 10%;
+  background: currentColor;
+  opacity: 0.18;
+  z-index: -1;
+}
+.folder .folio svg {
+  width: 36%;
+  height: auto;
+  stroke-width: 1.6;
+}
+.folder :is(strong, b, small, .labels) {
+  margin: 0 8px;
+}
+.folder b {
+  font-size: 13px;
+  color: var(--primary);
+}
+.folder small {
+  font-size: 13px;
+}
+.folder .labels {
+  gap: 4px;
+  margin-top: 4px;
+}
+.deskUpdates {
+  margin: 28px 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .folio {
+    transition: transform 0.2s;
+  }
+  .folder:is(:hover, :focus-visible) .folio {
+    transform: translateY(-5px) rotate(-4deg);
+  }
+}
+@media (min-width: 1051px) {
+  body:has(.desk) {
+    --rail: 112px;
+    --panel: clamp(210px, 16vw, 280px);
+    --edge: calc(var(--rail) + var(--panel));
+    --inset: clamp(24px, 2.7vw, 60px);
+  }
+  body.mini:has(.desk) {
+    --panel: 0px;
+  }
+  .mini .deskSide {
+    display: none;
+  }
+  body .desk .bar,
+  body:has(.desk) .desk main:not(.landing) {
+    max-width: none;
+    width: calc(100% - var(--edge) - var(--inset) * 2);
+    margin: 0 0 0 calc(var(--edge) + var(--inset));
+  }
+  .desk header {
+    border: none;
+    background: var(--surface);
+  }
+  .desk .bar {
+    height: 80px;
+    gap: 12px;
+  }
+  .desk .tools {
+    flex: 1;
+    gap: 12px;
+  }
+  .desk .tools .searchBox {
+    display: flex;
+    flex: 1;
+    justify-content: start;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .desk .searchBox span {
+    display: inline;
+  }
+  .desk .bar .brand {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: var(--rail);
+    height: 80px;
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+    border-radius: 0;
+  }
+  .desk .brand strong {
+    display: none;
+  }
+  body .desk .bar nav {
+    width: var(--rail);
+    background: var(--bg);
+    overflow: auto;
+    border-right: 1px solid var(--border);
+    padding: 8px 4px;
+    gap: 8px;
+  }
+  body .desk .bar nav button {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    padding: 12px 2px;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+  .desk nav svg {
+    width: 23px;
+    height: 23px;
+  }
+  .deskSide {
+    position: fixed;
+    inset: 0 auto 0 var(--rail);
+    display: flex;
+    flex-direction: column;
+    width: var(--panel);
+    padding: 16px;
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+    overflow: auto;
+    z-index: 6;
+  }
+  .deskSide button {
+    justify-content: start;
+    text-align: left;
+    flex: none;
+  }
+  .deskSide > button:first-child {
+    margin-bottom: 24px;
+    padding: 4px;
+  }
+  .deskSide h3 {
+    font-size: 14px;
+    margin: 28px 12px 8px;
+  }
+  .deskBottom {
+    margin-top: auto;
+    padding-top: 28px;
+    display: grid;
+    gap: 10px;
+  }
+  .deskBottom button {
+    padding: 16px;
+  }
+  .deskBottom .primary svg:last-child {
+    margin-left: auto;
+  }
+  .desk main {
+    padding-top: 12px;
+  }
+  .desk .tools .profile {
+    display: none;
+  }
+}
+@media (max-width: 1190px) {
+  .folders {
+    gap: 12px;
+  }
+  .deskDate .views span {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .folders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .deskDate h2 {
+    font-size: 16px;
+  }
+  .deskDate .views {
+    gap: 4px;
+  }
+  .deskDate .views button {
+    padding: 6px;
+  }
+  .deskTitle .flex {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .suggest {
+    margin: 8px 0 16px;
+  }
+  .desk .week {
+    margin: 8px 0 16px;
+  }
+  .folders .folder strong {
+    font-size: 14px;
+  }
+}

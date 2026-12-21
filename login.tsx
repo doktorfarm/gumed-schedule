@@ -43,6 +43,28 @@ function Login() {
     const media = gsap.matchMedia();
     if (!paused)
       media.add("(prefers-reduced-motion: no-preference)", () => {
+        const path = document.querySelector<SVGPathElement>("#campusPath")!;
+        const line = document.querySelector<SVGElement>(".journeyLine")!;
+        const pass = document.querySelector<HTMLElement>(".journeyPass")!;
+        const length = path.getTotalLength();
+        const follow = ({ progress }: ScrollTrigger) => {
+          const point = path.getPointAtLength(length * progress);
+          pass.style.left = point.x / 10 + "%";
+          pass.style.setProperty("--route-x", point.x / 25 + "%");
+          pass.style.top = point.y / 16 + "%";
+          pass.style.transform =
+            "translate(-50%,-50%) rotate(" +
+            9 * Math.sin((point.y * Math.PI) / 400) +
+            "deg)";
+          line.style.strokeDashoffset = String(1 - progress);
+        };
+        ScrollTrigger.create({
+          trigger: ".journey",
+          start: "top 50%",
+          end: "bottom 50%",
+          onUpdate: follow,
+          onRefresh: follow,
+        });
         gsap.to(".orbit", {
           scale: 1.16,
           opacity: 0,
@@ -96,8 +118,10 @@ function Login() {
     return () => media.revert();
   }, [paused, agenda.length, lang]);
   React.useLayoutEffect(() => {
-    if (location.hash === "#plan")
-      track.current?.scrollIntoView({ behavior: "instant" });
+    if (["#how", "#plan"].includes(location.hash))
+      document
+        .querySelector(location.hash)
+        ?.scrollIntoView({ behavior: "instant" });
   }, []);
   React.useLayoutEffect(() => {
     const rail = track.current!.querySelector(".rail");
@@ -310,8 +334,8 @@ function Login() {
         </section>
       </div>
       <section id="how">
-        <div>
-          <small>01 — 03</small>
+        <section className="journeyTitle">
+          <small>01 — 04</small>
           <h2>{t("How it works")}</h2>
           <a href="#demo">
             {t("Select account")}
@@ -324,37 +348,62 @@ function Login() {
               <path d="M5 19L19 5M6 5H19V18" />
             </svg>
           </a>
-        </div>
-        <div>
-          {["Choose your role", "Check your day", "Find the room"].map(
-            (k, i) => (
-              <div className="step" key={k}>
-                <svg className="sketch" aria-hidden="true" viewBox="0 0 160 80">
-                  <path
-                    pathLength="1"
-                    d={
-                      [
-                        "M50 65V55Q50 40 72 40T94 55V65ZM72 34A13 13 0 1 1 72.1 34 M96 38H120V62H100 M104 48L109 53L121 39",
-                        "M49 17H111V68H49ZM49 31H111M62 10V23M98 10V23M60 42H72M82 42H98M60 55H70M80 55H91",
-                        "M43 55A5 5 0 1 1 43.1 55 M43 55H79Q95 55 95 65T110 73H118 M118 59Q99 36 99 26A19 19 0 1 1 137 26Q137 36 118 59ZM118 32A7 7 0 1 1 118.1 32",
-                      ][i]
-                    }
-                  />
-                </svg>
-                <small>0{i + 1} / 03</small>
-                <h3>{t(k)}</h3>
-                <p>
-                  {t(
+        </section>
+        <div className="journey">
+          <svg
+            className="journeyRoute"
+            viewBox="0 0 1000 1600"
+            preserveAspectRatio="none"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              id="campusPath"
+              pathLength="1"
+              d="M500 0 C500 80 640 60 640 200 C640 440 360 360 360 600 S640 760 640 1000 S360 1160 360 1400 C360 1540 500 1520 500 1600"
+            />
+            <use href="#campusPath" className="journeyLine" />
+          </svg>
+          <div className="journeyPass" aria-hidden="true">
+            <b>✚ GUMed</b>
+            <strong>{agenda[0].start}</strong>
+            <span>{t(agenda[0].type)}</span>
+            <i />
+          </div>
+          {[
+            "Choose your role",
+            "Check your day",
+            "Recent changes",
+            "Find the room",
+          ].map((k, i) => (
+            <div className="step" key={k}>
+              <svg className="sketch" aria-hidden="true" viewBox="0 0 160 80">
+                <path
+                  pathLength="1"
+                  d={
                     [
-                      "Choose a demo account to see your own view.",
-                      "Open a class to see its time, group and latest changes.",
-                      "Enter a destination in your profile to compare walking routes.",
-                    ][i],
-                  )}
-                </p>
-              </div>
-            ),
-          )}
+                      "M50 65V55Q50 40 72 40T94 55V65ZM72 34A13 13 0 1 1 72.1 34 M96 38H120V62H100 M104 48L109 53L121 39",
+                      "M49 17H111V68H49ZM49 31H111M62 10V23M98 10V23M60 42H72M82 42H98M60 55H70M80 55H91",
+                      "M56 52H104L98 44V32A18 18 0 0 0 62 32V44ZM74 60Q80 70 86 60",
+                      "M43 55A5 5 0 1 1 43.1 55 M43 55H79Q95 55 95 65T110 73H118 M118 59Q99 36 99 26A19 19 0 1 1 137 26Q137 36 118 59ZM118 32A7 7 0 1 1 118.1 32",
+                    ][i]
+                  }
+                />
+              </svg>
+              <small>0{i + 1} / 04</small>
+              <h3>{t(k)}</h3>
+              <p>
+                {t(
+                  [
+                    "Choose a demo account to see your own view.",
+                    "Open a class to see its time, group and latest changes.",
+                    "Compare the old and new times before you leave.",
+                    "Enter a destination in your profile to compare walking routes.",
+                  ][i],
+                )}
+              </p>
+            </div>
+          ))}
         </div>
       </section>
       <div className="showcase" id="demo">
@@ -394,6 +443,9 @@ function Login() {
     </main>
   );
 }
-if (location.hash !== "#plan" && ["0", "1", "2"].includes(sessionStorage.demo))
+if (
+  !["#how", "#plan"].includes(location.hash) &&
+  ["0", "1", "2"].includes(sessionStorage.demo)
+)
   import("./main");
 else createRoot(document.getElementById("app")!).render(<Login />);
