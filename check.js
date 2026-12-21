@@ -3,7 +3,9 @@ let browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--n
 let p=await browser.newPage()
 p.setDefaultTimeout(8000)
 p.on('pageerror',console.error)
+await p.clock.setFixedTime(new Date('2026-12-21T07:15:00Z'))
 await p.goto(process.env.TEST_URL||'http://localhost:5173')
+await p.selectOption('select','0');await p.click('[data-login="0"]')
 await p.waitForSelector('.hero')
 let click=a=>p.locator('[data-a="'+a+'"]:visible').first().click()
 for(let width of [390,768,1024,1440]){
@@ -31,4 +33,5 @@ await click('Requests')
 await click('job:0')
 await click('publish:0')
 for(let i of [1,0]){await role(i);console.log(await p.innerText('.hero h2'))}
+await p.clock.setFixedTime(new Date('2026-12-21T20:00:00Z'));await p.reload();if((await p.innerText('.hero')).includes('Changed'))throw Error('past class');await click('Calendar');await click('export');const download=p.waitForEvent('download');await click('ics:Week');const content=(await import('node:fs')).readFileSync(await (await download).path(),'utf8');if(!content.includes('DTSTART:20261221T080000Z')||!content.includes('SUMMARY:Changed'))throw Error('ICS')
 await browser.close()

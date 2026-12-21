@@ -1,3 +1,4 @@
+import {now,upcoming,store,calendarFile,validTime,instant} from './domain'
 import '@fontsource-variable/inter'
 import {languages,translate} from './lang'
 import {createIcons,House,CalendarDays,MapPin,Bell,UserRound,Clock3,ChevronRight,ChevronLeft,ChevronDown,ArrowRight,GraduationCap,BookOpen,Microscope,Users,Stethoscope,ClipboardList,Globe,Menu,ChartColumn,X,CalendarRange,Building2,Plus,Check,FlaskConical} from 'lucide'
@@ -10,7 +11,8 @@ function demoSession(id){
 const $=q=>document.querySelector(q),dialog=$('dialog'),root=$('#app')
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
-const dt=d=>new Date(d+'T12:00'),today=iso(new Date()),add=(d,n)=>{let a=dt(d);a.setDate(a.getDate()+n);return iso(a)},range=n=>Array.from({length:n},(_,i)=>i),monday=d=>add(d,-((dt(d).getDay()+6)%7))
+const dt=d=>new Date(d+'T12:00'),add=(d,n)=>{let a=dt(d);a.setDate(a.getDate()+n);return iso(a)},range=n=>Array.from({length:n},(_,i)=>i),monday=d=>add(d,-((dt(d).getDay()+6)%7))
+let today=now().slice(0,10)
 const types=['Lecture','Laboratory','Seminar','Clinical class','Elective','Examination'],symbols=['BookOpen','Microscope','Users','Stethoscope','GraduationCap','ClipboardList'],places=['Collegium A','Biomedical Center','Hospital A','Hospital B','Library'],rooms=['201','104','312','208','105'],teachers=['Dr. Marek Nowak','Dr. Julia Lis','Prof. Adam Kowal'],groups=['M2','M2/A','M2/A/1','M2/A/2','M2/B'],roles=['Student','Employee','Administrator'],names=['Anna Kowalska','Marek Nowak','Ewa Lis']
 function seed(){
 let events=[]
@@ -24,8 +26,8 @@ events.push({id:events.length+1,name:titles[k],type:types[k],date:add(today,n),s
 let changes=events.filter(e=>e.date>=today).slice(0,6).filter((_,i)=>[0,2,4].includes(i)).map((e,i)=>({after:e,before:i===1?{...e,start:'13:00',end:'14:30'}:{...e,place:places[i+1]},reason:i===1?'Staff meeting':'Room maintenance',stamp:Date.now()-(i+1)*3600000}))
 return {events,changes,jobs:[],joined:[],read:[0,0,0]}
 }
-let db=JSON.parse(localStorage.campus||'null')||seed(),role=0,page='Home',day=today,mode='Day',lang=Number(localStorage.language||0),theme=localStorage.theme||'System',collapsed=false,filters={},selected=[],from=add(today,-7),to=add(today,7),detail='',t,locale
-function save(){localStorage.campus=JSON.stringify(db)}
+let db=store.read()||seed(),role=Number(sessionStorage.demo),page=role===2?'Calendar':'Home',day=today,mode='Day',lang=Number(localStorage.language||0),theme=localStorage.theme||'System',collapsed=false,filters={},selected=[],from=add(today,-7),to=add(today,7),detail='',t,locale
+function save(){store.write(db)}
 save()
 const fmt=(d,options={weekday:'long',month:'long',day:'numeric',year:'numeric'})=>dt(d).toLocaleDateString(locale,options)
 const time=v=>new Date('2000-01-01T'+v).toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
@@ -71,7 +73,7 @@ function inbox(){
 function week(){return `<div class="week">${range(7).map(i=>{let d=add(monday(day),i);return btn('date:'+d,`${fmt(d,{weekday:'short'})}<b>${+d.slice(-2)}</b><i class="${events().some(e=>e.date===d)?'has':''}"></i>`,day===d?'active':'',fmt(d,{weekday:'short'})+(+d.slice(-2))+' '+fmt(d))}).join('')}</div>`}
 const controls=()=>`<div class="flex">${btn('prev',icon('ChevronLeft'),'','Back')}${btn('today',t('Today'),'outline')}${btn('next',arrow,'','Next')}</div>`
 function home(){
-let e=events().find(x=>x.date>=today&&!x.done)
+let e=events().find(upcoming)
 return `<div class="grid"><section>${e?`<article class="hero"><div class="eyebrow"><i></i>${t('Up next')} <span>${t(e.type)}</span></div><h2>${esc(e.name)}</h2><p>${icon('Clock3')} ${e.date===today?'':fmt(e.date)+' · '}${hours(e)}</p><p>${icon('MapPin')} ${room(e)} ${role?' · '+e.group:''}</p>${btn('event:'+e.id,t('View details')+icon('ArrowRight'),'white')}</article>`:''}
 <article><div class="between"><div><small>${t('Daily agenda')}</small><h2>${fmt(day,{weekday:'short',day:'numeric',month:'long'})}</h2></div>${controls()}</div>${week()}${list(day)}</article></section>
 <aside><article><div class="between"><h2>${t('Recent changes')}</h2>${btn('Notifications',t('View all'),'link')}</div>${changes().slice(0,3).map(note).join('')||empty()}</article>
@@ -81,9 +83,13 @@ function note(x){let {before:b,after:a,stamp}=x,move=b&&b.place!==a.place,clock=
 let val=e=>move?t('Room')+' '+rooms[places.indexOf(e.place)]:clock?time(b.start===a.start?e.end:e.start):b&&b.name!==a.name?esc(e.name):b&&b.teacher!==a.teacher?e.teacher:b&&b.group!==a.group?e.group:b&&b.type!==a.type?t(e.type):fmt(e.date,{month:'short',day:'numeric'})
 return btn('note:'+x.i,`<b class="tile ${move?'orange':'c0'}">${icon(move?'MapPin':'Clock3')}</b><span class="grow"><strong>${esc(a.name)}</strong><small>${b?t(move?'Room':clock?'Time':'Schedule')+' '+t('changed'):t('New event')}</small><div class="diff">${b?'<s>'+val(b)+'</s>'+icon('ArrowRight'):''}${val(a)}</div></span><small>${new Date(stamp).toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</small>` ,unread(x)?'note unseen':'note')}
 
+function term(date){
+ const m=+date.slice(5,7),y=+date.slice(0,4)
+ return m>=10||m<3?(m<3?y-1:y)+' W':y+' S'
+}
 function calendar(){
 let days=mode==='Day'?[day]:mode==='Week'?range(7).map(i=>add(monday(day),i)):Array.from(new Set(events().filter(e=>e.date>=day).map(e=>e.date)))
-return `<article><div class="between"><div class="flex wrap">${['Day','Week','Month','Agenda'].map(m=>btn('mode:'+m,t(m),mode===m?'active':'')).join('')}</div>${role?'':link('electives','Elective courses')}</div>
+return `<article><div class="between"><div class="flex wrap">${['Day','Week','Month','Agenda'].map(m=>btn('mode:'+m,t(m),mode===m?'active':'')).join('')}</div>${btn('export','ICS','outline')}${role?'':link('electives','Elective courses')}</div>
 <div class="between"><h2>${fmt(day,mode==='Month'?{month:'long',year:'numeric'}:undefined)}</h2>${controls()}</div>
 ${mode==='Month'?`<div class="month">${range(42).map(i=>{let d=add(monday(day.slice(0,8)+'01'),i);return btn('date:'+d,dt(d).getDate()+events().filter(e=>e.date===d).map(e=>`<small class="c${types.indexOf(e.type)}">${esc(e.name)}</small>`).join(''),d===day?'on':'',fmt(d))}).join('')}</div>`:(mode==='Day'?week():'')+(days.map(d=>(mode==='Day'?'':'<h3>'+fmt(d)+'</h3>')+list(d)).join('')||empty())}</article>`
 }
@@ -116,7 +122,7 @@ ${field('Reason','','text','required pattern=".*\\S.*"')}<button class="primary"
 dialog.onsubmit=ev=>{
 ev.preventDefault()
 let v=Object.fromEntries(new FormData(ev.target)),e=editing[0],id=Date.now(),multi=editing.length>1
-if(!multi&&v.From>=v.To){let f=ev.target.elements.To;f.setCustomValidity(t('To')+' > '+t('From'));f.reportValidity();f.oninput=()=>f.setCustomValidity('');return}
+if(!multi&&(!validTime(v.Date,v.From)||!validTime(v.Date,v.To)||v.From>=v.To)){let f=ev.target.elements.To;f.setCustomValidity(t('Invalid time'));f.reportValidity();ev.target.oninput=()=>f.setCustomValidity('');return}
 let sources=v.series?db.events.filter(a=>a.series===e.series):e?editing:range(+v.Weekly).map(()=>null)
 if(role===1&&sources.some(a=>!belongs(a)))return modal('Group',t('Entire series')+' · '+t('Administrator'))
 let items=sources.map((a,i)=>{
@@ -128,7 +134,7 @@ db.jobs.unshift({items,status:role===1?'Pending':'Draft'})
 selected=[];page='Requests';finish();jobPanel(0)
 }
 const reports=()=>events().filter(e=>e.date>=from&&e.date<=to)
-const duration=e=>(+new Date(e.date+'T'+e.end)-new Date(e.date+'T'+e.start))/3600000
+const duration=e=>(instant(e.date,e.end)-instant(e.date,e.start))/3600000
 function report(){
 let data=reports()
 return `<article><div class="flex wrap">${field('From',from,'date')}${field('To',to,'date')}${btn('csv','CSV','primary')}</div><div class="compare">${['Planned','Completed'].map((m,i)=>btn('metric:'+m,`${t(m)} · ${t('Hours')}<h2>${data.reduce((s,e)=>s+(!i||e.done?duration(e):0),0).toLocaleString(locale)}</h2>Σ (${t('To')} − ${t('From')}) · ${t(i?'Completed':'All')}`,detail===m?'on':'outline')).join('')}</div>
@@ -138,7 +144,7 @@ switch(page){
 case 'Home':return home()
 case 'Calendar':return calendar()
 case 'Campus':return `<article>${field('Search','','search','')}<p>Demo · ${t('Location')}</p>${places.map((p,i)=>btn('place:'+i,icon('Building2')+p+' · '+rooms[i]+arrow,'row place')).join('')}</article>`
-case 'Profile':return `<article><h2>${names[role]}</h2><p>Demo · ${t(roles[role])} · 08:15</p>${select('Language',languages,languages[lang])}${select('Appearance',['System','Light','Dark'],theme)}<p>${btn('accounts',t('Select account'),'primary')}</p></article>`
+case 'Profile':return `<article><h2>${names[role]}</h2><p>Demo · ${t(roles[role])} · Europe/Warsaw</p>${select('Language',languages,languages[lang])}${select('Appearance',['System','Light','Dark'],theme)}<p>${btn('accounts',t('Select account'),'primary')}${btn('logout',t('Logout'))}${btn('reset',t('Reset demo'))}</p></article>`
 case 'Reports':return report()
 case 'Requests':return `<article>${db.jobs.map((j,i)=>role===2||j.items.some(x=>x.before&&belongs(x.before))&&j.status!=='Draft'?btn('job:'+i,esc(j.items[0].after.name)+' · '+t(j.status)+arrow,'row'):'').join('')||empty()}</article>`
 case 'Notifications':return inbox()
@@ -160,6 +166,9 @@ let action=ev.target.closest('button')?.dataset.a
 if(!action)return
 let [a,v]=action.split(':'),e=get(v)
 switch(a){
+case 'logout':sessionStorage.removeItem('demo');location.reload();return
+case 'reset':return modal('Reset demo',btn('confirmReset',t('Reset demo'),'primary')+btn('close',t('Cancel')))
+case 'confirmReset':db=seed();save();location.reload();return
 case 'close':return dialog.close()
 case 'collapse':collapsed=!collapsed;break
 case 'prev':case 'next':{
@@ -171,8 +180,16 @@ case 'date':day=v;mode='Day';break
 case 'mode':mode=v;break
 case 'language':return modal('Language',select('Language',languages,languages[lang]))
 case 'accounts':return modal('Select account',roles.map((r,i)=>btn('role:'+i,'Demo · '+t(r)+' · '+names[i],'row')).join(''))
-case 'role':unreadOnly=false;role=demoSession(v).role;page=role===2?'Calendar':'Home';filters={};selected=[];day=today;mode='Day';break
-case 'event':return modal('Schedule',summary(e)+(e.async?'':link('place:'+places.indexOf(e.place),'Location'))+(role?btn('edit:'+v,t(role===1?'Request change':'Edit'),'primary'):'')+(role===2&&!e.done?btn('done:'+v,t('Mark completed')):''))
+case 'role':unreadOnly=false;role=demoSession(v).role;sessionStorage.demo=v;page=role===2?'Calendar':'Home';filters={};selected=[];day=today;mode='Day';break
+case 'export':return modal('ICS',['Week','Month','Semester','Schedule','Elective courses'].map(k=>btn('ics:'+k,t(k),'row')).join(''))
+case 'ics':{
+ const items=e?[e]:events().filter(x=>v==='Week'?monday(x.date)===monday(day):v==='Month'?x.date.slice(0,7)===day.slice(0,7):v==='Elective courses'?x.type==='Elective':v==='Semester'?term(x.date)===term(day):true)
+ if(!items.length)return modal('ICS',empty())
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([calendarFile(items,room)],{type:'text/calendar;charset=utf-8'}))
+ a.download='GUMed.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);return
+}
+case 'event':return modal('Schedule',summary(e)+btn('ics:'+v,'ICS','outline')+(e.async?'':link('place:'+places.indexOf(e.place),'Location'))+(role?btn('edit:'+v,t(role===1?'Request change':'Edit'),'primary'):'')+(role===2&&!e.done?btn('done:'+v,t('Mark completed')):''))
 case 'done':db.events=db.events.map(x=>x===e?{...e,done:true}:x);return finish()
 case 'place':return modal('Location',`<h3>Demo · ${places[v]}</h3><p>GPS / Address · ${t('Unknown')}</p><p>${t('Entrance')} · ${t('Main')}</p><p>${t('Floor')} · ${rooms[v][0]} · ${t('Room')} ${rooms[v]}</p><p>${t('Access')} · ${t('Lift')}</p>`)
 case 'electives':return modal('Elective courses',Array.from(new Set(db.events.filter(e=>e.type==='Elective').map(e=>e.name))).map(n=>{let x=db.events.find(e=>e.name===n&&e.type==='Elective'&&e.date>=today);return x?summary(x)+btn('join:'+x.id,t(db.joined.includes(n)?'Leave':'Join'),'primary'):''}).join('')||empty())
@@ -227,3 +244,16 @@ render();document.getElementsByName(n)[0]?.focus()
 window.onstorage=()=>{db=JSON.parse(localStorage.campus);dialog.close();render()}
 matchMedia('(prefers-color-scheme:dark)').onchange=render
 render()
+
+let tick=now()
+setInterval(()=>{
+ const stamp=now()
+ if(stamp===tick||dialog.open)return
+ if(day===today)day=stamp.slice(0,10)
+ today=stamp.slice(0,10);tick=stamp
+ if(page==='Home'){
+ const focus=document.activeElement?.dataset.a
+ render()
+ if(focus)Array.from(root.querySelectorAll('button')).find(b=>b.dataset.a===focus)?.focus({preventScroll:true})
+ }
+},10000)
