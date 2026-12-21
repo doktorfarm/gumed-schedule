@@ -1170,7 +1170,7 @@ main.landing {
   color: white;
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-paused="false"] :is(.rail, .rail article) {
+  [data-paused="false"] .rail article {
     transition: transform 240ms ease-out;
   }
   [data-paused="false"] .rail article[aria-hidden="true"] {

@@ -1,3 +1,5 @@
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { languages, translate } from "./lang";
@@ -35,47 +37,83 @@ function Login() {
     selectSlide(next);
   };
   React.useLayoutEffect(() => {
+    gsap.registerPlugin(ScrollTrigger);
     const node = track.current!;
     const panel = node.querySelector<HTMLElement>(".frame")!;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    let raf = 0;
-    function update() {
-      raf = 0;
-      if (paused || reduced.matches) {
-        panel.style.removeProperty("transform");
-        return;
-      }
-      const distance = node.offsetHeight - node.firstElementChild!.clientHeight;
-      if (distance > 0) {
-        const progress = Math.min(
-          1,
-          Math.max(0, -node.getBoundingClientRect().top / distance),
-        );
-        selectSlide(Math.round(progress * (agenda.length - 1)));
-      }
-      const rect = panel.getBoundingClientRect();
-      const offset =
-        Math.abs(rect.top + rect.height / 2 - innerHeight / 2) / innerHeight;
-      panel.style.transform =
-        "scale(" +
-        (1 - Math.min(0.25, Math.max(0, offset - 0.08) * 0.55)) +
-        ")";
-    }
-    function schedule() {
-      if (!raf) raf = requestAnimationFrame(update);
-    }
-    if (location.hash === "#plan") node.scrollIntoView({ behavior: "instant" });
-    update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    reduced.addEventListener("change", schedule);
+    const media = gsap.matchMedia();
+    if (!paused)
+      media.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.to(".orbit", {
+          scale: 1.16,
+          opacity: 0,
+          ease: "none",
+          scrollTrigger: {
+            trigger: ".intro",
+            start: "top top",
+            end: "center top",
+            scrub: true,
+          },
+        });
+        gsap
+          .timeline({
+            defaults: { ease: "none" },
+            scrollTrigger: {
+              trigger: node,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: true,
+              invalidateOnRefresh: true,
+            },
+          })
+          .fromTo(
+            panel,
+            { scale: 0.72, opacity: 0.35 },
+            { scale: 1, opacity: 1, duration: 1 },
+          )
+          .to(panel, {
+            scale: 1,
+            duration: Math.max(0, node.offsetHeight / innerHeight - 1),
+          })
+          .to(panel, { scale: 0.72, opacity: 0.35, duration: 1 });
+      });
+    if (!paused)
+      media.add(
+        "(prefers-reduced-motion: no-preference) and (min-height: 560px)",
+        () => {
+          function sync(trigger: ScrollTrigger) {
+            selectSlide(Math.round(trigger.progress * (agenda.length - 1)));
+          }
+          ScrollTrigger.create({
+            trigger: node,
+            start: "top top",
+            end: () =>
+              "+=" + (node.offsetHeight - node.firstElementChild!.clientHeight),
+            onUpdate: sync,
+            onRefresh: sync,
+          });
+        },
+      );
+    return () => media.revert();
+  }, [paused, agenda.length, lang]);
+  React.useLayoutEffect(() => {
+    if (location.hash === "#plan")
+      track.current?.scrollIntoView({ behavior: "instant" });
+  }, []);
+  React.useLayoutEffect(() => {
+    const rail = track.current!.querySelector(".rail");
+    const tween = gsap.to(rail, {
+      xPercent: -100 * slide,
+      duration:
+        paused || matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? 0
+          : 0.24,
+      ease: "power2.out",
+      overwrite: true,
+    });
     return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      reduced.removeEventListener("change", schedule);
+      tween.kill();
     };
-  }, [paused, agenda.length]);
+  }, [slide, paused]);
   const motionLabel = t(paused ? "Play animation" : "Pause animation");
   React.useEffect(() => {
     if (!("IntersectionObserver" in window)) return;
@@ -235,10 +273,7 @@ function Login() {
                   →
                 </button>
               </div>
-              <div
-                className="rail"
-                style={{ transform: "translateX(-" + slide * 100 + "%)" }}
-              >
+              <div className="rail">
                 {agenda.map((e, i) => (
                   <article key={e.id} aria-hidden={i !== slide}>
                     <svg

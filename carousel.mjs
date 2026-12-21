@@ -12,19 +12,17 @@ try {
   for (const width of [390, 768, 1024, 1440]) {
     await p.setViewportSize({ width, height: 844 });
     for (const n of [-1, 0, 1, 2, 3, 4, 3, 2, 1, 0]) {
-      await p
-        .locator("#plan")
-        .evaluate(
-          (el, n) =>
-            window.scrollTo({
-              top:
-                window.scrollY +
-                el.getBoundingClientRect().top +
-                ((el.offsetHeight - el.firstElementChild.clientHeight) * n) / 3,
-              behavior: "instant",
-            }),
-          n,
-        );
+      await p.locator("#plan").evaluate(
+        (el, n) =>
+          window.scrollTo({
+            top:
+              window.scrollY +
+              el.getBoundingClientRect().top +
+              ((el.offsetHeight - el.firstElementChild.clientHeight) * n) / 3,
+            behavior: "instant",
+          }),
+        n,
+      );
       await p.waitForTimeout(300);
       const scale = await frame.evaluate(
         (f) => new DOMMatrix(getComputedStyle(f).transform).a,
@@ -34,6 +32,17 @@ try {
       else {
         assert(label.startsWith("0" + (n + 1)), label);
         assert(scale > 0.95, String(scale));
+        await p.waitForFunction(
+          (i) =>
+            Math.abs(
+              document
+                .querySelectorAll(".rail article")
+                [i].getBoundingClientRect().left -
+                document.querySelector(".deck").getBoundingClientRect().left,
+            ) < 1,
+          n,
+          { timeout: 3000 },
+        );
       }
     }
     console.log(width, "scroll OK");
@@ -55,6 +64,9 @@ try {
   });
   assert.match(await index(), /^04/);
   await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.waitForFunction(
+    () => !document.querySelector(".walkthrough .frame").style.transform,
+  );
   assert.equal(
     await frame.evaluate((f) => getComputedStyle(f).animationName),
     "none",
