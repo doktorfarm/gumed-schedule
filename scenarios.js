@@ -1,0 +1,33 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']})
+try{
+const p=await b.newPage({timezoneId:'America/New_York'})
+p.setDefaultTimeout(10000)
+p.on('pageerror',console.error)
+await p.clock.setFixedTime(new Date('2026-12-21T07:15Z'))
+await p.goto(process.env.TEST_URL||'http://localhost:5181')
+const click=a=>p.locator('[data-a="'+a+'"]:visible').first().click()
+const role=async r=>{await click('Profile');await click('accounts');await click('role:'+r)}
+await p.click('[data-login="2"]')
+await click('new')
+await p.fill('[name=Name]','Overlap')
+await p.fill('[name=Reason]','Check')
+await p.click('form button')
+assert.equal(await p.locator('[data-a^="publish:"]').count(),0)
+await click('reject:0')
+await click('Calendar')
+await p.locator('.event').first().click()
+await p.locator('[data-a^="edit:"]').click()
+await p.check('[name=cancelled]')
+await p.fill('[name=Reason]','Cancelled')
+await p.click('form button')
+await click('publish:0')
+await role(0)
+assert.equal(await p.innerText('.hero h2'),'Biochemistry')
+await click('Profile');await p.selectOption('[name=membership]','M6/EN');await click('Reports')
+assert.equal(await p.locator('tbody tr').count(),0)
+await click('Profile');await p.selectOption('[name=membership]','M2/A/1');await click('Reports')
+assert.ok(await p.locator('tbody tr').count()>0)
+console.log('Conflict, rejection, cancellation, membership, report OK')
+}finally{await b.close()}

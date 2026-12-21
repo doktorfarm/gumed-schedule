@@ -164,3 +164,13 @@ body:not(.dark) .elect .link{color:#005d94}
 .login h2{margin:24px 0 12px}
 .login .row{padding:16px 4px;gap:12px}
 @media(max-width:700px){.login .hero{margin:-14px -14px 20px}}
+.c6{background:#dbeafe;color:#1e40af}.c7{background:#fae8ff;color:#86198f}.c8{background:#fef3c7;color:#92400e}.c9{background:#e2e8f0;color:#334155}
+summary{cursor:pointer;min-height:44px;padding:12px;color:var(--primary);font-weight:600}
+.filters label,details label{max-width:100%;flex:1 1 124px;min-width:0}
+.filters select,details select{text-overflow:ellipsis}
+main>details{margin-bottom:12px}
+a{color:var(--accent)}
+dialog{overflow-wrap:anywhere}
+@media(min-width:701px){.event{flex-wrap:wrap}.event .grow{min-width:128px}}
+@media(max-width:700px){.event .tag+.tag{grid-row:3}.admin .event{grid-template-columns:44px 36px minmax(0,1fr) 16px}.admin .row>.event{min-width:0}.admin .row input{flex:none}.admin .filters{max-height:34vh;overflow:auto}}
+@media print{header,.filters,button:not(.event,.link,.compare button),main>details{display:none!important}body.admin main,main{margin:0;width:100%}article{border:0}details> *{display:block}}

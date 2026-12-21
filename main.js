@@ -13,7 +13,7 @@ const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 const dt=d=>new Date(d+'T12:00'),add=(d,n)=>{let a=dt(d);a.setDate(a.getDate()+n);return iso(a)},range=n=>Array.from({length:n},(_,i)=>i),monday=d=>add(d,-((dt(d).getDay()+6)%7))
 let today=now().slice(0,10)
-const types=['Lecture','Laboratory','Seminar','Clinical class','Elective','Examination'],symbols=['BookOpen','Microscope','Users','Stethoscope','GraduationCap','ClipboardList'],places=['Collegium A','Biomedical Center','Hospital A','Hospital B','Library'],rooms=['201','104','312','208','105'],teachers=['Dr. Marek Nowak','Dr. Julia Lis','Prof. Adam Kowal'],groups=['M2','M2/A','M2/A/1','M2/A/2','M2/B'],roles=['Student','Employee','Administrator'],names=['Anna Kowalska','Marek Nowak','Ewa Lis']
+const types=['Lecture','Laboratory','Seminar','Clinical class','Elective','Examination','Practice','Simulation','Test','Other'],symbols=['BookOpen','Microscope','Users','Stethoscope','GraduationCap','ClipboardList','BookOpen','Stethoscope','ClipboardList','CalendarDays'],places=['Collegium A','Biomedical Center','Hospital A','Hospital B','Library'],rooms=['201','104','312','208','105'],teachers=['Dr. Marek Nowak','Dr. Julia Lis','Prof. Adam Kowal'],groups=['M2','M2/A','M2/A/1','M2/A/2','M2/B'],roles=['Student','Employee','Administrator'],names=['Anna Kowalska','Marek Nowak','Ewa Lis']
 function seed(){
 let events=[]
 for(let n=-7;n<28;n++){
@@ -24,9 +24,24 @@ let k=n%7===0?j:(Math.abs(n)+j)%6
 events.push({id:events.length+1,name:titles[k],type:types[k],date:add(today,n),start:['09:00','11:00','13:30','15:30'][j],end:['10:30','12:30','15:00','17:00'][j],place:places[k%5],teacher:teachers[j%3],group:groups[j%3],series:n%7===0?j+1:null,done:n<0,async:false})
 }}
 let changes=events.filter(e=>e.date>=today).slice(0,6).filter((_,i)=>[0,2,4].includes(i)).map((e,i)=>({after:e,before:i===1?{...e,start:'13:00',end:'14:30'}:{...e,place:places[i+1]},reason:i===1?'Staff meeting':'Room maintenance',stamp:Date.now()-(i+1)*3600000}))
-return {events,changes,jobs:[],joined:[],read:[0,0,0]}
+for(let y=1;y<=6;y++)for(const track of ['PL','EN']){
+ if(y===2&&track==='PL')continue
+ const id=events.length+1
+ events.push({...events[0],id,name:'Medicine '+y+' '+track,group:'M'+y+'/'+track,date:add(today,7+y+(track==='EN'?7:0)),start:'18:00',end:'19:30',series:null,done:false,cancelled:y===6,teacher:teachers[2]})
+}
+const sample=events.find(e=>e.date===today)
+const jobs=[{status:'Pending',author:1,items:[{before:sample,after:{...sample,place:places[4]},reason:'Demo'}]},{status:'Draft',author:2,items:[{before:null,after:{...sample,id:9901,series:null,name:'Demo'},reason:'Demo'}]}]
+return {events,changes,jobs,joined:[],read:[0,0,0]}
 }
 let db=store.read()||seed(),role=Number(sessionStorage.demo),page=role===2?'Calendar':'Home',day=today,mode='Day',lang=Number(localStorage.language||0),theme=localStorage.theme||'System',collapsed=false,filters={},selected=[],from=add(today,-7),to=add(today,7),detail='',t,locale
+const programs=['Medicine PL','Medicine EN'],years=['1','2','3','4','5','6'],units=['Faculty of Medicine']
+for(const y of years)groups.push('M'+y+'/EN',...y==='2'?[]:['M'+y+'/PL'])
+const catalogs={places,teachers,groups,programs,years,units,subjects:[...new Set(db.events.map(e=>e.name))]}
+for(const [key,values] of Object.entries(db.catalogs||{}))if(catalogs[key])for(const x of values)if(!catalogs[key].includes(x))catalogs[key].push(x)
+const yearOf=e=>e.year||e.group.match(/^M(\d+)/)?.[1]||'2'
+const programOf=e=>e.program||(e.group.endsWith('/EN')?programs[1]:programs[0])
+const studentGroup=()=>db.studentGroup||'M2/A/1'
+const matches=(a,b)=>a===b||a.startsWith(b+'/')||b.startsWith(a+'/')
 function save(){store.write(db)}
 save()
 const fmt=(d,options={weekday:'long',month:'long',day:'numeric',year:'numeric'})=>dt(d).toLocaleDateString(locale,options)
@@ -37,10 +52,10 @@ const icon=n=>`<i data-lucide="${n}"></i>`
 const btn=(a,s,c='',label='')=>`<button data-a="${a}" class="${c}" ${label?`aria-label="${t(label)}"`:''}>${s}</button>`
 const arrow=icon('ChevronRight'),link=(a,s)=>btn(a,t(s)+' '+icon('ArrowRight'),'link')
 const field=(s,v,type='text',extra='required')=>`<label>${t(s)}<input name="${s}" value="${esc(v)}" type="${type}" ${extra}></label>`
-const select=(s,arr,val,id=s)=>`<label>${t(s)}<select name="${id}">${arr.map(x=>`<option value="${x}" ${x===val?'selected':''}>${t(x)}</option>`).join('')}</select></label>`
+const select=(s,arr,val,id=s)=>`<label>${t(s)}<select name="${id}">${arr.map(x=>`<option value="${esc(x)}" ${x===val?'selected':''}>${esc(t(x))}</option>`).join('')}</select></label>`
 const empty=()=>`<p class="empty">${t('No results')}</p>`
-const belongs=e=>role===2|| (role===1?e.teacher===teachers[0]:e.group!=='M2/B'&&(e.type!=='Elective'||db.joined.includes(e.name)))
-const events=()=>db.events.filter(belongs).filter(e=>role!==2||Object.entries(filters).every(([k,v])=>v==='All'||e[k]===v||k==='group'&&e.group.startsWith(v+'/'))).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))
+const belongs=e=>role===2|| (role===1?e.teacher===teachers[0]:matches(e.group,studentGroup())&&(e.type!=='Elective'||db.joined.includes(e.name)))
+const events=()=>db.events.filter(belongs).filter(e=>!['Calendar','Reports'].includes(page)||Object.entries(filters).every(([k,v])=>v==='All'||(k==='year'?yearOf(e):k==='program'?programOf(e):k==='term'?term(e.date):e[k])===v||k==='group'&&e.group.startsWith(v+'/'))).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))
 const get=id=>db.events.find(e=>e.id==id)
 const changes=()=>db.changes.map((x,i)=>({...x,i})).filter(x=>belongs(x.after)||x.before&&belongs(x.before)).sort((a,b)=>urgent(b)-urgent(a))
 const urgent=x=>+([x.before,x.after].some(e=>e&&e.date>=today&&e.date<=add(today,1)))
@@ -48,7 +63,8 @@ function shell(){
 let nav=['Home','Calendar','Campus','Notifications','Profile','Requests','Reports'].map((p,i)=>i===4||i===5&&!role||i===6&&role!==2?'':btn(p,icon(['House','CalendarDays','MapPin','Bell','','ClipboardList','ChartColumn'][i])+`<span>${t(p)}</span>`+(i===3&&changes().some(unread)?'<b class="dot"></b>':''),page===p?'on':'',p)).join('')
 return `<header><div class="bar">${role===2?btn('collapse',icon('Menu'),'','Menu'):''}${btn('Home',`<b class="logo">${icon('CalendarDays')}</b><strong>GUMed <em>Schedule</em></strong>`,'brand')}<nav>${nav}${btn('Profile',icon('UserRound')+t('Profile'),'mobile')}</nav><div class="tools">${btn('language',icon('Globe')+languages[lang]+icon('ChevronDown'),'',t('Language')+' '+languages[lang])}${btn('Profile',`<span class="sr">${t("Profile")}</span><b class="avatar">${names[role].split(' ').map(n=>n[0]).join('')}</b><span>${names[role]}<small>${t(roles[role])} · Demo</small></span>${icon('ChevronDown')}`,'profile')}</div></div></header>`
 }
-function badge(e){return `<span class="tag c${types.indexOf(e.type)}">${t(e.type)}</span>`}
+function badge(e){const changed=db.changes.some(x=>x.after.id===e.id&&x.before)
+return (e.cancelled?'<span class="tag c5">'+t('Cancelled')+'</span>':changed?'<span class="tag orange">'+t('changed')+'</span>':'')+ `<span class="tag c${types.indexOf(e.type)}">${t(e.type)}</span>`}
 function card(e){let k=types.indexOf(e.type)
 return `<div class="row">${role===2?`<input aria-label="${t('Select')} ${esc(e.name)}" type="checkbox" data-id="${e.id}" ${selected.includes(e.id)?'checked':''}>`:''}${btn('event:'+e.id,`<span class="times">${e.async?t('Asynchronous'):time(e.start)+'<small>'+time(e.end)+'</small>'}</span><b class="tile c${k}">${icon(symbols[k])}</b><span class="grow"><strong>${esc(e.name)}</strong><small>${icon('MapPin')} ${room(e)} ${role?' · '+e.group:''}</small></span>${badge(e)}${arrow}`,'event')}</div>`}
 function list(d){
@@ -93,14 +109,18 @@ return `<article><div class="between"><div class="flex wrap">${['Day','Week','Mo
 <div class="between"><h2>${fmt(day,mode==='Month'?{month:'long',year:'numeric'}:undefined)}</h2>${controls()}</div>
 ${mode==='Month'?`<div class="month">${range(42).map(i=>{let d=add(monday(day.slice(0,8)+'01'),i);return btn('date:'+d,dt(d).getDate()+events().filter(e=>e.date===d).map(e=>`<small class="c${types.indexOf(e.type)}">${esc(e.name)}</small>`).join(''),d===day?'on':'',fmt(d))}).join('')}</div>`:(mode==='Day'?week():'')+(days.map(d=>(mode==='Day'?'':'<h3>'+fmt(d)+'</h3>')+list(d)).join('')||empty())}</article>`
 }
-function adminBar(){return `<article class="filters flex wrap">${Object.entries({place:places,group:groups,teacher:teachers,type:types}).map(([k,a],i)=>select(['Location','Group','Lecturer','Type'][i],['All',...a],filters[k],'filter-'+k)).join('')}${btn('new',icon('Plus')+t('New event'),'primary')}${btn('bulk',t('Edit')+' ('+selected.length+')','outline')}${btn('inspect',t('Conflicts'),'outline')}</article>`}
-function summary(e){return e?`<h3>${esc(e.name)}</h3>${badge(e)}<p>${fmt(e.date)} · ${hours(e)}</p><p>${room(e)}</p><p>${e.teacher} · ${e.group}</p>`:'—'}
-function compare(x){return `<div class="compare"><section>${t('Previous')}${summary(x.before)}</section><section>${t('Updated')}${summary(x.after)}</section></div><p>${t('Reason')} · ${esc(x.reason)}</p><p>${t('Unit')} · Faculty of Medicine</p>${x.stamp?`<p>${t('Published')} · ${new Date(x.stamp).toLocaleString(locale)}</p>`:''}`}
+function commonFilters(){
+return Object.entries({name:[...new Set(db.events.filter(belongs).map(x=>x.name))],type:types,year:years,program:programs,term:[...new Set(db.events.map(e=>term(e.date)))]}).map(([k,a],i)=>select(['Name','Type','Year','Program','Semester'][i],['All',...a],filters[k],'filter-'+k)).join('')
+}
+function adminBar(){return `<article class="filters flex wrap">${commonFilters()}${Object.entries({place:places,group:groups,teacher:teachers}).map(([k,a],i)=>select(['Location','Group','Lecturer','Type'][i],['All',...a],filters[k],'filter-'+k)).join('')}${btn('copyWeek',t('Copy')+' · '+t('Week'),'outline')}${btn('new',icon('Plus')+t('New event'),'primary')}${btn('bulk',t('Edit')+' ('+selected.length+')','outline')}${btn('inspect',t('Conflicts'),'outline')}</article>`}
+function summary(e){return e?`<h3>${esc(e.name)}</h3>${badge(e)}<p>${fmt(e.date)} · ${hours(e)}</p><p>${room(e)}</p><p>${esc(e.teacher)} · ${esc(e.group)}</p><p>${esc(programOf(e))} · ${t('Year')} ${yearOf(e)} · ${t('Semester')} ${term(e.date)}</p><p>${esc(e.unit||units[0])}</p><p>${esc(e.notes||'')}</p>${e.url&&/^https?:\/\//.test(e.url)?`<a href="${esc(e.url)}" target="_blank" rel="noopener">${t('Online link')}</a>`:''}`:'—'}
+function compare(x){return `<div class="compare"><section>${t('Previous')}${summary(x.before)}</section><section>${t('Updated')}${summary(x.after)}</section></div><p>${t('Reason')} · ${esc(x.reason)}</p><p>${t('Unit')} · ${esc(x.after.unit||units[0])}</p>${x.stamp?`<p>${t('Published')} · ${new Date(x.stamp).toLocaleString(locale)}</p>`:''}`}
 function conflicts(arr){
 let out=[]
 arr.forEach((a,i)=>arr.slice(i+1).forEach(b=>{
-if(a.async||b.async||a.date!==b.date||a.end<=b.start||b.end<=a.start)return
+if(a.cancelled||b.cancelled||a.async||b.async||a.date!==b.date||a.end<=b.start||b.end<=a.start)return
 let keys=['place','teacher','group'].filter(k=>a[k]===b[k]||k==='group'&&(a.group.startsWith(b.group+'/')||b.group.startsWith(a.group+'/')))
+if(a.type==='Elective'||b.type==='Elective')keys=keys.filter(k=>k!=='group')
 if(keys.length)out.push({ids:[a.id,b.id],html:`<p class="danger">${fmt(a.date)} · ${esc(a.name)} / ${esc(b.name)} · ${keys.map(k=>a[k]).join(', ')}</p>`})
 }))
 return out}
@@ -110,49 +130,73 @@ let errors=conflicts(arr).filter(x=>x.ids.some(id=>ids.includes(id))).map(x=>x.h
 let stale=j.items.some(x=>x.before&&JSON.stringify(get(x.before.id))!==JSON.stringify(x.before))
 modal('Preview',j.items.map(compare).join('')+`<h3>${t(j.status)}</h3>`+(role===2&&['Pending','Draft'].includes(j.status)?(stale?t('Outdated'):errors||btn('publish:'+i,t('Publish'),'primary'))+btn('reject:'+i,t('Reject')):''))
 }
-let editing=[]
-function editor(ids){
+let editing=[],copying=false
+function editor(ids,copy=false,target=''){
+copying=copy
 editing=ids.map(get)
 let e=editing[0]||{name:'',date:day,start:'09:00',end:'10:30'},multi=ids.length>1
-modal(!ids.length?'New event':role===1?'Request change':'Edit',editing.map(summary).join('')+`<form class="form">${multi?'':field('Name',e.name,'text','required pattern=".*\\S.*"')+select('Type',types,e.type)+field('Date',e.date,'date')+field('From',e.start,'time')+field('To',e.end,'time')+select('Group',groups,e.group)+`<label><input name="async" type="checkbox" ${e.async?'checked':''}>${t('Asynchronous')}</label>`}
+modal(!ids.length?'New event':role===1?'Request change':'Edit',editing.map(summary).join('')+`<form class="form">${multi?'':field('Name',e.name,'text','required pattern=".*\\S.*"')+select('Type',types,e.type)+field('Date',target||e.date,'date')+field('From',e.start,'time')+field('To',e.end,'time')+select('Group',groups,e.group)+select('Program',programs,e.group?programOf(e):programs[0])+select('Year',years,e.group?yearOf(e):'2')+select('Unit',units,e.unit)+field('Notes',e.notes||'','text','')+field('Online link',e.url||'','url','pattern="https?://.+"')+`<label><input name="async" type="checkbox" ${e.async?'checked':''}>${t('Asynchronous')}</label>`}
 ${select('Location',places,e.place)}${select('Lecturer',teachers,e.teacher)}
-${!ids.length?field('Weekly',1,'number','min="1" max="52" required'):e.series&&!multi?`<label><input type="checkbox" name="series">${t('Entire series')}</label>`:''}
+${!ids.length?field('Weekly',1,'number','min="1" max="52" required'):e.series&&!multi&&!copy?`<label><input type="checkbox" name="series">${t('Entire series')}</label>`:''}
+${ids.length&&!copy?`<label><input type="checkbox" name="cancelled" ${e.cancelled?'checked':''}>${t('Cancelled')}</label>`:''}
 ${field('Reason','','text','required pattern=".*\\S.*"')}<button class="primary">${t(role===1?'Request change':'Save')} · ${t(role===1?'Pending':'Draft')}</button></form>`)
 }
 dialog.onsubmit=ev=>{
 ev.preventDefault()
 let v=Object.fromEntries(new FormData(ev.target)),e=editing[0],id=Date.now(),multi=editing.length>1
+if(ev.target.id==='copyWeek'){
+ const items=events().filter(a=>!a.cancelled&&monday(a.date)===monday(day)).map((a,i)=>({before:null,after:{...a,id:id+i,series:null,done:false,date:add(monday(v.Date),(dt(a.date).getDay()+6)%7)},reason:v.Reason}))
+ if(!items.length)return modal('Copy',empty())
+ db.jobs.unshift({items,author:2,status:'Draft'});page='Requests';finish();return jobPanel(0)
+}
 if(!multi&&(!validTime(v.Date,v.From)||!validTime(v.Date,v.To)||v.From>=v.To)){let f=ev.target.elements.To;f.setCustomValidity(t('Invalid time'));f.reportValidity();ev.target.oninput=()=>f.setCustomValidity('');return}
-let sources=v.series?db.events.filter(a=>a.series===e.series):e?editing:range(+v.Weekly).map(()=>null)
+let sources=copying?[null]:v.series?db.events.filter(a=>a.series===e.series):e?editing:range(+v.Weekly).map(()=>null)
 if(role===1&&sources.some(a=>!belongs(a)))return modal('Group',t('Entire series')+' · '+t('Administrator'))
 let items=sources.map((a,i)=>{
-let after={...a,place:v.Location,teacher:v.Lecturer}
-if(!multi)Object.assign(after,{id:a?.id||id+i,name:v.Name,date:add(v.Date,a?Math.round((dt(a.date)-dt(e.date))/86400000):7*i),start:v.From,end:v.To,teacher:v.Lecturer,type:v.Type,group:v.Group,async:!!v.async,series:a?a.series:+v.Weekly>1?id:null,done:a?.done||false})
+let after={...a,cancelled:!!v.cancelled,place:multi&&e.place===v.Location?a.place:v.Location,teacher:multi&&e.teacher===v.Lecturer?a.teacher:v.Lecturer}
+if(!multi)Object.assign(after,{id:a?.id||id+i,program:v.Program,year:v.Year,unit:v.Unit,notes:v.Notes,url:v['Online link'],name:v.Name.trim(),date:add(v.Date,a?Math.round((dt(a.date)-dt(e.date))/86400000):7*i),start:v.From,end:v.To,teacher:v.Lecturer,type:v.Type,group:v.Group,async:!!v.async,series:a?a.series:+v.Weekly>1?id:null,done:a?.done||false})
 return {before:a,after,reason:v.Reason}
 })
-db.jobs.unshift({items,status:role===1?'Pending':'Draft'})
+if(items.some(({after:x})=>!x.async&&(!validTime(x.date,x.start)||!validTime(x.date,x.end))))return modal('Invalid time',t('Invalid time'))
+db.jobs.unshift({items,author:role,status:role===1?'Pending':'Draft'})
 selected=[];page='Requests';finish();jobPanel(0)
 }
-const reports=()=>events().filter(e=>e.date>=from&&e.date<=to)
+const reports=()=>events().filter(e=>!e.cancelled&&e.date>=from&&e.date<=to)
 const duration=e=>(instant(e.date,e.end)-instant(e.date,e.start))/3600000
 function report(){
 let data=reports()
-return `<article><div class="flex wrap">${field('From',from,'date')}${field('To',to,'date')}${btn('csv','CSV','primary')}</div><div class="compare">${['Planned','Completed'].map((m,i)=>btn('metric:'+m,`${t(m)} · ${t('Hours')}<h2>${data.reduce((s,e)=>s+(!i||e.done?duration(e):0),0).toLocaleString(locale)}</h2>Σ (${t('To')} − ${t('From')}) · ${t(i?'Completed':'All')}`,detail===m?'on':'outline')).join('')}</div>
+const totals=(label,key)=>'<h3>'+t(label)+'</h3>'+[...new Set(data.map(key))].map(k=>'<p>'+esc(k)+' · '+data.filter(x=>key(x)===k).reduce((a,e)=>a+duration(e),0).toLocaleString(locale)+' h</p>').join('')
+const period=e=>e.date>=from&&e.date<=to
+return `<article><div class="flex wrap">${field('From',from,'date')}${field('To',to,'date')}${btn('csv','CSV','primary')}${btn('print',t('Print'))}</div><div><h3>${t('Schedule')} · ${data.length} · ${t('Elective')} · ${data.filter(x=>x.type==='Elective').length}</h3>
+<p>${t('Recent changes')} · ${changes().filter(x=>period(x.after)).length} · ${t('Cancelled')} · ${events().filter(x=>period(x)&&x.cancelled).length} · ${t('Conflicts')} · ${conflicts(data).length}</p>
+<details><summary>${t('Hours by subject')}</summary>${totals('Name',x=>x.name)}${role===2?totals('Room use',room)+totals('Lecturer',x=>x.teacher)+totals('Group',x=>x.group):''}</details></div><div class="compare">${['Planned','Completed'].map((m,i)=>btn('metric:'+m,`${t(m)} · ${t('Hours')}<h2>${data.reduce((s,e)=>s+(!i||e.done?duration(e):0),0).toLocaleString(locale)}</h2>Σ (${t('To')} − ${t('From')}) · ${t(i?'Completed':'All')}`,detail===m?'on':'outline')).join('')}</div>
 <div style="overflow:auto"><table><thead><tr>${['Name','Date','Hours','Completed'].map(k=>'<th>'+t(k)+'</th>').join('')}</tr></thead><tbody>${data.filter(e=>detail!=='Completed'||e.done).map(e=>`<tr><td>${btn('event:'+e.id,esc(e.name),'link')}</td><td>${fmt(e.date)}</td><td>${duration(e).toLocaleString(locale)}</td><td>${e.done?'✓':'—'}</td></tr>`).join('')}</tbody></table></div></article>`}
 function body(){
 switch(page){
 case 'Home':return home()
 case 'Calendar':return calendar()
 case 'Campus':return `<article>${field('Search','','search','')}<p>Demo · ${t('Location')}</p>${places.map((p,i)=>btn('place:'+i,icon('Building2')+p+' · '+rooms[i]+arrow,'row place')).join('')}</article>`
-case 'Profile':return `<article><h2>${names[role]}</h2><p>Demo · ${t(roles[role])} · Europe/Warsaw</p>${select('Language',languages,languages[lang])}${select('Appearance',['System','Light','Dark'],theme)}<p>${btn('accounts',t('Select account'),'primary')}${btn('logout',t('Logout'))}${btn('reset',t('Reset demo'))}</p></article>`
+case 'Profile':return `<article>${btn('Reports',t('Reports'),'outline')}${role===0?select('Group',groups,studentGroup(),'membership'):''}<h2>${names[role]}</h2><p>Demo · ${t(roles[role])} · Europe/Warsaw</p>${select('Language',languages,languages[lang])}${select('Appearance',['System','Light','Dark'],theme)}<p>${btn('accounts',t('Select account'),'primary')}${btn('logout',t('Logout'))}${btn('reset',t('Reset demo'))}</p></article>`
 case 'Reports':return report()
 case 'Requests':return `<article>${db.jobs.map((j,i)=>role===2||j.items.some(x=>x.before&&belongs(x.before))&&j.status!=='Draft'?btn('job:'+i,esc(j.items[0].after.name)+' · '+t(j.status)+arrow,'row'):'').join('')||empty()}</article>`
 case 'Notifications':return inbox()
 }}
+document.ondragstart=ev=>{
+ const a=ev.target.closest('[data-a^="event:"]')
+ if(a&&role===2)ev.dataTransfer.setData('text/plain',a.dataset.a)
+}
+document.ondragover=ev=>{if(role===2&&ev.target.closest('[data-a^="date:"]'))ev.preventDefault()}
+document.ondrop=ev=>{
+ const target=ev.target.closest('[data-a^="date:"]'),value=ev.dataTransfer.getData('text/plain')
+ if(role===2&&target&&/^event:\d+$/.test(value)&&get(value.slice(6))){
+ ev.preventDefault();editor([+value.slice(6)],false,target.dataset.a.slice(5))
+ }
+}
 function render(){
 t=translate(lang);locale=languages[lang].toLowerCase();document.documentElement.lang=locale
 document.body.className=(role===2?'admin ':'')+(collapsed?'mini ':'')+(theme==='Dark'||theme==='System'&&matchMedia('(prefers-color-scheme:dark)').matches?'dark':'')
-root.innerHTML=shell()+`<main><div class="heading"><h1>${page==='Home'?t('Good morning')+', '+names[role].split(' ')[0]:t(page)}</h1><div>${icon('CalendarDays')} ${fmt(today)}</div></div>${role===2&&['Home','Calendar','Reports'].includes(page)?adminBar():''}${body()}</main>`
+root.innerHTML=shell()+`<main><div class="heading"><h1>${page==='Home'?t('Good morning')+', '+names[role].split(' ')[0]:t(page)}</h1><div>${icon('CalendarDays')} ${fmt(today)}</div></div>${['Calendar','Reports'].includes(page)?role===2?adminBar():'<details><summary>'+t('Search')+'</summary><div class="flex wrap">'+commonFilters()+'</div></details>':''}${body()}</main>`
+if(role===2)root.querySelectorAll('.event').forEach(el=>el.draggable=true)
 createIcons({icons})
 }
 let timer
@@ -180,7 +224,7 @@ case 'date':day=v;mode='Day';break
 case 'mode':mode=v;break
 case 'language':return modal('Language',select('Language',languages,languages[lang]))
 case 'accounts':return modal('Select account',roles.map((r,i)=>btn('role:'+i,'Demo · '+t(r)+' · '+names[i],'row')).join(''))
-case 'role':unreadOnly=false;role=demoSession(v).role;sessionStorage.demo=v;page=role===2?'Calendar':'Home';filters={};selected=[];day=today;mode='Day';break
+case 'role':detail='';unreadOnly=false;role=demoSession(v).role;sessionStorage.demo=v;page=role===2?'Calendar':'Home';filters={};selected=[];day=today;mode='Day';break
 case 'export':return modal('ICS',['Week','Month','Semester','Schedule','Elective courses'].map(k=>btn('ics:'+k,t(k),'row')).join(''))
 case 'ics':{
  const items=e?[e]:events().filter(x=>v==='Week'?monday(x.date)===monday(day):v==='Month'?x.date.slice(0,7)===day.slice(0,7):v==='Elective courses'?x.type==='Elective':v==='Semester'?term(x.date)===term(day):true)
@@ -189,7 +233,8 @@ case 'ics':{
  a.href=URL.createObjectURL(new Blob([calendarFile(items,room)],{type:'text/calendar;charset=utf-8'}))
  a.download='GUMed.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);return
 }
-case 'event':return modal('Schedule',summary(e)+btn('ics:'+v,'ICS','outline')+(e.async?'':link('place:'+places.indexOf(e.place),'Location'))+(role?btn('edit:'+v,t(role===1?'Request change':'Edit'),'primary'):'')+(role===2&&!e.done?btn('done:'+v,t('Mark completed')):''))
+case 'history':return modal('History',changes().filter(x=>x.after.id===+v).map(compare).join('')||empty())
+case 'event':return modal('Schedule',summary(e)+btn('history:'+v,t('History'))+btn('ics:'+v,'ICS','outline')+(e.async?'':link('place:'+places.indexOf(e.place),'Location'))+(role?btn('edit:'+v,t(role===1?'Request change':'Edit'),'primary'):'')+(role===2?btn('copy:'+v,t('Copy')):'')+(role===2&&!e.done&&!e.cancelled&&e.date+'T'+e.end<=now()?btn('done:'+v,t('Mark completed')):''))
 case 'done':db.events=db.events.map(x=>x===e?{...e,done:true}:x);return finish()
 case 'place':return modal('Location',`<h3>Demo · ${places[v]}</h3><p>GPS / Address · ${t('Unknown')}</p><p>${t('Entrance')} · ${t('Main')}</p><p>${t('Floor')} · ${rooms[v][0]} · ${t('Room')} ${rooms[v]}</p><p>${t('Access')} · ${t('Lift')}</p>`)
 case 'electives':return modal('Elective courses',Array.from(new Set(db.events.filter(e=>e.type==='Elective').map(e=>e.name))).map(n=>{let x=db.events.find(e=>e.name===n&&e.type==='Elective'&&e.date>=today);return x?summary(x)+btn('join:'+x.id,t(db.joined.includes(n)?'Leave':'Join'),'primary'):''}).join('')||empty())
@@ -207,9 +252,11 @@ case 'note':{
    const target=Array.from(root.querySelectorAll('button')).find(b=>b.dataset.a===action)||root.querySelector('[data-a=unread]')
    target?.focus({preventScroll:true})
  }
- return modal('Notifications',compare(db.changes[v]))
+ return modal('Notifications',compare(db.changes[v])+btn('event:'+db.changes[v].after.id,t('View details'),'primary'))
 }
 case 'inspect':return modal('Conflicts',conflicts(db.events).map(x=>x.html).join('')||empty())
+case 'copy':return editor([+v],true,add(e.date,7))
+case 'copyWeek':return modal('Copy',`<form id="copyWeek">${field('Date',add(monday(day),7),'date')}${field('Reason','','text','required pattern=".*\\S.*"')}<button class="primary">${t('Draft')}</button></form>`)
 case 'edit':return editor([+v])
 case 'bulk':return selected.length?editor(selected):modal('Select',t('No results'))
 case 'new':return editor([])
@@ -219,10 +266,12 @@ case 'publish':{
 let j=db.jobs[v]
 if(role!==2||!['Draft','Pending'].includes(j.status))return
 for(let x of j.items){if(JSON.stringify(x.before)===JSON.stringify(x.after))continue
+x.after={...x.after,revision:(x.before?.revision||0)+1,updated:Date.now()}
 db.events=db.events.filter(e=>e.id!==x.after.id).concat(x.after)
-db.changes.unshift({...x,stamp:Date.now()})}
+db.changes.unshift({...x,stamp:Date.now(),actor:role})}
 j.status='Approved';return finish()}
 case 'metric':detail=v;break
+case 'print':window.print();return
 case 'csv':{
 let a=document.createElement('a');a.download='schedule.csv';a.href='data:text/csv;charset=utf-8,'+encodeURIComponent([['Name','Date','From','To','Hours','Completed'].map(t),...reports().map(e=>[e.name,e.date,e.start,e.end,duration(e),e.done])].map(r=>r.map(x=>'"'+String(x).replace(/^([=+@-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\n'));return a.click()}
 default:page=a;window.scrollTo(0,0)
@@ -232,7 +281,8 @@ dialog.close();render();Array.from(document.querySelectorAll('[data-a]')).find(x
 document.oninput=({target:f})=>{if(f.name==='Search')document.querySelectorAll('.place').forEach(p=>p.hidden=!p.textContent.toLowerCase().includes(f.value.toLowerCase()))}
 document.onchange=({target:f})=>{
 let v=f.value,n=f.name
-if(!v&&f.type==='date')return; if(n==='Language'){lang=languages.indexOf(v);localStorage.language=lang;dialog.close()}
+if(!v&&f.type==='date')return; if(n==='membership'){db.studentGroup=v;filters={};save()}
+else if(n==='Language'){lang=languages.indexOf(v);localStorage.language=lang;dialog.close()}
 else if(n==='Appearance')localStorage.theme=theme=v
 else if(dialog.open)return
 else if(n.startsWith('filter-'))filters[n.slice(7)]=v
