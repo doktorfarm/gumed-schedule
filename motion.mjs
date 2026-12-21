@@ -8,8 +8,8 @@ try {
   const p = await b.newPage();
   const url = process.env.TEST_URL || "http://localhost:5192";
   await p.goto(url);
-  const blade = p.locator(".blade").nth(10);
-  const matrix = () => blade.evaluate((el) => getComputedStyle(el).transform);
+  const cursor = p.locator(".pointer").first();
+  const matrix = () => cursor.evaluate((el) => getComputedStyle(el).transform);
   const start = await matrix();
   await p.waitForTimeout(500);
   assert.notEqual(start, await matrix());
@@ -19,7 +19,7 @@ try {
   assert.equal(paused, await matrix());
   await p.reload();
   assert.equal(
-    await blade.evaluate((el) => getComputedStyle(el).animationPlayState),
+    await cursor.evaluate((el) => getComputedStyle(el).animationPlayState),
     "paused",
   );
   await p.click(".motion");
@@ -33,7 +33,10 @@ try {
     "draw",
   );
   await p.emulateMedia({ reducedMotion: "reduce" });
-  assert.equal(await matrix(), "none");
+  assert.equal(
+    await cursor.evaluate((el) => getComputedStyle(el).animationName),
+    "none",
+  );
   assert.equal(
     await p
       .locator(".step path")
@@ -58,7 +61,9 @@ try {
       .evaluate((el) => getComputedStyle(el).animationName),
     "slide",
   );
-  console.log("Wave, persistent pause, drawing, drawer and reduced motion OK");
+  console.log(
+    "Cursors, persistent pause, drawing, drawer and reduced motion OK",
+  );
 } finally {
   await b.close();
 }

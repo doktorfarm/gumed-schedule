@@ -3,62 +3,14 @@ import { createRoot } from "react-dom/client";
 import { languages, translate } from "./lang";
 import { seed, iso } from "./demo";
 import "./campus.css";
-function Helix() {
+function Pointer({ name }: { name: string }) {
   return (
-    <svg
-      className="helix"
-      aria-hidden="true"
-      viewBox="0 0 1440 680"
-      preserveAspectRatio="none"
-    >
-      <defs>
-        <linearGradient id="glass" x2=".15" y2="1">
-          <stop stopColor="#f4fcff" />
-          <stop offset=".24" stopColor="#91d9ff" />
-          <stop offset=".7" stopColor="#0074b8" />
-          <stop offset="1" stopColor="#003b70" />
-        </linearGradient>
-        <linearGradient id="rim">
-          <stop stopColor="#003b70" />
-          <stop offset=".28" stopColor="#dcfaff" />
-          <stop offset=".52" stopColor="#fff" />
-          <stop offset=".88" stopColor="#56bcff" />
-          <stop offset="1" stopColor="#064c8f" />
-        </linearGradient>
-      </defs>
-      {[-1, 1].map((side) =>
-        Array.from({ length: 25 }, (_, i) => {
-          const a = (i - 11) * 0.103,
-            x = 720 + side * 600 * Math.cos(a),
-            y = 270 + 500 * Math.sin(a);
-          return (
-            <g
-              key={side + ":" + i}
-              opacity={
-                side < 0 ? 0.12 + i * 0.005 : Math.min(0.96, 0.18 + i * 0.052)
-              }
-              transform={`translate(${x} ${y}) rotate(${side * (a * 57 + 18)})`}
-            >
-              <g className="blade" style={{ animationDelay: -i * 0.24 + "s" }}>
-                <ellipse
-                  cy="6"
-                  rx="149"
-                  ry={side < 0 ? 9 : 37}
-                  fill="url(#rim)"
-                />
-                <ellipse
-                  rx="149"
-                  ry={side < 0 ? 9 : 37}
-                  fill="url(#glass)"
-                  stroke="white"
-                  strokeWidth="2"
-                />
-              </g>
-            </g>
-          );
-        }),
-      )}
-    </svg>
+    <i className="pointer" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <path d="M2 2L22 11L13 14L10 22Z" stroke="white" fill="currentColor" />
+      </svg>
+      <b>{name}</b>
+    </i>
   );
 }
 function Login() {
@@ -96,7 +48,7 @@ function Login() {
   return (
     <main className="landing" data-paused={paused}>
       <div className="intro">
-        <Helix />
+        <div className="aurora" aria-hidden="true" />
         <button
           className="motion"
           title={motionLabel}
@@ -132,15 +84,28 @@ function Login() {
             ))}
           </select>
           <a className="glow" href="#demo">
-            {t("Open demo")} ↗
+            {t("Open demo")}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+            >
+              <path d="M5 19L19 5M6 5H19V18" />
+            </svg>
           </a>
         </div>
         <div className="pitch">
-          <span>●　GUMed Campus UI</span>
           <h1>
-            {t("Your classes,")}
+            <span>
+              {t("Your classes,")}
+              <Pointer name="Anna" />
+            </span>
             <br />
-            {t("all in one place.")}
+            <span>
+              {t("all in one place.")}
+              <Pointer name="Marek" />
+            </span>
           </h1>
           <p>
             {t(
@@ -150,7 +115,15 @@ function Login() {
           <div>
             <a href="#how">{t("How it works")} ↓</a>
             <a href="#demo" className="glow">
-              {t("Open demo")} ↗
+              {t("Open demo")}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path d="M5 19L19 5M6 5H19V18" />
+              </svg>
             </a>
           </div>
         </div>
@@ -206,7 +179,17 @@ function Login() {
         <div>
           <small>01 — 03</small>
           <h2>{t("How it works")}</h2>
-          <a href="#demo">{t("Select account")} ↗</a>
+          <a href="#demo">
+            {t("Select account")}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+            >
+              <path d="M5 19L19 5M6 5H19V18" />
+            </svg>
+          </a>
         </div>
         <div>
           {["Choose your role", "Check your day", "Find the room"].map(

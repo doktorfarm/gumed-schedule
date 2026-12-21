@@ -12,14 +12,7 @@ main.landing {
   padding: 20px 0 150px;
   text-align: center;
 }
-svg.helix {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-  stroke-width: 0;
-}
+
 .mast,
 .showcase,
 #how {
@@ -50,8 +43,7 @@ svg.helix {
   font-style: normal;
   color: var(--accent);
 }
-.landing a,
-.pitch span {
+.landing a {
   font: 500 12px monospace;
   text-decoration: none;
   text-transform: uppercase;
@@ -59,16 +51,6 @@ svg.helix {
   color: var(--primary);
   min-height: 44px;
 }
-.pitch {
-  margin: 88px auto 0;
-  width: min(760px, 63%);
-}
-.pitch span {
-  border: 1px solid #9ab3c8;
-  padding: 6px 16px;
-  color: var(--accent);
-}
-.pitch h1,
 #how h2,
 .step h3 {
   font:
@@ -181,10 +163,7 @@ svg.helix {
     width: 90%;
     margin-top: 60px;
   }
-  svg.helix {
-    opacity: 0.48;
-    mask-image: linear-gradient(90deg, black, transparent 22% 78%, black);
-  }
+
   .mast a,
   .mast a.glow {
     display: none;
@@ -560,25 +539,10 @@ input[role="switch"]:checked:before {
   .motion {
     display: flex;
   }
-  .blade {
-    animation: wave 7s ease-in-out infinite;
-  }
-  [data-paused="true"] .blade {
-    animation-play-state: paused;
-  }
-  @keyframes wave {
-    0%,
-    100% {
-      transform: rotate(-12deg) scaleY(0.65);
-    }
-    50% {
-      transform: translateY(12px) rotate(15deg) scaleY(1.18);
-    }
-  }
   html:has(.landing[data-paused="false"]) {
     scroll-behavior: smooth;
   }
-  .landing[data-paused="false"] .pitch > * {
+  .pitch > * {
     animation: rise 0.55s both cubic-bezier(0.18, 0.75, 0.3, 1);
   }
   .pitch h1 {
@@ -657,4 +621,231 @@ input[role="switch"]:checked:before {
     transform: translateY(-3px);
     box-shadow: 0 6px 16px #003b701a;
   }
+}
+.intro {
+  overflow: clip;
+  min-height: 88svh;
+  display: flex;
+  flex-direction: column;
+}
+.mast {
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+  width: 96%;
+  padding-inline: 1vw;
+}
+.landing a {
+  font-weight: 500;
+  font-family: inherit;
+  font-size: 14px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.landing a.glow {
+  background: #003b70;
+  color: white;
+  border: 0;
+  box-shadow: none;
+}
+.aurora {
+  position: absolute;
+  inset: -15%;
+  z-index: -1;
+  background:
+    radial-gradient(
+      ellipse 52% 43% at 83% 3%,
+      #003b70 2%,
+      #0074b8 31%,
+      #7dcaff 53%,
+      transparent 84%
+    ),
+    radial-gradient(ellipse 52% 32% at 18% 91%, #88d0ff88, transparent);
+}
+.dark .aurora {
+  opacity: 0.42;
+}
+.pitch {
+  margin: auto;
+  width: 90%;
+  padding: clamp(100px, 16vh, 180px) 0 28px;
+}
+.pitch h1 {
+  font:
+    650 clamp(36px, 6.1vw, 96px)/1.07 "Inter Variable",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.065em;
+  color: var(--primary);
+  margin: 0 auto 78px;
+}
+.pitch h1 span {
+  display: inline-block;
+  position: relative;
+  isolation: isolate;
+}
+.pitch h1 span:before {
+  content: "";
+  position: absolute;
+  inset: 5% -1%;
+  background: #32baff40;
+  border-right: 2px solid var(--accent);
+  z-index: -1;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.pointer {
+  position: absolute;
+  display: flex;
+  pointer-events: none;
+  top: -35%;
+  left: 0;
+  color: #0074b8;
+  font: 500 14px/1.2 system-ui;
+  letter-spacing: 0;
+  transform: translate(-5vw, -32px);
+}
+.pointer svg {
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 1px 2px #003b7033);
+}
+.pointer b {
+  margin: 18px 0 0 -7px;
+  padding: 7px 15px;
+  border-radius: 20px;
+  background: #0074b8;
+  color: white;
+  font-weight: 500;
+}
+.pitch span:last-child .pointer {
+  top: 94%;
+  left: 100%;
+  color: #003b70;
+  transform: translate(1vw, 4px);
+}
+.pitch span:last-child .pointer b {
+  background: #003b70;
+}
+.showcase {
+  border-radius: 26px;
+  border-color: var(--border);
+  box-shadow: 0 12px 50px #003b701a;
+}
+@media (max-width: 850px) {
+  .pitch h1 {
+    font-size: 9vw;
+  }
+  .pointer {
+    font-size: 12px;
+    transform: translate(0, -40px);
+  }
+  .pitch span:last-child .pointer {
+    transform: translate(-66px, 2px);
+  }
+  .pointer b {
+    padding: 5px 10px;
+  }
+  .pitch {
+    padding-top: 120px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aurora {
+    animation: lightSweep 11s ease-in-out infinite alternate;
+  }
+  @keyframes lightSweep {
+    from {
+      transform: translate(6%, -5%) rotate(5deg);
+    }
+    to {
+      transform: translate(-6%, 4%) rotate(-7deg);
+    }
+  }
+  .pointer {
+    animation: mark 9s infinite cubic-bezier(0.45, 0, 0.2, 1);
+  }
+  .pitch span:last-child .pointer,
+  .pitch span:last-child:before {
+    animation-delay: -4.5s;
+  }
+  .pitch h1 span:before {
+    animation: highlight 9s infinite cubic-bezier(0.45, 0, 0.2, 1);
+  }
+  .pitch h1 span:last-child:before {
+    animation-delay: -4.5s;
+  }
+  @keyframes mark {
+    0%,
+    55%,
+    100% {
+    }
+    14% {
+      left: 0;
+      transform: translate(0, -38px);
+    }
+    34%,
+    40% {
+      left: 100%;
+      transform: translate(-68px, -38px);
+    }
+  }
+  @keyframes highlight {
+    0%,
+    14%,
+    52%,
+    100% {
+      transform: scaleX(0);
+    }
+    34%,
+    40% {
+      transform: scaleX(1);
+    }
+  }
+  .pitch h1 span:last-child .pointer {
+    animation-name: markBelow;
+  }
+  @keyframes markBelow {
+    14% {
+      left: 0;
+      transform: translate(0, -2px);
+    }
+    34%,
+    40% {
+      left: 100%;
+      transform: translate(-68px, -2px);
+    }
+  }
+  [data-paused="true"] :is(.pointer, .aurora),
+  [data-paused="true"] .pitch h1 span:before {
+    animation-play-state: paused;
+  }
+  @supports (animation-timeline: view()) {
+    .landing[data-paused="false"] .showcase {
+      animation: focusPanel linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 18%;
+    }
+    @keyframes focusPanel {
+      from {
+        transform: translateX(-6%) scale(0.96);
+        filter: blur(1.5px);
+      }
+      to {
+        transform: none;
+        filter: none;
+      }
+    }
+    .landing[data-paused="false"] .showcase:focus-within,
+    .landing[data-paused="false"] .showcase:hover {
+      animation: none;
+    }
+  }
+}
+.landing a:has(svg) {
+  gap: 8px;
+}
+.landing a svg {
+  width: 16px;
+  height: 16px;
 }
