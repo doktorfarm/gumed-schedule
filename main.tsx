@@ -1,7 +1,7 @@
 import { initialLanguage, LanguageSwitch } from "./LanguageSwitch";
 import "./app.css";
 import { Companion } from "./companion";
-import { CampusMap } from "./campus";
+import { CampusMap, PlaceMap } from "./campus";
 import { walk } from "./walks";
 import { understand, type Draft } from "./commands";
 import {
@@ -373,6 +373,8 @@ function time(v: string) {
 }
 const hours = (e: Lesson) =>
   e.async ? t("Asynchronous") : time(e.start) + " – " + time(e.end);
+/** Opens the building of a class, with the way there from the class before. */
+const placeOf = (e: Lesson) => "place:" + places.indexOf(e.place) + ":" + e.id;
 const loc = () => directory({ db, places, rooms, field, btn, t, tn, role });
 // Every building keeps one colour in all views, like the lines on a corridor floor.
 const tone = (i: number) => (i < 0 ? "toneNone" : "tone" + (i % 6));
@@ -897,9 +899,7 @@ function NextClass() {
         </p>
         <div className="signActions">
           {btn("event:" + e.id, t("View details"), "white")}
-          {e.async
-            ? ""
-            : btn("place:" + places.indexOf(e.place), t("Directions"), "ghost")}
+          {e.async ? "" : btn(placeOf(e), t("Directions"), "ghost")}
         </div>
       </div>
       {dayList.length > 1 && (
@@ -2893,13 +2893,13 @@ function Report() {
     </article>
   );
 }
-function Campus() {
-  const [query, setQuery] = useState("");
+/** The person's own classes; filters of the calendar do not count here. */
+const mine = () => db.events.filter(belongs);
+/** Every building as the campus map shows it. */
+function spots() {
   const directory = loc();
-  // What waits for you in each building, at a glance.
-  const ahead = events().filter(upcoming);
-  const next = ahead[0];
-  const spots = places.map((place, i) => {
+  const ahead = mine().filter(upcoming);
+  return places.map((place, i) => {
     const meta = directory.meta(i);
     const first = ahead.find((e) => e.place === place);
     return {
@@ -2913,17 +2913,45 @@ function Campus() {
       ahead: first && shortWhen(first) + ": " + tn(first.name),
     };
   });
-  // The walks between the classes of the next day that has any.
-  const day = events().filter(
-    (e) => e.date === next?.date && !e.async && !e.cancelled,
-  );
-  const legs = day.slice(1).flatMap((e, k) => {
+}
+/** The walks between the classes of one day. The whole timetable has none:
+    its classes belong to different people. */
+function walksOn(date: string) {
+  if (role === 2) return [];
+  const day = mine().filter((e) => e.date === date && !e.async && !e.cancelled);
+  const known = (i: number) => loc().meta(i).at;
+  return day.slice(1).flatMap((e, k) => {
     const [from, to] = [day[k], e].map((x) => places.indexOf(x.place));
-    const way = spots[from]?.at && spots[to]?.at && walk(from, to);
-    return way
-      ? [{ ...way, from, to, pause: minutes(e.start) - minutes(day[k].end) }]
-      : [];
+    const way = known(from) && known(to) && walk(from, to);
+    const pause = minutes(e.start) - minutes(day[k].end);
+    return way ? [{ ...way, from, to, pause, id: e.id }] : [];
   });
+}
+/** A building, where it is and how to get there, also from the class before. */
+function whereIs(i: number, e?: Lesson) {
+  const next = e || mine().find((x) => upcoming(x) && x.place === places[i]);
+  const legs = next
+    ? walksOn(next.date).filter((x) => x.id === next.id && x.to === i)
+    : [];
+  return loc().details(
+    i,
+    <PlaceMap
+      lang={lang}
+      icon={icon}
+      spots={spots()}
+      legs={legs}
+      place={i}
+      open={(j) => dispatch("place:" + j)}
+    />,
+  );
+}
+function Campus() {
+  const [query, setQuery] = useState("");
+  const directory = loc();
+  // What waits for you in each building, at a glance.
+  const ahead = events().filter(upcoming);
+  const next = ahead[0];
+  const legs = next ? walksOn(next.date) : [];
   const wanted = query.trim().toLocaleLowerCase();
   const found = places
     .map((name, i) => ({ name: tn(name), i }))
@@ -2938,7 +2966,7 @@ function Campus() {
       <CampusMap
         lang={lang}
         icon={icon}
-        spots={spots}
+        spots={spots()}
         legs={legs}
         day={
           next
@@ -3872,11 +3900,7 @@ function dispatch(action: string) {
               : ""}
             {e.async
               ? ""
-              : btn(
-                  "place:" + places.indexOf(e.place),
-                  t("Directions"),
-                  role ? "outline" : "primary",
-                )}
+              : btn(placeOf(e), t("Directions"), role ? "outline" : "primary")}
             {role === 2 &&
             !e.done &&
             !e.cancelled &&
@@ -3896,7 +3920,7 @@ function dispatch(action: string) {
       db.events = db.events.map((x) => (x === e ? { ...e, done: true } : x));
       return finish();
     case "place":
-      return modal("Location", loc().details(+v));
+      return modal("Location", whereIs(+v, get(action.split(":")[2])));
     case "locationEdit":
       return modal(places[+v] ? "Location" : "Add location", loc().form(+v));
     case "electives": {

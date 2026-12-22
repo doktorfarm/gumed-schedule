@@ -25,17 +25,23 @@ export default function MapView(props: Props) {
   const pick = useRef(props.pick);
   pick.current = props.pick;
   const shown = useRef(leg);
-  const all = () => {
-    const known = spots.flatMap((s) => (s.at ? [s.at] : []));
+  // One walk with both its ends, or every building.
+  const view = () => {
+    const only = leg === undefined ? undefined : legs[leg];
+    const at = spots.flatMap((s) =>
+      s.at && (!only || s.i === only.from || s.i === only.to) ? [s.at] : [],
+    );
     return L.latLngBounds(
-      known.length
-        ? known
+      at.length
+        ? [...at, ...(only?.path || [])]
         : [
             [54.3622, 18.6175],
             [54.3678, 18.6345],
           ],
     );
   };
+  const seen = useRef(view);
+  seen.current = view;
   const me = useRef<L.LayerGroup>(null);
   useEffect(() => {
     const calm = !lively();
@@ -53,13 +59,14 @@ export default function MapView(props: Props) {
       inertia: !calm,
     });
     m.attributionControl.setPrefix(false);
-    // Shows all buildings until the person moves the map, also when the
+    // Keeps what matters in view until the person moves the map, also when the
     // full screen gets its size only after opening.
     let moved = false;
     const fit = () => {
       const phone = m.getSize().x < 500;
-      m.fitBounds(all(), {
+      m.fitBounds(seen.current(), {
         animate: false,
+        maxZoom: 17.5,
         padding: phone ? [26, 30] : [64, 48],
       });
     };
@@ -94,7 +101,7 @@ export default function MapView(props: Props) {
     setMap(m);
     const size = new ResizeObserver(() => {
       m.invalidateSize({ pan: false });
-      if (!moved && shown.current === undefined) fit();
+      if (!moved) fit();
     });
     size.observe(place.current!);
     return () => {
@@ -187,18 +194,12 @@ export default function MapView(props: Props) {
   useEffect(() => {
     if (!map || shown.current === leg) return;
     shown.current = leg;
-    map.flyToBounds(
-      leg === undefined
-        ? all()
-        : L.latLngBounds([
-            ...legs[leg].path,
-            ...[legs[leg].from, legs[leg].to].flatMap((i) => {
-              const at = spots[i].at;
-              return at ? [at] : [];
-            }),
-          ]),
-      { animate: lively(), duration: 0.5, padding: [48, 48], maxZoom: 17.5 },
-    );
+    map.flyToBounds(view(), {
+      animate: lively(),
+      duration: 0.5,
+      padding: [48, 48],
+      maxZoom: 17.5,
+    });
   }, [map, leg]);
   return (
     <>

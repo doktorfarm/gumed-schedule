@@ -46,16 +46,9 @@ export function directory({
     places[i]
       ? tn(places[i]) + " · " + t("Room") + " " + roomNumber(i)
       : t("Unknown");
-  function details(i: number) {
-    const l = meta(i),
-      // Two buildings can share an address, so the map also gets the name.
-      address = l.address
-        ? encodeURIComponent(
-            [l.building && tn(l.building), l.address]
-              .filter(Boolean)
-              .join(", "),
-          )
-        : "";
+  /** The map and the ways there come from the page, below the facts. */
+  function details(i: number, map: ReactNode) {
+    const l = meta(i);
     return (
       <>
         <h3>{label(i).replace(" · ", ", ")}</h3>
@@ -78,26 +71,7 @@ export function directory({
               </div>
             ))}
         </dl>
-        {address && l.verified ? (
-          <p>
-            <a
-              target="_blank"
-              rel="noopener"
-              href={`https://maps.apple.com/?q=${address}`}
-            >
-              Apple Maps
-            </a>{" "}
-            <a
-              target="_blank"
-              rel="noopener"
-              href={`https://www.google.com/maps/search/?api=1&query=${address}`}
-            >
-              Google Maps
-            </a>
-          </p>
-        ) : (
-          ""
-        )}
+        {map}
         {role === 2 ? btn("locationEdit:" + i, t("Edit"), "outline") : ""}
       </>
     );

@@ -468,4 +468,5 @@ export const pl: Record<TextKey, string> = {
   "Zoom out": "Oddal",
   "Next class here": "Najbliższe zajęcia tutaj",
   "No classes here": "Nie masz tu zajęć",
+  "From the class before": "Z poprzednich zajęć",
 };

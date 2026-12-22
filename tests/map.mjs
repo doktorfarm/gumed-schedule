@@ -99,11 +99,57 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
+    // "Directions" of a class opens the same map, with the way from the class
+    // before it. Its full screen closes on its own.
+    const seen = p.locator("body > dialog[open]");
+    await p.evaluate(() => (location.hash = "#/Home"));
+    await p.locator('.hero [data-a^="place:"]').click();
+    await seen.locator(".placeMap .pin.chosen").waitFor();
+    assert.equal(await seen.locator(".fromBefore").count(), 0, "first class");
+    await seen.locator("[data-a=close]").first().click();
+    await p.locator('main [data-a^="event:"].event').nth(1).click();
+    await seen.locator('[data-a^="place:"]').click();
+    await seen.locator(".placeMap .pin.chosen").waitFor();
+    assert.match(
+      await seen.innerText(),
+      /Z poprzednich zajęć[\s\S]*\d+ min pieszo/,
+    );
+    assert.equal(
+      await seen.locator(".placeMap .leaflet-overlay-pane path").count(),
+      2,
+    );
+    await seen.getByRole("button", { name: "Cały ekran" }).click();
+    await whole.locator(".pin.chosen").waitFor();
+    await p.keyboard.press("Escape");
+    await whole.waitFor({ state: "detached" });
+    // Another pin leads to that building.
+    const other = seen.locator(".placeMap .pin:not(.chosen)").first();
+    const name = (await other.getAttribute("aria-label")).split(", ")[1];
+    await other.focus();
+    await p.keyboard.press("Enter");
+    await seen.locator("dl", { hasText: name }).waitFor();
+    await p.keyboard.press("Escape");
+    await seen.waitFor({ state: "detached" });
+    // Everywhere else a building is named, its window has the map too.
+    for (const page of ["Campus", "Calendar"]) {
+      await p.evaluate((x) => (location.hash = "#/" + x), page);
+      await p.waitForFunction((x) => location.hash === "#/" + x, page);
+      await p.locator('main [data-a^="place:"], .legend button').last().click();
+      await seen.locator(".placeMap .pin.chosen").waitFor();
+      await seen.locator("[data-a=close]").first().click();
+    }
+    await p.evaluate(() => (location.hash = "#/Campus"));
+    await inline.locator(".pin").nth(4).waitFor();
     // Without the tiles the buildings and the directions stay.
     online = false;
     await p.reload();
     await inline.getByText("Mapa się nie wczytała").waitFor();
     assert.equal(await inline.locator(".pin").count(), 5);
+    // The whole timetable belongs to many people, so it has no walks.
+    await p.evaluate(() => (sessionStorage.demo = "2"));
+    await p.reload();
+    await inline.locator(".pin").nth(4).waitFor();
+    assert.equal(await p.locator(".legs").count(), 0);
     assert.deepEqual(errors, []);
     await context.close();
   }

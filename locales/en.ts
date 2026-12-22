@@ -472,5 +472,6 @@ export const en = {
   "Zoom out": "Zoom out",
   "Next class here": "Next class here",
   "No classes here": "You have no classes here",
+  "From the class before": "From the class before",
 };
 export type TextKey = keyof typeof en;
