@@ -6,7 +6,8 @@
     "test": "node tests/run.mjs",
     "flow": "node .claude/skills/check-flow/walk.mjs",
     "dev": "vite",
-    "build": "tsc && vite build --base=./"
+    "build": "tsc && vite build --base=./",
+    "mockup": "node mockup/build.mjs"
   },
   "keywords": [],
   "author": "",

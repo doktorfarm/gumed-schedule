@@ -30,6 +30,10 @@ Reguły są w conflicts.ts: ta sama sala, ten sam prowadzący albo wspólna grup
 
 Pracownik zmienia własne zajęcia bez zatwierdzania: zmiana bez konfliktu od razu wchodzi do planu i do powiadomień, a jej autor lub administrator może ją cofnąć. Zmiana z konfliktem czeka poza planem. Opublikuje ją autor albo administrator, gdy konflikt zniknie, a autor może ją też wycofać. Administrator zapisuje swoje zmiany jako szkice i publikuje je sam. Formularz ostrzega też o innych zmianach, które czekają na decyzję. Fakultety nie blokują grup, bo student wybiera je sam i dostaje ostrzeżenie przy dodawaniu do planu.
 
+## Makieta układania planu
+
+Katalog mockup zawiera klikalną makietę widoku „Układanie” dla całego planu na komputerze: zajęcia przeciąga się na siatkę grup, sal albo prowadzących, a kolizje widać przed upuszczeniem. Kolizje liczy conflicts.ts, więc są takie same jak w aplikacji. Wymogi (posiłek, dojazd, miejsca, rodzaj sali, godziny) tylko ostrzegają i są w mockup/rules.ts. Dane są przykładowe, a makieta niczego nie zapisuje i nie trafia na GitHub Pages. W trybie `npm run dev` otwórz `/mockup/index.html`; `npm run mockup` tworzy jeden plik w dist-mockup.
+
 ## Wspólny plan
 
 Wszystkie konta widzą jeden plan z serwera (cloud.ts, supabase/migrations). Role demo mają własny plan w przeglądarce i nigdy nie zapisują na serwerze. Zmiany innych osób pojawiają się w ciągu około 20 sekund albo po powrocie do karty. Bez połączenia widać kopię z ostatniej wizyty, ale nie można nic zmienić.

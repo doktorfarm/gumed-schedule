@@ -9,5 +9,5 @@
     "strict": true,
     "skipLibCheck": true
   },
-  "include": ["*.ts", "*.tsx", "locales/*.ts"]
+  "include": ["*.ts", "*.tsx", "locales/*.ts", "mockup/*"]
 }
