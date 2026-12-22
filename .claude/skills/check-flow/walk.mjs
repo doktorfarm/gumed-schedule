@@ -5,6 +5,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "vite";
 import { launch } from "../../../tests/browser.mjs";
 import { accountServer } from "../../../tests/lib/supabase.mjs";
+import { seed } from "../../../demo.ts";
 const root = new URL("../../../", import.meta.url).pathname;
 const out = root + ".flow/";
 const axe = new URL(import.meta.resolve("axe-core/axe.min.js")).pathname;
@@ -203,7 +204,10 @@ async function walk(flow, screen) {
     reducedMotion: "reduce",
     locale: "pl-PL",
   });
-  await accountServer().serve(context);
+  await accountServer({
+    now: "2026-12-22T07:15Z",
+    lessons: seed("2026-12-22").events,
+  }).serve(context);
   await context.route("https://www.openstreetmap.org/**", (r) =>
     r.fulfill({ body: "map", contentType: "text/html" }),
   );

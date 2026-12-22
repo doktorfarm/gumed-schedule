@@ -1,5 +1,6 @@
 import { launch } from "./browser.mjs";
-import { accountServer } from "./lib/supabase.mjs";
+import { accountServer, staffCode } from "./lib/supabase.mjs";
+import { seed } from "../demo.ts";
 import assert from "node:assert/strict";
 // Own accounts: creating, signing in, personal choices, profile and removal.
 const b = await launch();
@@ -8,8 +9,17 @@ try {
     viewport: { width: 1440, height: 900 },
     reducedMotion: "reduce",
   });
-  const server = accountServer();
+  const lessons = seed("2026-12-21").events;
+  const server = accountServer({ now: "2026-12-21T07:15Z", lessons });
   await server.serve(context);
+  await (
+    await server.open()
+  ).query(
+    `insert into public.changes (before, after, reason, actor)
+     select data || '{"place": "Library"}', data, 'Demo', 2
+     from public.lessons where data ->> 'group' like 'M2%'
+     order by data ->> 'date' desc limit 3`,
+  );
   const errors = [];
   const watch = (p) => {
     p.setDefaultTimeout(12000);
@@ -110,9 +120,8 @@ try {
   await click("Notifications");
   await click("read");
   assert.equal(await p.locator(".note.unseen").count(), 0);
-  const data = await p.evaluate(() => JSON.parse(localStorage.campus));
-  assert.deepEqual(data.read, [0, 0, 0]);
-  assert.deepEqual(data.joined, []);
+  // The plan of the demo is not touched, nor even created.
+  assert.equal(await p.evaluate(() => localStorage.campus), undefined);
   await click("Profile");
   assert.match(await p.innerText(".person"), /Janina Próba[\s\S]*M2\/A\/1/);
   // A bar of the week opens that day.
@@ -180,7 +189,7 @@ try {
   await click("Profile");
   await click("Settings");
   await p.click("#details .primary");
-  await p.getByText("Brak połączenia z serwerem kont").waitFor();
+  await p.getByText("Brak połączenia z serwerem").waitFor();
   server.offline = false;
 
   // The same address cannot be used twice; removal clears the account.
@@ -205,6 +214,8 @@ try {
   await click("Home");
   await p.locator(".white").click();
   await p.locator('[data-a^="edit:"]').click();
+  await p.fill('dialog [name="Staff code"]', staffCode);
+  await p.click("dialog form .primary");
   await p.selectOption("dialog [name=Location]", { label: "Biblioteka" });
   await p.fill("dialog [name=Reason]", "Test");
   await p.click("dialog form .primary");
@@ -255,9 +266,10 @@ try {
           .join(""),
       },
     ]);
-    const campus = JSON.parse(localStorage.campus);
-    campus.people = { old1: { joined: [7], read: 2, seen: [] } };
-    localStorage.campus = JSON.stringify(campus);
+    localStorage.campus = JSON.stringify({
+      events: [{ id: 7, name: "Medical Ethics" }],
+      people: { old1: { joined: [7], read: 2, seen: [] } },
+    });
   });
   await p.goto(url + "#signin");
   await p.reload();
@@ -270,16 +282,18 @@ try {
   await p.click(".enter");
   await p.waitForSelector(".workspace");
   const moved = [...server.users.values()].at(-1);
-  assert.equal(moved.profile.name, "Stara Osoba");
-  assert.equal(moved.profile.group, "M2/B");
-  assert.match(moved.profile.photo, /^data:image/);
-  const left = await p.evaluate(() => [
-    localStorage.accounts,
-    JSON.parse(localStorage.campus).people,
-  ]);
-  assert.equal(left[0], undefined);
-  assert.deepEqual(left[1][moved.profile.id].joined, [7]);
-  assert.equal(left[1].old1, undefined);
+  const [profile] = await server.as(moved.id, "select * from public.profiles");
+  assert.equal(profile.name, "Stara Osoba");
+  assert.equal(profile.group, "M2/B");
+  assert.match(profile.photo, /^data:image/);
+  assert.equal(await p.evaluate(() => localStorage.accounts), undefined);
+  // Electives go by name, because the shared plan has other numbers.
+  let choices = [];
+  for (let i = 0; i < 40 && !choices.length; i++) {
+    await p.waitForTimeout(100);
+    choices = await server.as(moved.id, "select joined from public.choices");
+  }
+  assert.deepEqual(choices, [{ joined: ["Medical Ethics"] }]);
   assert.deepEqual(errors, []);
   console.log(
     "Accounts, sessions, profile, password, devices, move and removal OK",

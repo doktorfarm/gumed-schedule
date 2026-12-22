@@ -1,6 +1,7 @@
 /* Accounts live in Supabase, so they work on every device. The key below is
    public by design: row-level security lets a person reach only their own
-   profile (supabase/migrations). The timetable itself stays in the browser. */
+   profile, and the shared timetable (cloud.ts) changes only through functions
+   that check who is asking (supabase/migrations). */
 import { AuthClient, isAuthRetryableFetchError } from "@supabase/auth-js";
 
 const server = "https://wjvopvryjdkxgvmpujig.supabase.co",
@@ -10,7 +11,12 @@ export interface Account {
   id: string;
   name: string;
   email: string;
-  role: 0 | 1;
+  /** 2 is set by hand in the database; nobody can choose it. */
+  role: 0 | 1 | 2;
+  /** Gave the staff code, so may change classes. */
+  verified?: boolean;
+  /** Gave the planner code, so arranges and publishes the whole timetable. */
+  planner?: boolean;
   group: string;
   teacher: string;
   photo?: string;
@@ -88,7 +94,7 @@ async function ask<T extends { data: unknown; error: unknown }>(
 }
 
 type Row = Omit<Account, "email" | "photo"> & { photo: string | null };
-async function rest(path: string, method = "GET", body?: object) {
+export async function rest(path: string, method = "GET", body?: object) {
   const { session } = await ask(auth.getSession());
   if (!session) throw new AuthError("Session ended");
   const answer = await fetch(server + "/rest/v1/" + path, {
@@ -104,11 +110,17 @@ async function rest(path: string, method = "GET", body?: object) {
     throw explain(error);
   });
   if (answer.status === 401) throw new AuthError("Session ended");
-  if (!answer.ok) throw new AuthError("Server error");
+  if (!answer.ok) {
+    // P0001 is our own refusal, and its message is a text key.
+    const refusal = await answer.json().catch(() => null);
+    throw new AuthError(
+      refusal?.code === "P0001" ? refusal.message : "Server error",
+    );
+  }
   const text = await answer.text();
   return { email: session.user.email || "", data: text && JSON.parse(text) };
 }
-const columns = "select=id,name,role,group,teacher,photo";
+const columns = "select=id,name,role,verified,planner,group,teacher,photo";
 function keep(rows: Row[], email: string): Account {
   if (!rows[0]) throw new AuthError("Session ended");
   const account = { ...rows[0], photo: rows[0].photo || undefined, email };
