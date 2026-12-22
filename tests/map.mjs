@@ -60,6 +60,8 @@ try {
       assert.ok(x > area.x && x < area.x + area.width, "pin in view");
       assert.ok(y > area.y && y < area.y + area.height, "pin in view");
     }
+    for (const a of await whole.locator(".leaflet-bar a, .locate").all())
+      assert.ok((await a.boundingBox()).height >= 44, "large enough to tap");
     const box = await whole.boundingBox();
     assert.ok(box.width >= viewport.width - 33, "full width");
     assert.ok(box.height >= viewport.height - 33, "full height");

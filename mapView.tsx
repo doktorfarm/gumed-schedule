@@ -129,7 +129,7 @@ export default function MapView(props: Props) {
       plate.textContent = s.number;
       const name = document.createElement("small");
       name.textContent = s.name;
-      face.append(plate, name);
+      face.append(plate, " ", name);
       const marker = L.marker(s.at, {
         icon: L.divIcon({
           className: "pin" + (s.i === chosen ? " chosen" : ""),
@@ -144,7 +144,7 @@ export default function MapView(props: Props) {
       el.setAttribute("aria-pressed", String(s.i === chosen));
       el.setAttribute(
         "aria-label",
-        [s.name, s.building, s.number].filter(Boolean).join(", "),
+        [s.number + " " + s.name, s.building].filter(Boolean).join(", "),
       );
       marker.on("click", () => pick.current(s.i));
       el.addEventListener("keydown", (e) => {

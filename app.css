@@ -1054,13 +1054,13 @@ summary {
 .mapArea .leaflet-tile-pane {
   filter: var(--tiles);
 }
-.mapArea .leaflet-bar {
+.mapArea .leaflet-bar.leaflet-control {
   border: 0;
   border-radius: 14px;
   overflow: hidden;
   box-shadow: 0 2px 10px #0c122640;
 }
-.mapArea .leaflet-bar a {
+.mapArea .leaflet-bar.leaflet-control a {
   width: 44px;
   height: 44px;
   margin: 0;
@@ -1069,7 +1069,7 @@ summary {
   color: var(--text);
   border-color: var(--border);
 }
-.mapArea .leaflet-bar a:hover {
+.mapArea .leaflet-bar.leaflet-control a:hover {
   background: var(--soft);
 }
 .mapArea .leaflet-container .leaflet-control-attribution {
