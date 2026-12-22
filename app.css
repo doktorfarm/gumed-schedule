@@ -1026,6 +1026,33 @@ summary {
   flex-wrap: nowrap;
   justify-content: flex-start;
 }
+.placeMap {
+  margin-top: 16px;
+}
+.placeMap > .mapArea {
+  height: 280px;
+}
+/* The name is already the title of the window. */
+.placeMap > .mapArea .pin.chosen small {
+  display: none;
+}
+.placeMap > .outline {
+  margin: 12px 0 4px;
+}
+.fromBefore {
+  margin-top: 12px;
+}
+.fromBefore .row {
+  gap: 8px;
+  margin-top: 6px;
+  border-top: 0;
+}
+.fromBefore .late {
+  color: var(--danger);
+}
+.placeMap > .ways {
+  margin: 12px 0;
+}
 .mapSide > p {
   margin-top: 10px;
 }
@@ -1077,7 +1104,9 @@ summary {
   color: var(--muted);
 }
 .mapArea .leaflet-container .leaflet-control-attribution a {
+  display: inline-block;
   min-height: 0;
+  padding: 4px 0;
   margin: 0;
   color: inherit;
   text-decoration: underline;
@@ -1149,7 +1178,7 @@ dialog.wholeMap {
 .wholeMap .mapSide {
   overflow-y: auto;
 }
-.mapSide a {
+.ways a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;

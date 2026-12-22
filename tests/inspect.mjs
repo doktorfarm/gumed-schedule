@@ -59,7 +59,7 @@ try {
     decodeURIComponent(
       await p.locator("dialog a", { hasText: "Google" }).getAttribute("href"),
     ),
-    /Centrum Medycyny Nieinwazyjnej, ul\. Smoluchowskiego 17/,
+    /travelmode=walking&destination=54\.36\d+,18\.62\d+$/,
   );
   await p.locator("dialog [data-a=close]").first().click();
   await p.fill("#walk input", "Gdańsk");

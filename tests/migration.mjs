@@ -60,7 +60,7 @@ try {
     assert.ok((await page.innerText("main")).includes(event.name), mode);
   }
   await click("event:104");
-  await click("place:0");
+  await click("place:0:104");
   assert.match(await page.innerText("dialog"), /Collegium A/);
   await click("close");
   await click("Profile");
