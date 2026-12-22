@@ -19,7 +19,7 @@ import {
   names,
   seed,
 } from "./demo";
-import { Requests } from "./versions";
+import { Requests, type Stage } from "./versions";
 import {
   AuthError,
   closeSession,
@@ -572,6 +572,10 @@ function Shell() {
         <b className="dot">
           <span className="sr">{t("Unread")}</span>
         </b>
+      ) : p === "Requests" && visibleJobs().some(open) ? (
+        <b className="dot">
+          <span className="sr">{t("To do")}</span>
+        </b>
       ) : (
         ""
       )}
@@ -966,7 +970,7 @@ function AdminDesk() {
         "Drafts to publish",
         db.jobs.filter((j) => j.status === "Draft").length,
       )}
-      {count("inspect", "Conflicts", conflicts(db.events).length)}
+      {count("inspect", "Conflicts in the plan", conflicts(db.events).length)}
     </div>
   );
 }
@@ -1434,11 +1438,13 @@ function factRows(e: Lesson): [string, ReactNode][] {
     ],
   ];
 }
+/** Everybody needs the first rows; the formal ones are one press away. */
+const formal = ["Program", "Semester", "Unit"];
 function facts(e: Lesson) {
-  return (
+  const list = (rare: boolean) => (
     <dl>
       {factRows(e)
-        .filter(([, v]) => v)
+        .filter(([k, v]) => v && formal.includes(k) === rare)
         .map(([k, v]) => (
           <div key={k}>
             <dt>{t(k)}</dt>
@@ -1446,6 +1452,15 @@ function facts(e: Lesson) {
           </div>
         ))}
     </dl>
+  );
+  return (
+    <>
+      {list(false)}
+      <details className="formal">
+        <summary>{t("Formal details")}</summary>
+        {list(true)}
+      </details>
+    </>
   );
 }
 function summary(e: Lesson) {
@@ -1520,32 +1535,56 @@ function compare(x: Change) {
     </>
   );
 }
-/** Says which two classes meet and what they both need. */
-const clash = ({ a, b, place, teacher, groups }: Conflict) => (
-  <p className="danger">
+/** What two classes both need, in words. */
+const sharedBy = ({ a, place, teacher, groups }: Conflict) =>
+  (
+    [
+      ["Same room", place && room(a).replace(" · ", ", ")],
+      ["Same lecturer", teacher && tn(a.teacher)],
+      ["Same group", groups.length && groups.join(", ")],
+    ] as const
+  ).filter(([, value]) => value);
+/** The class in the way, or both classes when neither is being changed. */
+const clash = (both: boolean) => (x: Conflict) => (
+  <div className="danger">
     <strong>
-      {[a, b].map((e) => tn(e.name) || t("New event")).join(", ")}
+      {both
+        ? [x.a, x.b].map((e) => tn(e.name)).join(", ")
+        : t("Collides with") + ": " + tn(x.b.name)}
     </strong>
-    {fmt(a.date)}, {[...new Set([a, b].map(hours))].join(" / ")}. {t("Shared")}:{" "}
-    {[
-      place && room(a).replace(" · ", ", "),
-      teacher && tn(a.teacher),
-      groups.length && t("Group").toLowerCase() + " " + groups.join(", "),
-    ]
-      .filter(Boolean)
-      .join("; ")}
-  </p>
+    <p>
+      {fmt(x.b.date, { weekday: "long", day: "numeric", month: "long" })},{" "}
+      {(both ? [...new Set([x.a, x.b].map(hours))] : [hours(x.b)]).join(" / ")}
+    </p>
+    <ul>
+      {sharedBy(x).map(([label, value]) => (
+        <li key={label}>
+          {t(label)}: {value}
+        </li>
+      ))}
+    </ul>
+  </div>
 );
 /** The first conflicts in full and the number of the others. */
 const clashes = (found: Conflict[]) =>
   nodes([
-    ...found.slice(0, 4).map(clash),
+    ...found.slice(0, 4).map(clash(false)),
     found.length > 4 && (
       <p>
         {t("More conflicts")}: {found.length - 4}
       </p>
     ),
   ]);
+/** The same in one line, for lists and next to the button. */
+const collision = (found: Conflict[]) =>
+  found.length
+    ? t("Collides with") +
+      ": " +
+      tn(found[0].b.name) +
+      ", " +
+      hours(found[0].b) +
+      (found.length > 1 ? " (+" + (found.length - 1) + ")" : "")
+    : "";
 /** Requests nobody decided on yet. Staff do not see the drafts of others. */
 const undecided = (except?: Job) =>
   db.jobs.filter(
@@ -1569,9 +1608,10 @@ function alternatives(form: HTMLFormElement, items: Change[]) {
     for (const [name, value] of Object.entries(values))
       form.querySelector<HTMLInputElement>(`[name=${name}]`)!.value = value;
     form.dispatchEvent(new Event("input", { bubbles: true }));
-    // The pressed button is gone, so the keyboard stays at the changed field.
+    // The pressed button is gone. A field would open the keyboard of a phone,
+    // so the result of the check takes the focus.
     form
-      .querySelector<HTMLElement>(`[name=${Object.keys(values).at(-1)}]`)!
+      .querySelector<HTMLElement>(".conflictCheck")!
       .focus({ preventScroll: true });
   };
   const group = (
@@ -1628,6 +1668,7 @@ function liveCheck(form: HTMLFormElement) {
     found = items ? conflictsOf(items, db.events) : [];
   return {
     note: liveNote(form, items, found),
+    short: form.dataset.kind === "cancel" ? "" : collision(found),
     action: t(
       role !== 1
         ? "Save draft"
@@ -1706,6 +1747,17 @@ const blocked = (j: Job) => {
   const { errors, stale } = review(j);
   return stale || !!errors;
 };
+/** Took effect in another room or at another time than it was sent with. */
+const settled = (j: Job) =>
+  ["Rejected", "Withdrawn"].includes(j.status) &&
+  j.items.every((x) =>
+    db.changes.some(
+      (c) =>
+        c.after.id === x.after.id &&
+        c.reason === x.reason &&
+        JSON.stringify(c.before) === JSON.stringify(x.before),
+    ),
+  );
 const open = (j?: Job) => !!j && ["Draft", "Pending"].includes(j.status);
 /** Sent by the signed-in employee. */
 const sentByMe = (j: Job) =>
@@ -1719,6 +1771,182 @@ const mayPublish = (j?: Job): j is Job =>
       j.items.every((x) =>
         belongs((x.before && get(x.before.id)) || x.before || x.after),
       )));
+/** One class or a series; a set of different classes has no common free time. */
+const solvable = (j?: Job): j is Job =>
+  mayPublish(j) &&
+  j.items.every(({ after: x }) =>
+    (["name", "place", "start", "end"] as const).every(
+      (k) => x[k] === j.items[0].after[k],
+    ),
+  );
+/** Where a change is, in plain words, and the one step that moves it on. */
+function stage(j: Job): Stage {
+  const i = db.jobs.indexOf(j);
+  if (j.status === "Approved") return { label: "Approved", tone: "green" };
+  if (settled(j) && j.status === "Rejected")
+    return {
+      label: "Agreed differently",
+      tone: "",
+      next: "Another one was chosen",
+    };
+  if (!open(j)) return { label: j.status, tone: "" };
+  const { errors, stale } = review(j),
+    mine = mayPublish(j);
+  if (stale)
+    return {
+      label: "Out of date",
+      tone: "amber",
+      next: "Class changed meanwhile",
+      step:
+        role === 2
+          ? ["reject:" + i, "Reject"]
+          : sentByMe(j)
+            ? ["withdraw:" + i, "Withdraw"]
+            : undefined,
+    };
+  if (!errors)
+    return {
+      label: "Ready to publish",
+      tone: "amber",
+      next: mine ? "Nothing collides" : undefined,
+      step: mine ? ["publish:" + i, "Publish"] : undefined,
+    };
+  return {
+    label:
+      j.status === "Draft"
+        ? "Draft"
+        : role === 2
+          ? "Needs your decision"
+          : "Not in the plan yet",
+    tone: "amber",
+    next: !solvable(j)
+      ? "Conflict in a set"
+      : j.status === "Draft"
+        ? "Conflict in a draft"
+        : role === 2
+          ? "Conflict from an employee"
+          : "Conflict of my own",
+    step: solvable(j)
+      ? ["solve:" + i, "Find a free room or time"]
+      : ["panel:" + i, "See what collides"],
+  };
+}
+type Choice = { days: number; place?: string; start?: string; end?: string };
+/** The same change with another room or another time. */
+const picked = (j: Job, { days, ...rest }: Choice): Change[] =>
+  j.items.map((x) => ({
+    ...x,
+    after: { ...x.after, ...rest, date: add(x.after.date, days) },
+  }));
+/** Free rooms at the wanted time and free times in the wanted room. */
+function solvePanel(i: number) {
+  const j = db.jobs[i];
+  if (!solvable(j)) return jobPanel(i);
+  const e = j.items[0].after,
+    changesSomething = ({ pick }: { pick: Choice }) =>
+      picked(j, pick).some(
+        ({ before: b, after: a }) =>
+          !b ||
+          (["place", "date", "start", "end"] as const).some(
+            (k) => a[k] !== b[k],
+          ) ||
+          b.name !== a.name,
+      );
+  const lists = [
+    {
+      title: "Same time, free room",
+      options: freePlaces(j.items, db.events, places).map((place) => ({
+        text: room({ ...e, place }).replace(" · ", ", "),
+        pick: { days: 0, place } as Choice,
+      })),
+    },
+    {
+      title: "Same room, free time",
+      options: freeTimes(j.items, db.events, now()).map((x) => ({
+        text:
+          fmt(x.date, { weekday: "long", day: "numeric", month: "long" }) +
+          ", " +
+          hours({ ...e, ...x }),
+        pick: {
+          days: Math.round((+dt(x.date) - +dt(e.date)) / 86400000),
+          start: x.start,
+          end: x.end,
+        } as Choice,
+      })),
+    },
+  ]
+    .map((x) => ({ ...x, options: x.options.filter(changesSomething) }))
+    .filter((x) => x.options.length);
+  modal(
+    "Find a free room or time",
+    <>
+      <div className="about">
+        <Plate look={look(e)} />
+        <span>
+          <strong>{tn(e.name)}</strong>
+          <small>
+            {fmt(e.date, { weekday: "long", day: "numeric", month: "long" })},{" "}
+            {hours(e)}
+          </small>
+          <small>
+            {j.who || (j.author == null ? "" : names[j.author])}
+            {j.items.length > 1 && ` (${j.items.length})`}
+          </small>
+        </span>
+      </div>
+      {clashes(conflictsOf(j.items, db.events))}
+      {lists.length ? (
+        <form id="solve" data-index={i} className="form">
+          {lists.map(({ title, options }) => (
+            <fieldset className="full roomChoice" key={title}>
+              <legend>{t(title)}</legend>
+              {options.map(({ text, pick }) => (
+                <label key={text}>
+                  <input
+                    type="radio"
+                    name="pick"
+                    value={JSON.stringify(pick)}
+                    required
+                  />
+                  <span>{text}</span>
+                </label>
+              ))}
+            </fieldset>
+          ))}
+          <div className="send">
+            <button className="primary">{t("Publish with this choice")}</button>
+          </div>
+        </form>
+      ) : (
+        <p>{t("Nothing free")}</p>
+      )}
+    </>,
+  );
+}
+function solve(form: HTMLFormElement) {
+  const i = Number(form.dataset.index),
+    j = db.jobs[i];
+  if (!solvable(j)) return;
+  const items = picked(j, JSON.parse(formValues(form).pick)),
+    { errors, stale } = review({ ...j, items });
+  if (stale || errors)
+    return fail(form, t(stale ? "Outdated" : "Has conflict"));
+  if (account)
+    return void send(
+      () => cloud.solve(j.id!, items, role === 2),
+      (n) => {
+        page = "Requests";
+        render();
+        jobPanel(n);
+      },
+      form,
+    );
+  j.items = items;
+  publish(j);
+  page = "Requests";
+  finish("Now in the timetable");
+  jobPanel(i);
+}
 const mayUndo = (j?: Job): j is Job =>
   !!j &&
   j.status === "Approved" &&
@@ -1758,45 +1986,39 @@ function publish(j: Job) {
 }
 function jobPanel(i: number) {
   const j = db.jobs[i],
-    { errors, stale } = review(j),
+    { stale } = review(j),
+    { label, tone, next, step } = stage(j),
     back = mayUndo(j) && clashes(conflictsOf(reversed(j), db.events));
   modal(
-    "Preview",
+    "Details of the change",
     <>
+      {/* First where it is and what to do, then what exactly changes. */}
+      <div className="stage">
+        <span className={"tag " + tone}>{t(label)}</span>
+        {next && <p>{t(next)}</p>}
+        {j.status === "Approved" && <p>{t("In the plan")}</p>}
+      </div>
+      {open(j) && !stale && clashes(conflictsOf(j.items, db.events))}
+      {open(j) && waiting(j.items, j)}
       {nodes(j.items.map(compare))}
-      <h3>{t(j.status)}</h3>
       {mayPublish(j) ? (
-        <>
-          {stale ? (
-            <p>{t("Outdated")}</p>
-          ) : (
-            <>
-              {role === 1 && (
-                <p>{t(errors ? "Waiting for approval" : "Conflict gone")}</p>
-              )}
-              {errors}
-            </>
-          )}
-          {waiting(j.items, j)}
-          <div className="send">
-            {!stale && !errors && btn("publish:" + i, t("Publish"), "primary")}
-            {role === 2
-              ? btn("reject:" + i, t("Reject"), "outline")
-              : btn("withdraw:" + i, t("Withdraw"), "outline")}
-          </div>
-        </>
+        <div className="send">
+          {step &&
+            !/^(panel|reject|withdraw)/.test(step[0]) &&
+            btn(step[0], t(step[1]), "primary")}
+          {role === 2
+            ? btn("reject:" + i, t("Reject"), "outline")
+            : btn("withdraw:" + i, t("Withdraw"), "outline")}
+        </div>
       ) : mayUndo(j) ? (
-        <>
-          <p>{t("In the plan")}</p>
-          {back ? (
-            <>
-              <p>{t("Undo blocked")}</p>
-              {back}
-            </>
-          ) : (
-            btn("undo:" + i, t("Undo change"), "outline")
-          )}
-        </>
+        back ? (
+          <>
+            <p>{t("Undo blocked")}</p>
+            {back}
+          </>
+        ) : (
+          btn("undo:" + i, t("Undo change"), "outline")
+        )
       ) : (
         ""
       )}
@@ -1882,6 +2104,24 @@ function editor(
       ...fields,
     },
     multi = ids.length > 1;
+  // An empty form should not start with a conflict nobody chose.
+  if (!ids.length && !fields.start && !fields.date) {
+    const wanted = {
+      ...e,
+      id: 0,
+      place: e.place || places[0],
+      group: e.group || groups[0],
+      teacher: e.teacher || teachers[0],
+      type: e.type || types[0],
+      async: false,
+    };
+    const free = freeTimes(
+      [{ before: null, after: wanted, reason: "" }],
+      db.events,
+      now(),
+    )[0];
+    e = { ...e, ...free };
+  }
   modal(
     !ids.length || copy ? "New event" : role === 1 ? "Request change" : "Edit",
     <>
@@ -1927,8 +2167,10 @@ function editor(
                 pattern: ".*\\S.*",
               })}
             </div>
-            {select("Type", types, e.type, "Type", copy && role === 1)}
-            {select("Group", groups, e.group)}
+            <div className="pair">
+              {select("Type", types, e.type, "Type", copy && role === 1)}
+              {select("Group", groups, e.group)}
+            </div>
             {field("Date", target || e.date, "date")}
             <div className="pair">
               {field("From", e.start, "time")}
@@ -1937,13 +2179,10 @@ function editor(
           </>
         )}
         {select("Location", places, e.place)}
-        {select(
-          "Lecturer",
-          teachers,
-          e.teacher,
-          "Lecturer",
-          role === 1 && (copy || !ids.length),
-        )}
+        {/* An employee adds only own classes, so there is nothing to choose. */}
+        {role === 1 && (copy || !ids.length)
+          ? ""
+          : select("Lecturer", teachers, e.teacher)}
         {!ids.length ? (
           field("Weekly", weekly, "number", { min: 1, max: 52 })
         ) : e.series && !multi && !copy ? (
@@ -1966,77 +2205,112 @@ function editor(
         ) : (
           ""
         )}
-        <div className="full">
-          {field("Reason", "", "text", { pattern: ".*\\S.*" })}
-        </div>
-        {/* Rarely needed; open at once when the class already uses them. */}
-        {multi ? (
-          ""
-        ) : (
-          <details
-            className="rest"
-            open={
-              !!(
-                e.extra?.length ||
-                e.rotation ||
-                e.registration ||
-                e.notes ||
-                e.url ||
-                e.async
-              )
-            }
-          >
-            <summary>{t("More details")}</summary>
-            <div className="form">
-              {select(
-                "Program",
-                programs,
-                e.group ? programOf({ ...e, group: e.group }) : programs[0],
-              )}
-              {select(
-                "Year",
-                years,
-                e.group ? yearOf({ ...e, group: e.group }) : "2",
-              )}
-              {select("Unit", units, e.unit)}
-              {field("Rotation", e.rotation || "", "text", { required: false })}
-              {field("Registration link", e.registration || "", "url", {
-                pattern: "https?://.+",
-                required: false,
-              })}
-              {field("Online link", e.url || "", "url", {
-                pattern: "https?://.+",
-                required: false,
-              })}
-              <div className="full">
-                {field("Notes", e.notes || "", "text", { required: false })}
-              </div>
-              <label className="full">
-                <input name="async" type="checkbox" defaultChecked={e.async} />
-                {t("Asynchronous")}
-              </label>
-              <fieldset className="full extraGroups">
-                <legend>{t("Additional groups")}</legend>
-                {nodes(
-                  groups.map((g) => (
-                    <label>
-                      <input
-                        name="extra"
-                        type="checkbox"
-                        value={g}
-                        defaultChecked={e.extra?.includes(g)}
-                      />
-                      {g}
-                    </label>
-                  )),
+        <ConflictCheck check={liveCheck}>
+          <Reason ready={ids.length && !copy ? [] : ["Extra class"]} />
+          {/* Rarely needed; open at once when the class already uses them. */}
+          {multi ? (
+            ""
+          ) : (
+            <details
+              className="rest"
+              open={
+                !!(
+                  e.extra?.length ||
+                  e.rotation ||
+                  e.registration ||
+                  e.notes ||
+                  e.url ||
+                  e.async
+                )
+              }
+            >
+              <summary>{t("More details")}</summary>
+              <div className="form">
+                {select(
+                  "Program",
+                  programs,
+                  e.group ? programOf({ ...e, group: e.group }) : programs[0],
                 )}
-              </fieldset>
-            </div>
-          </details>
-        )}
-        <ConflictCheck check={liveCheck} />
+                {select(
+                  "Year",
+                  years,
+                  e.group ? yearOf({ ...e, group: e.group }) : "2",
+                )}
+                {select("Unit", units, e.unit)}
+                {field("Rotation", e.rotation || "", "text", {
+                  required: false,
+                })}
+                {field("Registration link", e.registration || "", "url", {
+                  pattern: "https?://.+",
+                  required: false,
+                })}
+                {field("Online link", e.url || "", "url", {
+                  pattern: "https?://.+",
+                  required: false,
+                })}
+                <div className="full">
+                  {field("Notes", e.notes || "", "text", { required: false })}
+                </div>
+                <label className="full">
+                  <input
+                    name="async"
+                    type="checkbox"
+                    defaultChecked={e.async}
+                  />
+                  {t("Asynchronous")}
+                </label>
+                <fieldset className="full extraGroups">
+                  <legend>{t("Additional groups")}</legend>
+                  {nodes(
+                    groups.map((g) => (
+                      <label>
+                        <input
+                          name="extra"
+                          type="checkbox"
+                          value={g}
+                          defaultChecked={e.extra?.includes(g)}
+                        />
+                        {g}
+                      </label>
+                    )),
+                  )}
+                </fieldset>
+              </div>
+            </details>
+          )}
+        </ConflictCheck>
       </form>
     </>,
+  );
+}
+/** Why the class changes; the usual reasons take one press. */
+function Reason({ ready }: { ready: string[] }) {
+  const box = React.useRef<HTMLDivElement>(null);
+  return (
+    <div className="full" ref={box}>
+      {field("Reason", "", "text", {
+        pattern: ".*\\S.*",
+        placeholder: t("Reason hint"),
+      })}
+      {ready.length > 0 && (
+        <div className="reasons">
+          {ready.map((text) => (
+            <button
+              type="button"
+              key={text}
+              className="outline"
+              onClick={() => {
+                const input = box.current!.querySelector("input")!;
+                input.value = tn(text);
+                input.dispatchEvent(new Event("input", { bubbles: true }));
+              }}
+            >
+              {tn(text)}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 /** The three most common changes, each with only the fields it needs. */
@@ -2107,7 +2381,6 @@ function QuickForm({
 }) {
   const [series, setSeries] = useState(false);
   const later = following(e);
-  const reason = React.useRef<HTMLDivElement>(null);
   return (
     <>
       <div className="about">
@@ -2163,26 +2436,9 @@ function QuickForm({
             {t("Later classes too")} ({later.length})
           </label>
         )}
-        <div className="full" ref={reason}>
-          {field("Reason", "", "text", { pattern: ".*\\S.*" })}
-          <div className="reasons">
-            {quickForms[kind].reasons.map((text) => (
-              <button
-                type="button"
-                key={text}
-                className="outline"
-                onClick={() => {
-                  const input = reason.current!.querySelector("input")!;
-                  input.value = tn(text);
-                  input.dispatchEvent(new Event("input", { bubbles: true }));
-                }}
-              >
-                {tn(text)}
-              </button>
-            ))}
-          </div>
-        </div>
-        <ConflictCheck check={liveCheck} />
+        <ConflictCheck check={liveCheck}>
+          <Reason ready={quickForms[kind].reasons} />
+        </ConflictCheck>
       </form>
     </>
   );
@@ -2352,7 +2608,7 @@ function proposed(form: HTMLFormElement): Change[] | null {
           };
     // A completed class moved to a later time is no longer completed.
     after.done = !!a?.done && after.date + "T" + after.end <= now();
-    return { before: a, after, reason: v.Reason };
+    return { before: a, after, reason: storedName(v.Reason.trim()) };
   });
 }
 const proposeChanges = (items: Change[], form: HTMLFormElement) =>
@@ -2373,6 +2629,7 @@ function submit(ev: React.FormEvent) {
     multi = editing.length > 1;
   if (form.id === "staffCode")
     return void confirmCode(form, v["Staff code"] || "");
+  if (form.id === "solve") return solve(form);
   if (form.id === "term" && role === 2) {
     db.terms ??= [];
     if (
@@ -2729,7 +2986,8 @@ function Campus() {
     </div>
   );
 }
-const title = () => (account?.planner ? "Planner" : roles[role]);
+/** The third one reads "Employee, whole timetable": no separate kind of person. */
+const title = () => roles[role];
 function Scope() {
   if (!account?.planner) return null;
   return (
@@ -3050,14 +3308,23 @@ function Body() {
           ) : (
             ""
           )}
+          <p className="lead">
+            {t(
+              role === 2
+                ? "Changes in the whole plan"
+                : "Changes of my classes",
+            )}
+          </p>
           <section id="requests">
             <Requests
               jobs={visibleJobs()}
               admin={role === 2}
               t={t}
-              locale={locale}
+              when={moment}
               merge={mergeDrafts}
               tn={tn}
+              stage={stage}
+              act={dispatch}
               open={(i) => dispatch("job:" + i)}
               difference={(j) => {
                 const x = j.items[0],
@@ -3068,9 +3335,13 @@ function Body() {
                       {kind} · {shortWhen(x.after)}
                     </small>
                     {values}
-                    {open(j) && conflictsOf(j.items, db.events).length > 0 && (
-                      <small className="clashing">{t("Has conflict")}</small>
-                    )}
+                    {open(j) &&
+                      !review(j).stale &&
+                      conflictsOf(j.items, db.events).length > 0 && (
+                        <small className="clashing">
+                          {collision(conflictsOf(j.items, db.events))}
+                        </small>
+                      )}
                     <small>
                       {[
                         j.who || (j.author == null ? "" : names[j.author]),
@@ -3157,9 +3428,14 @@ function render() {
 }
 let shown = "";
 function visibleJobs() {
+  // The change that replaced this one is on the list too. Its sender still
+  // sees that the planner decided differently.
+  const current = db.jobs.filter(
+    (j) => !settled(j) || (role === 1 && j.status === "Rejected"),
+  );
   return role === 2
-    ? db.jobs
-    : db.jobs.filter(
+    ? current
+    : current.filter(
         (j) =>
           (j.author === 1 && (j.by || "") === (account?.id || "")) ||
           (j.author == null &&
@@ -3422,8 +3698,18 @@ function dispatch(action: string) {
             btn(
               "role:" + i,
               <>
-                <strong>{t(r)}</strong>
-                <small>{names[i]}</small>
+                <strong>
+                  {t(r)}, {names[i]}
+                </strong>
+                <small>
+                  {t(
+                    [
+                      "Timetable, room changes and electives",
+                      "Your classes and change requests",
+                      "Planning, conflicts and publishing",
+                    ][i],
+                  )}
+                </small>
               </>,
               "row pick",
             ),
@@ -3748,7 +4034,7 @@ function dispatch(action: string) {
     case "inspect":
       return modal(
         "Conflicts",
-        nodes(conflicts(db.events).map(clash)) || empty("No conflicts"),
+        nodes(conflicts(db.events).map(clash(true))) || empty("No conflicts"),
       );
     case "copy":
       if (!e) return;
@@ -3759,8 +4045,9 @@ function dispatch(action: string) {
         <form id="copyWeek">
           <p>{t("Copy week hint")}</p>
           {field("Date", add(monday(day), 7), "date")}
-          {field("Reason", "", "text", { pattern: ".*\\S.*" })}
-          <ConflictCheck check={liveCheck} />
+          <ConflictCheck check={liveCheck}>
+            <Reason ready={[]} />
+          </ConflictCheck>
         </form>,
       );
     case "edit":
@@ -3776,6 +4063,10 @@ function dispatch(action: string) {
     case "new":
       if (!role) return;
       return editor([]);
+    case "panel":
+      return jobPanel(+v);
+    case "solve":
+      return solvePanel(+v);
     case "job": {
       const jobs = visibleJobs();
       return jobPanel(db.jobs.indexOf(jobs[+v]));

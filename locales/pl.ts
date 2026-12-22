@@ -26,7 +26,7 @@ export const pl: Record<TextKey, string> = {
   changed: "Zmiana",
   Student: "Student",
   Employee: "Pracownik",
-  Administrator: "Administrator",
+  Administrator: "Pracownik, cały plan",
   Demo: "Demo",
   Requests: "Zmiany",
   Reports: "Raporty",
@@ -47,10 +47,9 @@ export const pl: Record<TextKey, string> = {
   Group: "Grupa",
   Draft: "Szkic",
   Pending: "Oczekuje",
-  Approved: "Opublikowano",
+  Approved: "W planie",
   Rejected: "Odrzucono",
   Publish: "Opublikuj",
-  Preview: "Podgląd",
   "New event": "Nowe zajęcia",
   Edit: "Edytuj",
   "Request change": "Zmień zajęcia",
@@ -66,7 +65,7 @@ export const pl: Record<TextKey, string> = {
   Entrance: "Wejście",
   Access: "Dostęp",
   Unknown: "Brak danych",
-  Weekly: "Liczba tygodni",
+  Weekly: "Ile tygodni z rzędu",
   "Entire series": "Cała seria",
   Completed: "Zrealizowane",
   Planned: "Planowane",
@@ -191,39 +190,36 @@ export const pl: Record<TextKey, string> = {
   "Whole schedule": "Cały plan",
   "No classes to export": "W tym okresie nie ma zajęć do eksportu.",
   Links: "Linki",
-  "Has conflict": "Konflikt w planie",
+  "Has conflict": "Ten termin lub sala są już zajęte. Wybierz inne.",
   "More conflicts": "Pozostałe konflikty",
   "Conflict sent":
-    "Wybierz wolną salę lub termin, a zmiana wejdzie do planu od razu. Jeśli nie możesz, wyślij konflikt do planisty.",
+    "Wybierz wolną salę lub termin, a zmiana od razu wejdzie do planu. Jeśli nic nie pasuje, wyślij ją do uzgodnienia. Do tego czasu plan się nie zmieni.",
   "Conflict draft":
     "Szkic zapiszesz, ale nie opublikujesz go, dopóki konflikt nie zniknie.",
   "Conflicts with requests":
     "Ten sam termin jest też w innej zmianie, która czeka na decyzję:",
   "Same class twice":
     "Wybrane szkice zmieniają te same zajęcia. Opublikuj je osobno.",
-  Shared: "Wspólne",
-  "Staff code": "Kod pracownika lub planisty",
+  "Staff code": "Twój kod",
   "Staff code hint":
-    "Plan jest wspólny dla wszystkich, więc zajęcia zmieniają tylko pracownicy. Podaj raz kod pracownika. Kod planisty pozwala też układać i publikować cały plan.",
+    "Plan jest wspólny, więc zajęcia zmieniają tylko pracownicy z kodem. Wpisz go raz. Od kodu zależy, czy zmieniasz swoje zajęcia, czy cały plan.",
   "Staff code needed":
     "Zajęcia zmieniają tylko pracownicy z potwierdzonym kodem.",
   "Wrong staff code": "Ten kod jest nieprawidłowy.",
   Confirm: "Potwierdź",
   "Not saved": "Nie zapisano",
   "Invalid change": "Serwer nie przyjął tych danych. Sprawdź pola formularza.",
-  Planner: "Planista",
   "My classes": "Moje zajęcia",
   "Whole timetable": "Cały plan",
   "Enter a code": "Wpisz kod",
-  "Planner code needed": "Cały plan układa tylko planista.",
-  "Send to administrator": "Wyślij do planisty",
+  "Planner code needed": "To konto nie ma dostępu do całego planu.",
+  "Send to administrator": "Wyślij do uzgodnienia",
   "Publish change": "Opublikuj zmianę",
   "Free rooms": "Wolne sale",
   "Free times": "Wolne terminy",
   "Nothing free":
     "W ciągu dwóch tygodni nie ma wolnej sali ani terminu dla tych zajęć.",
   "In the plan": "Zmiana jest już w planie i w powiadomieniach.",
-  "Conflict gone": "Konflikt zniknął. Możesz opublikować tę zmianę.",
   "Undo change": "Cofnij zmianę",
   "Undo blocked":
     "Nie można cofnąć tej zmiany, bo w poprzednim terminie są już inne zajęcia:",
@@ -261,7 +257,7 @@ export const pl: Record<TextKey, string> = {
     'Nazwa jest pusta, już istnieje albo zawiera znak < > & " \\.',
   "Empty week": "W tym tygodniu nie ma zajęć do skopiowania.",
   "Series problem":
-    "Seria obejmuje zajęcia innego prowadzącego. O zmianę poproś planistę.",
+    "W tej serii są też zajęcia innej osoby, więc nie zmienisz jej w całości. Zmień pojedyncze zajęcia.",
   "Nothing changed": "Przed zapisaniem zmień co najmniej jedno pole.",
   "Scroll through a day": "Przewiń dzień zajęć",
   "Start in the right room": "Zacznij od właściwej sali",
@@ -281,10 +277,11 @@ export const pl: Record<TextKey, string> = {
   "Open your own day": "Otwórz swój plan",
   "This is a demo with sample data. Choose a role, no password needed. Your changes stay in this browser.":
     "To demo z przykładowymi danymi. Wybierz rolę, hasło nie jest potrzebne. Zmiany zostają w tej przeglądarce.",
-  "Timetable, room changes and electives": "Plan, zmiany sal i fakultety",
-  "Your classes and change requests": "Twoje zajęcia i ich zmiany",
+  "Timetable, room changes and electives":
+    "Widzisz swój plan, zmiany i fakultety",
+  "Your classes and change requests": "Zmieniasz salę i termin swoich zajęć",
   "Planning, conflicts and publishing":
-    "Układanie planu, konflikty i publikacja",
+    "Układasz i publikujesz plan wszystkich",
   "Open student dashboard": "Otwórz pulpit studenta",
   "Open dashboard": "Otwórz pulpit",
   "Open Home": "Otwórz Start",
@@ -357,8 +354,6 @@ export const pl: Record<TextKey, string> = {
   "Search hint": "Wpisz zajęcia, prowadzącego, budynek lub numer sali.",
   "Campus this week": "Kampus w tym tygodniu",
   "Building use": "Wykorzystanie budynków",
-  "Waiting for approval":
-    "Tej zmiany nie ma jeszcze w planie, bo koliduje z innymi zajęciami. Gdy konflikt zniknie, opublikujesz ją tutaj. Możesz też ją wycofać i wybrać inną salę lub termin.",
   "Commands are for staff":
     "Zajęcia tworzą i zmieniają pracownicy. Do swojego planu możesz dodać fakultety w zakładce Fakultety.",
   "Command hint":
@@ -389,7 +384,7 @@ export const pl: Record<TextKey, string> = {
   "Session ended": "Sesja wygasła. Zaloguj się ponownie.",
   "Move hint":
     "Masz konto z tej przeglądarki? Zaloguj się tym samym e-mailem i hasłem, a przeniesiemy je na serwer.",
-  "More details": "Więcej szczegółów",
+  "More details": "Dodatkowe dane (nieobowiązkowe)",
   "All details after the change": "Wszystkie dane po zmianie",
   Status: "Status",
   "Then at": "Potem o",
@@ -397,11 +392,11 @@ export const pl: Record<TextKey, string> = {
   "Discard?": "Zamknąć i stracić wpisane dane?",
   "Keep editing": "Wróć do formularza",
   Discard: "Odrzuć dane",
-  "Request sent": "Wniosek wysłany",
+  "Request sent": "Wysłano do uzgodnienia",
   "Draft saved": "Szkic zapisany",
   "Drafts merged": "Szkice połączone",
-  "Request withdrawn": "Wniosek wycofany",
-  "Request rejected": "Wniosek odrzucony",
+  "Request withdrawn": "Zmiana wycofana",
+  "Request rejected": "Zmiana odrzucona",
   "Now in the timetable": "Opublikowano w planie",
   "Added to your plan": "Dodano do planu",
   "Removed from your plan": "Usunięto z planu",
@@ -417,4 +412,42 @@ export const pl: Record<TextKey, string> = {
   "Later classes too": "Także późniejsze zajęcia z tej serii",
   "Cancel hint":
     "Zajęcia zostaną w planie z oznaczeniem „Odwołane”, a zmiana trafi do powiadomień.",
+  "Open dashboard short": "Pulpit",
+  "To do": "Do zrobienia",
+  "Settled changes": "Zakończone",
+  "Collides with": "Koliduje z",
+  "Same room": "Ta sama sala",
+  "Same lecturer": "Ten sam prowadzący",
+  "Same group": "Ta sama grupa",
+  "Conflicts in the plan": "Konflikty w obecnym planie",
+  "Details of the change": "Szczegóły zmiany",
+  "Out of date": "Nieaktualna",
+  "Class changed meanwhile":
+    "Te zajęcia zmieniły się w międzyczasie, więc tej zmiany nie da się już opublikować.",
+  "Ready to publish": "Gotowa do publikacji",
+  "Nothing collides": "Nic nie koliduje. Po publikacji zmianę zobaczą wszyscy.",
+  "Needs your decision": "Czeka na twoją decyzję",
+  "Not in the plan yet": "Jeszcze nie w planie",
+  "Conflict in a set":
+    "Część tych zajęć koliduje z planem. Zobacz które, przenieś je w kalendarzu albo odrzuć cały zestaw.",
+  "Conflict in a draft":
+    "Nie opublikujesz tego szkicu, dopóki koliduje. Wybierz wolną salę lub termin.",
+  "Conflict from an employee":
+    "Pracownik nie znalazł wolnego miejsca. Wybierz wolną salę lub termin albo odrzuć zmianę.",
+  "Conflict of my own":
+    "Wybierz wolną salę lub termin, a zmiana od razu wejdzie do planu. Możesz też poczekać na uzgodnienie.",
+  "Find a free room or time": "Znajdź wolną salę lub termin",
+  "See what collides": "Zobacz, co koliduje",
+  "Same time, free room": "Ta sama godzina, wolna sala",
+  "Same room, free time": "Ta sama sala, wolny termin",
+  "Publish with this choice": "Opublikuj z tym wyborem",
+  "Reason hint": "Zobaczą go studenci",
+  "Agreed differently": "Uzgodniono inaczej",
+  "Another one was chosen":
+    "Zmiana jest w planie, ale w innej sali lub terminie. Sprawdź kalendarz.",
+  "Changes of my classes":
+    "Zmiana bez konfliktu od razu wchodzi do planu. Zmiana z konfliktem czeka tutaj.",
+  "Changes in the whole plan":
+    "Tu czekają szkice i zmiany, które z czymś kolidują.",
+  "Formal details": "Kierunek, semestr, jednostka",
 };

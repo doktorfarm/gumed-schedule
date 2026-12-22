@@ -117,9 +117,9 @@ try {
   await set("From", "09:00");
   await set("To", "10:30");
   await danger.first().waitFor();
-  assert.match(await live.innerText(), /Wspólne: .*dr Marek Nowak/);
+  assert.match(await live.innerText(), /Ten sam prowadzący: dr Marek Nowak/);
   const send = p.locator("dialog[open] form .primary");
-  assert.equal(await send.innerText(), "Wyślij do planisty");
+  assert.equal(await send.innerText(), "Wyślij do uzgodnienia");
   // One press fills in a free time, and the conflict is gone.
   await live.locator(".free").last().locator("button").first().click();
   await live.getByText("Brak konfliktów").waitFor();
@@ -148,7 +148,7 @@ try {
   await click("undo:0");
   assert.equal((await first()).cancelled, true);
   assert.equal((await saved()).changes[0].reason, "Change undone");
-  assert.match(await p.innerText("#requests .request"), /Cofnięto/);
+  assert.match(await p.innerText('[data-a="job:0"]'), /Cofnięto/);
   await click("job:0");
   assert.equal(await p.locator('[data-a="undo:0"]').count(), 0);
   await click("close");
@@ -177,7 +177,7 @@ try {
   await click("close");
   assert.match(
     await p.locator("#requests .request").first().innerText(),
-    /Konflikt w planie/,
+    /Jeszcze nie w planie[\s\S]*Koliduje z: /,
   );
   assert.equal((await saved()).events.length, before);
   await click("job:0");
@@ -203,10 +203,7 @@ try {
   await click("Requests");
   await click("job:0");
   await click("withdraw:0");
-  assert.match(
-    await p.locator("#requests .request").first().innerText(),
-    /Wycofano/,
-  );
+  assert.match(await p.innerText('[data-a="job:0"]'), /Wycofano/);
   await start("2");
   await click("Calendar");
   // Editing an existing class: its own old time is not a conflict.

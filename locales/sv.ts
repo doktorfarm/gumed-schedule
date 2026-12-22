@@ -50,7 +50,6 @@ export const sv: Partial<Record<TextKey, string>> = {
   Approved: "Godkänd",
   Rejected: "Avvisad",
   Publish: "Publicera",
-  Preview: "Förhandsvisa",
   "New event": "Ny händelse",
   Edit: "Redigera",
   "Request change": "Begär ändring",

@@ -916,13 +916,57 @@ summary {
   height: 27px;
   font-size: 17px;
 }
-.request {
+.oneChange {
   flex: 1;
-  padding: 14px 8px;
+  min-width: 0;
+  padding: 10px 0 18px;
+}
+.request {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  border-radius: 16px;
   text-align: left;
 }
+.request .tag {
+  display: table;
+  margin-bottom: 8px;
+}
 .request strong {
+  font-size: 17px;
   font-weight: 600;
+}
+.request small {
+  display: block;
+}
+/* What to do now, right under what it is about. */
+.nextStep {
+  padding: 4px 8px 0;
+}
+.nextStep p {
+  max-width: 62ch;
+}
+.nextStep .primary {
+  margin-top: 10px;
+}
+#requests h2 + .row {
+  border-top: 0;
+}
+#requests section > h2 {
+  margin: 20px 0 0;
+}
+#requests section + section {
+  margin-top: 28px;
+}
+.lead {
+  max-width: 70ch;
+  color: var(--muted);
+}
+.stage {
+  margin: 4px 0 14px;
+}
+.stage p {
+  margin-top: 8px;
 }
 #requests {
   margin-top: 8px;
@@ -1475,18 +1519,30 @@ input[type="checkbox"]:not([role]) {
 .danger strong {
   display: block;
 }
-/* The result of the check stands above the send button and stays in view. */
-.send .conflictCheck {
-  flex-basis: 100%;
-  max-height: 30dvh;
-  overflow-y: auto;
+/* The explanation scrolls with the form; one line stays by the send button. */
+.conflictCheck:focus {
+  outline: 0;
 }
-.send:has(.conflictCheck) {
+.send:has(.verdict) {
   flex-wrap: wrap;
 }
-/* A field reached by keyboard stops above the result, not behind it. */
+.verdict {
+  flex: 1 0 100%;
+  justify-content: flex-start;
+  min-height: 32px;
+  padding: 0;
+  color: var(--danger);
+  font-weight: 600;
+  text-align: left;
+}
+.danger ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+/* A field reached by keyboard stops above the button, not behind it. */
 .form :is(input, select) {
-  scroll-margin-bottom: 36dvh;
+  scroll-margin-bottom: 140px;
 }
 .conflictCheck p {
   margin: 0 0 8px;
@@ -1609,7 +1665,8 @@ dd {
 .compare > dl strong {
   font-weight: 700;
 }
-.compare summary {
+.compare summary,
+.formal summary {
   padding-inline: 4px;
 }
 /* The step that ends the work stays in reach while the rest scrolls. */
@@ -2098,6 +2155,13 @@ dd {
   }
   .legend button {
     padding-inline: 6px;
+  }
+  .nextStep .primary {
+    width: 100%;
+  }
+  /* A sheet ends at the bottom, so the message goes above it. */
+  body:has(dialog[open]) #toast:not(:empty) {
+    inset: max(12px, env(safe-area-inset-top)) auto auto 50%;
   }
   .form,
   .companion {

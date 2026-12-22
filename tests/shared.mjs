@@ -296,12 +296,59 @@ try {
   await send.click();
   await teacher.getByText("Zmiana jest już w planie").waitFor();
   await click(teacher, "close");
+  // A conflict sent anyway waits; a free time chosen on the list publishes it
+  // and closes the old one.
+  const waiting = async (name) => {
+    await click(teacher, "new");
+    await set("Name", name);
+    await set("Date", "2026-12-24");
+    await set("From", "17:30");
+    await set("To", "18:30");
+    await set("Reason", "Test");
+    assert.equal(await send.innerText(), "Wyślij do uzgodnienia");
+    await send.click();
+    await teacher.getByText("Jeszcze nie w planie").last().waitFor();
+    await click(teacher, "close");
+  };
+  const me = [...server.users.values()].at(-2).id;
+  const solve = async (name) => {
+    await teacher
+      .locator(".row", { hasText: name })
+      .locator('[data-a^="next:solve"]')
+      .click();
+    await teacher
+      .locator("#solve fieldset")
+      .last()
+      .locator("label")
+      .first()
+      .click();
+    await send.click();
+    await teacher.getByText("Zmiana jest już w planie").waitFor();
+    await click(teacher, "close");
+    const { events, jobs } = await plan(me);
+    assert.equal(events.filter((e) => e.name === name).length, 1);
+    // The replaced one is closed on the server and gone from the list.
+    const states = jobs
+      .filter((j) => j.items[0].after.name === name)
+      .map((j) => j.status);
+    assert.equal(await teacher.locator(".row", { hasText: name }).count(), 1);
+    return states;
+  };
+  await waiting("Moja kolizja");
+  assert.deepEqual(await solve("Moja kolizja"), ["Approved", "Withdrawn"]);
+  await waiting("Kolizja dla całego planu");
   // With the planner code the same account arranges the whole timetable.
   await click(teacher, "Profile");
   await click(teacher, "code");
   await set("Staff code", plannerCode);
   await send.click();
   await teacher.locator('[data-a="scope:all"][aria-pressed="true"]').waitFor();
+  await click(teacher, "Requests");
+  assert.deepEqual(await solve("Kolizja dla całego planu"), [
+    "Approved",
+    "Rejected",
+  ]);
+  await click(teacher, "Calendar");
   await click(teacher, "new");
   await set("Name", "Od planisty");
   await set("Date", "2026-12-24");

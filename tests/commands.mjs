@@ -152,7 +152,8 @@ try {
   await say("Dodaj biochemię jutro 18:00–19:30, sala 104");
   assert.equal(await p.inputValue("dialog[open] [name=Name]"), "Biochemia");
   assert.equal(await p.inputValue("dialog[open] [name=Date]"), "2026-12-23");
-  assert.ok(await p.isDisabled("dialog[open] [name=Lecturer]"));
+  // Own classes only, so the form does not ask who teaches.
+  assert.equal(await p.locator("dialog[open] [name=Lecturer]").count(), 0);
   const jobs = () =>
     p.evaluate(() => JSON.parse(localStorage.campus).jobs.length);
   const count = await jobs();
@@ -174,10 +175,8 @@ try {
   // The plain button leads to the same form.
   await click("Calendar");
   await click("new");
-  assert.equal(
-    await p.inputValue("dialog[open] [name=Lecturer]"),
-    "Dr. Marek Nowak",
-  );
+  // An empty form starts at a free time.
+  await p.locator(".conflictCheck").getByText("Brak konfliktów").waitFor();
   await click("close");
   // It is in the plan without anybody's approval.
   await click("Calendar");
