@@ -110,6 +110,7 @@ export const pl: Record<TextKey, string> = {
   "Hours by subject": "Godziny według przedmiotu",
   Notify: "Pokazuj powiadomienia",
   Address: "Adres",
+  Building: "Budynek",
   "Not registered": "Dodanie do planu nie oznacza zapisu na zajęcia.",
   "Online link": "Link online",
   "Verified address": "Adres zweryfikowany",

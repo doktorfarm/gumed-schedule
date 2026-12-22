@@ -73,6 +73,15 @@ try {
   await click("place:5");
   assert.match(await p.innerText("dialog"), /Campus Q/);
   await click("close");
+  // An address entered by an administrator replaces the built-in one.
+  await click("place:0");
+  await click("locationEdit:0");
+  await p.fill("[name=Address]", "Testowa 5, Gdańsk");
+  await p.click("form .primary");
+  await click("place:0");
+  assert.match(await p.innerText("dialog"), /Testowa 5/);
+  assert.doesNotMatch(await p.innerText("dialog"), /Atheneum/);
+  await click("close");
   await click("Calendar");
   for (const hour of ["06", "07"]) {
     await click("Calendar");

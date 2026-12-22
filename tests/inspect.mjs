@@ -48,6 +48,20 @@ try {
     ),
   );
   await p.locator("[data-a=Campus]:visible").first().click();
+  // The next class already has the address of its building.
+  assert.match(await p.inputValue("#walk input"), /^(ul|al)\. .+, .*Gdańsk$/);
+  await p.locator('[data-a="place:3"]').click();
+  assert.match(
+    await p.innerText("dialog"),
+    /Centrum Medycyny Nieinwazyjnej[\s\S]*ul\. Smoluchowskiego 17, 80-214 Gdańsk/,
+  );
+  assert.match(
+    decodeURIComponent(
+      await p.locator("dialog a", { hasText: "Google" }).getAttribute("href"),
+    ),
+    /Centrum Medycyny Nieinwazyjnej, ul\. Smoluchowskiego 17/,
+  );
+  await p.locator("dialog [data-a=close]").first().click();
   await p.fill("#walk input", "Gdańsk");
   assert.match(
     await p.locator("#walk a").first().getAttribute("href"),
