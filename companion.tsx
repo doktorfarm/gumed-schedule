@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { add, dt } from "./demo";
+import { dt } from "./demo";
 import { upcoming, type Lesson } from "./domain";
-import type { Draft, Understood } from "./commands";
+import { askedDay, type Draft, type Understood } from "./commands";
 import { bothNames, translate, localeOf } from "./lang";
 import { rise } from "./transitions";
 type Props = {
@@ -83,13 +83,7 @@ export function Companion({
       open("Notifications");
       return;
     }
-    const date =
-      l.match(/\d{4}-\d\d-\d\d/)?.[0] ||
-      (i === 2 || /jutr|tomorrow|morgen|domani|morgon/.test(l)
-        ? add(today, 1)
-        : i === 1 || /dzi[sś]|today|heute|oggi|i dag|idag/.test(l)
-          ? today
-          : "");
+    const date = askedDay(q, today);
     const named = items.filter((e) =>
       bothNames(e.name).some((name) => l.includes(name.toLowerCase())),
     );

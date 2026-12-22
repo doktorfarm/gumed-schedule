@@ -164,12 +164,19 @@ function takeTime(text: string) {
 }
 
 const verbs = {
-  create: /\b(dodaj|stworz|utworz|zaplanuj|zaproponuj|wstaw|add|create|plan)\b/,
+  create: /\b(dodaj|stworz|utworz|zaplanuj|zaproponuj|wstaw|add|create)\b/,
   change: /\b(przenies|przeloz|przesun|zmien|move|reschedule|change|shift)\b/,
   cancel: /\b(odwolaj|anuluj|skasuj|usun|cancel|remove|delete)\b/,
 };
+/** Starts like a question; "how" is left out, as it asks about commands. */
+const question =
+  /^\W*(co|czy|kiedy|gdzie|kto|ktor\w*|jak(i|a|ie|ich)|ile|what|when|where|who|which|is|are|did|does|do)\b/;
+/** The day a question is about, such as "co mam w piątek". */
+export const askedDay = (raw: string, today: string) =>
+  takeDate(plain(raw), today).date;
 export function understand(raw: string, known: Known): Understood {
   const text = plain(raw);
+  if (question.test(text)) return null;
   const verb = (["cancel", "change", "create"] as const).find((v) =>
     verbs[v].test(text),
   );
