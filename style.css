@@ -17,6 +17,7 @@ body {
   --muted: #55607c;
   --danger: #b81f36;
   --alert: #d3263f;
+  --tiles: none;
   --font: "Mona Sans Variable", system-ui, sans-serif;
   /* One colour per building, the way corridor lines mark a hospital wing. */
   --blue: #2b45e6;
@@ -32,6 +33,8 @@ body {
 }
 .dark {
   color-scheme: dark;
+  /* The map pictures are only drawn in light colours. */
+  --tiles: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.85);
   --brand: #2236bd;
   --text: #eef1fc;
   --surface: #171f3a;
@@ -105,7 +108,8 @@ small {
 a {
   color: var(--accent);
 }
-svg {
+/* Icons; the lines on the campus map have their own size. */
+svg:where(:not(.leaflet-zoom-animated)) {
   width: 20px;
   height: 20px;
   stroke-width: 1.85;

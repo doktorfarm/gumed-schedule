@@ -28,6 +28,7 @@ export function directory({
     i: number,
   ): Partial<NonNullable<CampusData["locations"]>[number]> & {
     building?: string;
+    at?: [number, number];
   } => {
     const saved = db.locations?.[i],
       known = buildings[i];
@@ -116,7 +117,7 @@ export function directory({
               l[
                 ["address", "entrance", "floor", "access", "notes"][
                   j
-                ] as Exclude<keyof typeof l, "verified">
+                ] as Exclude<keyof typeof l, "verified" | "at">
               ] || "",
               "text",
               { required: false },

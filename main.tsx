@@ -1,6 +1,8 @@
 import { initialLanguage, LanguageSwitch } from "./LanguageSwitch";
 import "./app.css";
-import { Companion, Route } from "./companion";
+import { Companion } from "./companion";
+import { CampusMap } from "./campus";
+import { walk } from "./walks";
 import { understand, type Draft } from "./commands";
 import {
   iso,
@@ -105,6 +107,8 @@ import {
   DoorOpen,
   CalendarClock,
   CalendarX,
+  Maximize2,
+  LocateFixed,
 } from "lucide";
 const icons = {
   LayoutGrid,
@@ -144,6 +148,8 @@ const icons = {
   DoorOpen,
   CalendarClock,
   CalendarX,
+  Maximize2,
+  LocateFixed,
 };
 // Only demo sessions may use the local fixture store.
 function demoSession(id: string) {
@@ -2890,12 +2896,34 @@ function Report() {
 function Campus() {
   const [query, setQuery] = useState("");
   const directory = loc();
-  const next = events().find(upcoming);
-  const location = next
-    ? directory.meta(places.indexOf(next.place))
-    : undefined;
   // What waits for you in each building, at a glance.
   const ahead = events().filter(upcoming);
+  const next = ahead[0];
+  const spots = places.map((place, i) => {
+    const meta = directory.meta(i);
+    const first = ahead.find((e) => e.place === place);
+    return {
+      i,
+      name: tn(place),
+      number: directory.number(i),
+      tone: tone(i),
+      building: meta.building && tn(meta.building),
+      address: meta.verified ? meta.address || "" : "",
+      at: meta.at,
+      ahead: first && shortWhen(first) + ": " + tn(first.name),
+    };
+  });
+  // The walks between the classes of the next day that has any.
+  const day = events().filter(
+    (e) => e.date === next?.date && !e.async && !e.cancelled,
+  );
+  const legs = day.slice(1).flatMap((e, k) => {
+    const [from, to] = [day[k], e].map((x) => places.indexOf(x.place));
+    const way = spots[from]?.at && spots[to]?.at && walk(from, to);
+    return way
+      ? [{ ...way, from, to, pause: minutes(e.start) - minutes(day[k].end) }]
+      : [];
+  });
   const wanted = query.trim().toLocaleLowerCase();
   const found = places
     .map((name, i) => ({ name: tn(name), i }))
@@ -2906,7 +2934,19 @@ function Campus() {
         .includes(wanted),
     );
   return (
-    <div className="desk">
+    <>
+      <CampusMap
+        lang={lang}
+        icon={icon}
+        spots={spots}
+        legs={legs}
+        day={
+          next
+            ? fmt(next.date, { weekday: "long", day: "numeric", month: "long" })
+            : ""
+        }
+        next={next && places.indexOf(next.place)}
+      />
       <article className="panel">
         <div className="reportBar">
           <label>
@@ -2973,23 +3013,7 @@ function Campus() {
         </div>
         {found.length ? "" : empty()}
       </article>
-      <Route
-        key={next?.id}
-        lang={lang}
-        address={location?.verified ? location.address || "" : ""}
-        label={
-          next
-            ? [
-                tn(next.name),
-                room(next).replace(" · ", ", "),
-                location?.building && tn(location.building),
-              ]
-                .filter(Boolean)
-                .join(", ")
-            : t("No upcoming classes")
-        }
-      />
-    </div>
+    </>
   );
 }
 /** The third one reads "Employee, whole timetable": no separate kind of person. */
