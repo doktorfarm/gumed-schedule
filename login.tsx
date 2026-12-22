@@ -9,8 +9,16 @@ import { Plate } from "./timetable";
 import type { CampusData } from "./domain";
 import "./fonts";
 import { Crosses, Flow, flows } from "./background";
-import { arrive, continueLeaving, opening, travel } from "./transitions";
+import {
+  arrive,
+  continueLeaving,
+  lively,
+  opening,
+  travel,
+} from "./transitions";
 import { DayStory, useWelcomeMotion } from "./day";
+import { openDemo, openSession, signedIn, type Account } from "./auth";
+import { Sign } from "./sign";
 import "./landing.css";
 function SchedulePreview({
   lang,
@@ -113,12 +121,18 @@ function SchedulePreview({
 }
 gsap.registerPlugin(ScrollTrigger);
 const anchors = ["#plan", "#demo", "#start"];
+const signs = ["#signin", "#signup"];
 let root: Root | undefined;
 const blue = "#2b45e6";
-/** Opens the dashboard of a demo account, or one of its pages. */
-function enter(role: number, label: string, color = blue, page?: string) {
+/** Opens the app for the session that was just set, on Home or a given page. */
+function enter(
+  session: () => void,
+  label: string,
+  color = blue,
+  page?: string,
+) {
   void travel(color, label, async () => {
-    sessionStorage.demo = String(role);
+    session();
     history.replaceState(
       null,
       "",
@@ -137,9 +151,129 @@ function enter(role: number, label: string, color = blue, page?: string) {
     arrive(1, 0.25);
   });
 }
-function Login() {
+const enterDemo = (
+  role: number,
+  label: string,
+  color?: string,
+  page?: string,
+) => enter(() => openDemo(role), label, color, page);
+const enterAccount = (account: Account, stay: boolean) =>
+  enter(() => openSession(account, stay), account.name.split(" ")[0]);
+
+const address = (fn: () => void) => {
+  addEventListener("hashchange", fn);
+  return () => removeEventListener("hashchange", fn);
+};
+/** The landing page, or the sign-in card at its own address. */
+function Front() {
   const [theme, setTheme] = React.useState(localStorage.theme || "System");
   const [lang, setLang] = React.useState(initialLanguage);
+  const hash = React.useSyncExternalStore(address, () => location.hash);
+  const t = translate(lang);
+  React.useEffect(() => {
+    document.documentElement.lang = languages[lang].toLowerCase();
+    const media = matchMedia("(prefers-color-scheme:dark)");
+    const sync = () =>
+      document.body.classList.toggle(
+        "dark",
+        localStorage.theme === "Dark" ||
+          ((localStorage.theme || "System") === "System" && media.matches),
+      );
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, [lang, theme]);
+  const sign = signs.includes(hash);
+  React.useLayoutEffect(() => {
+    if (sign) scrollTo({ top: 0, behavior: "instant" });
+    document.title =
+      (sign
+        ? t(hash === "#signup" ? "Create an account" : "Sign in") + " | "
+        : "") + "GUMed Schedule";
+  }, [sign, hash, lang]);
+  const mast = (
+    <div className="mast">
+      <a className="home" href="#start">
+        <i>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
+            <rect x="3" y="5" width="18" height="16" rx="3" />
+            <path d="M3 10H21M8 3V7M16 3V7M9 15H15M12 12V18" />
+          </svg>
+        </i>{" "}
+        GUMed Schedule
+      </a>
+      {!sign && (
+        <>
+          <a className="jump" href="#plan">
+            {t("Daily agenda")}
+          </a>
+          <a className="jump" href="#demo">
+            {t("Demo accounts")}
+          </a>
+        </>
+      )}
+      <button
+        className="themePick"
+        title={t("Appearance") + " · " + t(theme)}
+        aria-label={t("Appearance") + " · " + t(theme)}
+        onClick={() => {
+          const next =
+            theme === "System" ? "Dark" : theme === "Dark" ? "Light" : "System";
+          localStorage.theme = next;
+          setTheme(next);
+        }}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden="true"
+        >
+          <path
+            d={
+              theme === "System"
+                ? "M3 4H21V17H3ZM12 17V21M7 21H17"
+                : theme === "Dark"
+                  ? "M20 15A9 9 0 0 1 9 4A9 9 0 1 0 20 15Z"
+                  : "M17 12A5 5 0 1 0 7 12A5 5 0 1 0 17 12M12 1V4M12 20V23M1 12H4M20 12H23M4 4L6 6M18 18L20 20M4 20L6 18M18 6L20 4"
+            }
+          />
+        </svg>
+      </button>
+      <LanguageSwitch value={lang} change={setLang} />
+      {!sign && (
+        <a className="glow" href="#signin">
+          {t("Sign in")}
+        </a>
+      )}
+    </div>
+  );
+  return sign ? (
+    <main className="landing">
+      <div className="intro entry">
+        <Flow colors={flows.start} moving={lively()} />
+        <Crosses moving={lively()} />
+        {mast}
+        <Sign
+          mode={hash === "#signup" ? "signup" : "signin"}
+          lang={lang}
+          done={enterAccount}
+          demo={(role) =>
+            enterDemo(role, t(["Student", "Employee", "Administrator"][role]))
+          }
+        />
+      </div>
+    </main>
+  ) : (
+    <Landing lang={lang} mast={mast} />
+  );
+}
+function Landing({ lang, mast }: { lang: number; mast: React.ReactNode }) {
   const t = translate(lang);
   const today = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Europe/Warsaw",
@@ -195,19 +329,6 @@ function Login() {
         ?.scrollIntoView({ behavior: "instant" });
   }, []);
   const motionLabel = t(paused ? "Play animation" : "Pause animation");
-  React.useEffect(() => {
-    document.documentElement.lang = languages[lang].toLowerCase();
-    const media = matchMedia("(prefers-color-scheme:dark)");
-    const sync = () =>
-      document.body.classList.toggle(
-        "dark",
-        localStorage.theme === "Dark" ||
-          ((localStorage.theme || "System") === "System" && media.matches),
-      );
-    sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
-  }, [lang, theme]);
   return (
     <main className="landing" data-paused={paused}>
       <div className="intro" id="start">
@@ -228,71 +349,7 @@ function Login() {
             />
           </svg>
         </button>
-        <div className="mast">
-          <strong>
-            <i>
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                aria-hidden="true"
-              >
-                <rect x="3" y="5" width="18" height="16" rx="3" />
-                <path d="M3 10H21M8 3V7M16 3V7M9 15H15M12 12V18" />
-              </svg>
-            </i>{" "}
-            GUMed Schedule
-          </strong>
-
-          <a className="jump" href="#plan">
-            {t("Daily agenda")}
-          </a>
-          <button
-            className="themePick"
-            title={t("Appearance") + " · " + t(theme)}
-            aria-label={t("Appearance") + " · " + t(theme)}
-            onClick={() => {
-              const next =
-                theme === "System"
-                  ? "Dark"
-                  : theme === "Dark"
-                    ? "Light"
-                    : "System";
-              localStorage.theme = next;
-              setTheme(next);
-            }}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              <path
-                d={
-                  theme === "System"
-                    ? "M3 4H21V17H3ZM12 17V21M7 21H17"
-                    : theme === "Dark"
-                      ? "M20 15A9 9 0 0 1 9 4A9 9 0 1 0 20 15Z"
-                      : "M17 12A5 5 0 1 0 7 12A5 5 0 1 0 17 12M12 1V4M12 20V23M1 12H4M20 12H23M4 4L6 6M18 18L20 20M4 20L6 18M18 6L20 4"
-                }
-              />
-            </svg>
-          </button>
-          <LanguageSwitch value={lang} change={setLang} />
-
-          <a className="glow" href="#demo">
-            {t("Select account")}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-            >
-              <path d="M5 19L19 5M6 5H19V18" />
-            </svg>
-          </a>
-        </div>
+        {mast}
         <div className="welcome">
           <div className="pitch">
             <div className="signature">
@@ -316,11 +373,25 @@ function Login() {
               )}
             </p>
             <div className="actions">
-              <button className="glow" onClick={() => enter(0, t("Student"))}>
+              <button
+                className="glow"
+                onClick={() => enterDemo(0, t("Student"))}
+              >
                 {t("Open student dashboard")}
               </button>
-              <a href="#plan">{t("Scroll through a day")}</a>
+              <a href="#signup">{t("Create an account")}</a>
             </div>
+            <a className="cue" href="#plan">
+              {t("Scroll through a day")}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path d="M12 4V20M5 13L12 20L19 13" />
+              </svg>
+            </a>
           </div>
           <SchedulePreview lang={lang} today={today} data={data} />
         </div>
@@ -330,10 +401,21 @@ function Login() {
         today={today}
         data={data}
         lively={lively}
-        open={(page, color) => enter(0, t(page), color, page)}
+        open={(page, color) => enterDemo(0, t(page), color, page)}
       />
       <section className="accounts" id="demo">
         <h2>{t("Open your own day")}</h2>
+        <div className="join">
+          <div>
+            <h3>{t("A plan for your group")}</h3>
+            <p>{t("Join hint")}</p>
+          </div>
+          <a className="glow" href="#signup">
+            {t("Create an account")}
+          </a>
+          <a href="#signin">{t("Sign in")}</a>
+        </div>
+        <h3>{t("Or look around first")}</h3>
         <p>
           {t(
             "This is a demo with sample data. Choose a role, no password needed. Your changes stay in this browser.",
@@ -341,7 +423,11 @@ function Login() {
         </p>
         <div className="roles">
           {["Student", "Employee", "Administrator"].map((role, i) => (
-            <button key={role} data-login={i} onClick={() => enter(i, t(role))}>
+            <button
+              key={role}
+              data-login={i}
+              onClick={() => enterDemo(i, t(role))}
+            >
               <b className="avatar">{["AK", "MN", "EL"][i]}</b>
               <span>
                 <strong>{t(role)}</strong>
@@ -371,16 +457,18 @@ function Login() {
           ))}
         </div>
       </section>
+      <footer className="foot">
+        <span>GUMed Schedule</span>
+        <span>{t("Demo with made-up data")}</span>
+        <a href="#start">{t("Back to top")}</a>
+      </footer>
     </main>
   );
 }
-if (
-  !anchors.includes(location.hash) &&
-  ["0", "1", "2"].includes(sessionStorage.demo)
-)
+if (![...anchors, ...signs].includes(location.hash) && signedIn())
   import("./main");
 else {
   root = createRoot(document.getElementById("app")!);
-  root.render(<Login />);
+  root.render(<Front />);
   continueLeaving(blue);
 }

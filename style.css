@@ -1,5 +1,5 @@
 /* Shared base: tokens, elements and the parts used by both the landing page
-   and the app. Page layout lives in app.css, campus.css and welcome.css. */
+   and the app. Page layout lives in app.css and landing.css. */
 * {
   box-sizing: border-box;
 }

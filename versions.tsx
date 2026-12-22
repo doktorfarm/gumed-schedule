@@ -1,5 +1,4 @@
-import React from "react";
-import { dt } from "./demo";
+import React, { type ReactNode } from "react";
 import type { Job } from "./domain";
 type Props = {
   open: (i: number) => void;
@@ -9,8 +8,18 @@ type Props = {
   tn: (s: string) => string;
   locale: string;
   merge: (ids: number[]) => void;
+  difference: (j: Job) => ReactNode;
 };
-export function Requests({ open, jobs, admin, t, tn, locale, merge }: Props) {
+export function Requests({
+  open,
+  jobs,
+  admin,
+  t,
+  tn,
+  locale,
+  merge,
+  difference,
+}: Props) {
   const [chosen, setChosen] = React.useState<number[]>([]);
   return (
     <>
@@ -50,17 +59,13 @@ export function Requests({ open, jobs, admin, t, tn, locale, merge }: Props) {
                 {tn(j.items[0].after.name)}
                 {j.items.length > 1 ? " +" + (j.items.length - 1) : ""}
               </strong>
-              <small>
-                {j.version
-                  ? t("Version") +
-                    " " +
-                    j.version +
-                    ", " +
-                    new Date(j.published!).toLocaleString(locale)
-                  : dt(j.items[0].after.date).toLocaleDateString(locale, {
-                      dateStyle: "full",
-                    })}
-              </small>
+              {difference(j)}
+              {j.version && (
+                <small>
+                  {t("Version")} {j.version},{" "}
+                  {new Date(j.published!).toLocaleString(locale)}
+                </small>
+              )}
             </span>
             <span
               className={

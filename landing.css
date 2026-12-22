@@ -24,7 +24,7 @@ main.landing {
   font-size: 15px;
   text-decoration: none;
 }
-.landing a svg {
+.landing a:not(.home) svg {
   width: 16px;
   height: 16px;
 }
@@ -84,16 +84,18 @@ main.landing {
   gap: 12px;
   padding: 20px 0;
 }
-.mast strong {
+.landing .home {
   display: flex;
   align-items: center;
   gap: 10px;
+  justify-content: flex-start;
   margin-right: auto;
+  font-weight: 700;
   font-size: 22px;
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
-.mast strong i {
+.home i {
   display: grid;
   place-items: center;
   width: 38px;
@@ -102,7 +104,7 @@ main.landing {
   background: #fff;
   color: #2b45e6;
 }
-.mast strong svg {
+.home svg {
   width: 24px;
   height: 24px;
 }
@@ -177,6 +179,12 @@ main.landing {
   padding: 14px 22px;
   border: 1px solid #ffffff8c;
   font-size: 16px;
+}
+.pitch .cue {
+  margin-top: 18px;
+}
+.pitch .cue:hover {
+  text-decoration: underline;
 }
 .motion {
   display: none;
@@ -584,9 +592,213 @@ main.landing {
 .accounts h2 {
   font-size: clamp(34px, 4.7vw, 72px);
 }
+.join {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 40px 0 56px;
+  padding: 32px;
+  border-radius: 32px;
+  background: var(--brand);
+  color: #fff;
+}
+.join > div {
+  flex: 1 1 320px;
+}
+.landing h3 {
+  font-weight: 750;
+  font-stretch: semi-expanded;
+  font-size: 26px;
+  letter-spacing: -0.03em;
+}
+.join p {
+  max-width: 46ch;
+  margin-top: 8px;
+  font-size: 17px;
+}
+.join a {
+  min-height: 52px;
+  padding-inline: 24px;
+  border: 1px solid #ffffff8c;
+}
+.join .glow {
+  border-color: #fff;
+  background: #fff;
+  color: #2136bd;
+}
+.join .glow:hover {
+  background: #e5eaff;
+}
+.join a:not(.glow):hover {
+  background: #ffffff24;
+}
+.join :focus-visible {
+  outline-color: #fff;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  width: min(90%, 1300px);
+  margin: 0 auto;
+  padding: 20px 0 32px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 14px;
+}
+.foot span:first-child {
+  color: var(--text);
+  font-weight: 700;
+}
+.landing .foot a {
+  margin-left: auto;
+  color: var(--accent);
+}
+
+.entry .mast {
+  margin-bottom: 20px;
+}
+
+/* Sign-in card, on the same field of colour as the first screen */
+.entryCard {
+  width: min(92%, 480px);
+  margin: auto;
+  padding: 36px;
+  border-radius: 32px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 60px #0b166638;
+}
+.entryCard :focus-visible {
+  outline-color: #7d8fff;
+}
+.landing .entryCard h1 {
+  margin-bottom: 8px;
+  font-size: 34px;
+}
+.landing .entryCard a {
+  min-height: 0;
+  color: var(--accent);
+  font-size: inherit;
+  text-decoration: underline;
+}
+.entryCard form {
+  display: grid;
+  gap: 14px;
+  margin: 22px 0 16px;
+}
+.entryCard :is(label, legend) {
+  font-weight: 600;
+  font-size: 15px;
+}
+.entryCard :is(input:not([type="radio"], [type="checkbox"]), select) {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+  font-weight: 400;
+}
+.entryCard [aria-invalid] {
+  border-color: var(--danger);
+}
+.entryCard fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.entryCard legend {
+  padding: 0 0 4px;
+}
+.entryCard fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.entryCard fieldset label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.entryCard :is([type="radio"], [type="checkbox"]) {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--primary);
+}
+.secret {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+}
+.secret button {
+  min-height: 32px;
+  padding: 2px 8px;
+  color: var(--accent);
+  font-size: 14px;
+}
+.secret :is(input, small) {
+  grid-column: 1 / -1;
+}
+.secret small {
+  margin-top: 6px;
+}
+.stay {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+.problem {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  color: var(--danger);
+  font-weight: 500;
+}
+.entryCard .enter {
+  min-height: 52px;
+  border-radius: 99px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+}
+.entryCard .enter:hover {
+  background: color-mix(in srgb, var(--primary) 86%, var(--text));
+}
+.try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+.try span {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+.try button {
+  flex: 1;
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .accounts > p {
   max-width: 52ch;
-  margin: 20px 0 40px;
+  margin: 10px 0 28px;
   color: var(--muted);
   font-size: 18px;
 }
@@ -775,16 +987,35 @@ main.landing {
     gap: 4px;
     padding: 12px 0;
   }
-  .mast strong {
+  .landing .home {
     gap: 6px;
     font-size: 17px;
   }
-  .mast strong i {
+  .home i {
     width: 32px;
     height: 32px;
   }
-  .mast .glow {
+  .landing .mast .glow {
+    padding-inline: 14px;
+    font-size: 14px;
+  }
+  .mast:has(.glow) .themePick {
     display: none;
+  }
+  .join {
+    margin: 28px 0 44px;
+    padding: 24px 20px;
+    border-radius: 26px;
+  }
+  .join > div {
+    flex-basis: 100%;
+  }
+  .join a {
+    flex: 1;
+  }
+  .entryCard {
+    padding: 26px 20px;
+    border-radius: 26px;
   }
   .pitch .actions > * {
     min-height: 48px;
@@ -839,10 +1070,10 @@ main.landing {
   }
 }
 @media (max-width: 390px) {
-  .mast strong {
+  .landing .home {
     font-size: 15px;
   }
-  .mast strong i {
+  .home i {
     display: none;
   }
 }

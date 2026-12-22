@@ -148,6 +148,15 @@ export function Timetable({
               </span>
             ))}
           </div>
+          {/* In a week the time stands on the axis, clear of other days. */}
+          {compact &&
+            columns.some((c) => c.date === today) &&
+            minutes(clock) >= first * 60 &&
+            minutes(clock) <= last * 60 && (
+              <b className="nowTime" style={{ top: offset(clock) }}>
+                {clock}
+              </b>
+            )}
           {columns.map((c) => (
             <div
               key={c.date}
@@ -166,7 +175,7 @@ export function Timetable({
                 minutes(clock) >= first * 60 &&
                 minutes(clock) <= last * 60 && (
                   <i className="nowLine" style={{ top: offset(clock) }}>
-                    <b>{clock}</b>
+                    {!compact && <b>{clock}</b>}
                   </i>
                 )}
             </div>

@@ -12,7 +12,9 @@ Polecenie `npm test` samo uruchamia serwer i wszystkie testy przeglądarkowe z k
 
 ## Przepływy
 
-- Student wybiera grupę w profilu. Dodanie terminu fakultetu dotyczy tylko osobistego planu.
+- Konto demonstracyjne otwiera się bez hasła. Własne konto (student lub pracownik) zakłada się pod adresem `#signup`, a loguje pod `#signin`. Ma własną grupę, fakultety, przeczytane powiadomienia, zdjęcie i ustawienia. Plan zajęć jest wspólny z kontami demo.
+- Profil pokazuje podsumowanie tygodnia, przedmiotów i budynków, a zakładka Ustawienia dane konta i wygląd.
+- Student wybiera grupę w ustawieniach profilu. Dodanie terminu fakultetu dotyczy tylko osobistego planu.
 - Pracownik otwiera szczegóły zajęć i składa uzasadniony wniosek. Nowe terminy własnych fakultetów zgłasza z listy fakultetów.
 - Administrator w zakładce Wnioski może połączyć szkice. Publikacja po podglądzie nadaje zestawowi numer wersji. Odrzucenie nie zmienia kalendarza.
 - Adresy do map są opcjonalne. Administrator wpisuje zweryfikowany adres w module Kampus i oznacza go jako zweryfikowany. Trasa piesza na najbliższe zajęcia jest na stronie Kampus. Jedna pozycja katalogu oznacza jedną salę. Dla kolejnej sali w tym samym budynku użyj osobnej nazwy.
@@ -24,4 +26,4 @@ Każdy budynek ma jeden kolor we wszystkich widokach, a numer sali wygląda jak 
 
 ## Granice demonstracji
 
-Wszystkie widoki korzystają z React i TypeScript w trybie strict. Warstwa domenowa i zapis danych znajdują się w domain.ts, dane demonstracyjne w demo.ts, a teksty interfejsu w locales/pl.ts i locales/en.ts. Brak polskiego tekstu zatrzymuje kompilację. Polskie odpowiedniki nazw demonstracyjnych (zajęcia, budynki, kierunki) są w locales/names.ts; nazwy wpisane przez użytkownika pozostają bez zmian. Pliki locales/nb.ts, sv.ts, it.ts i de.ts są niepełne i nieużywane. Testy przeglądarkowe pozostają skryptami JavaScript. Dane są przechowywane lokalnie. Brak uwierzytelniania serwerowego, synchronizacji między urządzeniami, wysyłki push i e-mail. Interfejs IdentityProvider jest punktem integracji. Przed użyciem uczelnianym konieczne są serwerowe uprawnienia, transakcje, zweryfikowane dane i audyt dostępności.
+Wszystkie widoki korzystają z React i TypeScript w trybie strict. Warstwa domenowa i zapis danych znajdują się w domain.ts, dane demonstracyjne w demo.ts, a teksty interfejsu w locales/pl.ts i locales/en.ts. Brak polskiego tekstu zatrzymuje kompilację. Polskie odpowiedniki nazw demonstracyjnych (zajęcia, budynki, kierunki) są w locales/names.ts; nazwy wpisane przez użytkownika pozostają bez zmian. Pliki locales/nb.ts, sv.ts, it.ts i de.ts są niepełne i nieużywane. Testy przeglądarkowe pozostają skryptami JavaScript. Dane są przechowywane lokalnie. Konta zakładane w aplikacji są zapisane tylko w przeglądarce (auth.ts, hasło jako skrót PBKDF2). To wygoda, a nie zabezpieczenie: kto ma dostęp do przeglądarki, ma dostęp do danych. Brak uwierzytelniania serwerowego, synchronizacji między urządzeniami, wysyłki push i e-mail. Plik auth.ts jest punktem integracji z prawdziwym systemem logowania. Przed użyciem uczelnianym konieczne są serwerowe uprawnienia, transakcje, zweryfikowane dane i audyt dostępności.

@@ -132,8 +132,11 @@ export function Companion({
     }
   }
   return (
-    <article className="companion panel" onChange={(e) => e.stopPropagation()}>
-      <aside>
+    <article
+      className={turns.length ? "companion panel" : "companion new panel"}
+      onChange={(e) => e.stopPropagation()}
+    >
+      <aside hidden={!turns.length}>
         <button
           onClick={() => {
             set([]);
@@ -220,7 +223,7 @@ export function Companion({
             </button>
           ))}
         </div>
-        <div className="feedback">
+        <div className="feedback" hidden={!turns.length}>
           {t("Feedback")}
           {[1, -1].map((n) => (
             <button

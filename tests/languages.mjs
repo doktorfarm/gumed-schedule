@@ -89,7 +89,6 @@ try {
 
   // History written in one language is readable in the other.
   await click("Profile");
-  await click("resources");
   await click("History");
   assert.match(await p.innerText("main"), /Odrzucono: Anatomia człowieka/);
   await language("EN");

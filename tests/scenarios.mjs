@@ -38,11 +38,15 @@ try {
   await role(0);
   assert.equal(await p.innerText(".hero h2"), "Biochemia");
   await click("Profile");
+  await click("Settings");
   await p.selectOption("[name=membership]", "M6/EN");
+  await click("Profile");
   await click("Reports");
   assert.equal(await p.locator("tbody tr").count(), 0);
   await click("Profile");
+  await click("Settings");
   await p.selectOption("[name=membership]", "M2/A/1");
+  await click("Profile");
   await click("Reports");
   assert.ok((await p.locator("tbody tr").count()) > 0);
   await click("search");
@@ -56,6 +60,7 @@ try {
   await click("mode:Agenda");
   assert.equal(await p.locator(".event .tag.c4").count(), 1);
   await role(2);
+  await p.click(".more summary");
   await click("resources");
   await click("resource:places");
   await click("locationEdit:5");

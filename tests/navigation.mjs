@@ -76,6 +76,7 @@ try {
       "Campus",
       "Notifications",
       "Profile",
+      "Settings",
       "Assistant",
       ...(role ? ["Requests"] : []),
       "Reports",
