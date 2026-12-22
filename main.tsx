@@ -187,6 +187,8 @@ let account = current(),
   role: number = roleOf(account),
   page = role === 2 ? "Calendar" : "Home",
   day = today,
+  // Until a day is chosen by hand, Start shows the day of the next class.
+  chosen = false,
   mode = "Week",
   lang = initialLanguage(),
   theme = localStorage.theme || "System",
@@ -850,14 +852,19 @@ function countdown(e: Lesson) {
       : t("In progress, ends at") + " " + time(e.end);
   if (e.date === today)
     return t("Starts in") + " " + span(minutes(e.start) - minutes(clock));
-  if (e.date === add(today, 1)) return t("Tomorrow");
-  return fmt(e.date, { weekday: "long", day: "numeric", month: "long" });
+  return (
+    t("Next classes") +
+    ": " +
+    (e.date === add(today, 1)
+      ? t("Tomorrow").toLowerCase()
+      : fmt(e.date, { weekday: "long", day: "numeric", month: "long" }))
+  );
 }
-/** The next class as a door sign: the room first, then everything else. */
-function NextClass() {
+/** The class under way, or else the next one. */
+function comingNext() {
   const list = events(),
     stamp = now();
-  const e =
+  return (
     list.find(
       (x) =>
         !x.cancelled &&
@@ -865,7 +872,22 @@ function NextClass() {
         x.date === today &&
         x.date + "T" + x.start <= stamp &&
         x.date + "T" + x.end > stamp,
-    ) || list.find(upcoming);
+    ) || list.find(upcoming)
+  );
+}
+/** Start opens on the day of the class on its sign: once today is over, the
+    plan below must not still say "Today" while the sign says "Tomorrow". */
+function startDay() {
+  const left = events().some(
+    (x) => x.date === today && !x.async && x.date + "T" + x.end > now(),
+  );
+  return left ? today : comingNext()?.date || today;
+}
+/** The next class as a door sign: the room first, then everything else. */
+function NextClass() {
+  const list = events(),
+    stamp = now(),
+    e = comingNext();
   if (!e) {
     const ended = !db.events.some((x) => x.date >= today);
     return (
@@ -1018,8 +1040,8 @@ function Home() {
         <article className="panel">
           <div className="between">
             <h2>
-              {day === today
-                ? t("Today") +
+              {day === today || day === add(today, 1)
+                ? t(day === today ? "Today" : "Tomorrow") +
                   ", " +
                   fmt(day, { day: "numeric", month: "long" }).replace(
                     " ",
@@ -1592,6 +1614,7 @@ function Arranging() {
       following={following}
       semester={term}
       setDay={(d) => {
+        chosen = true;
         day = d;
         render();
       }}
@@ -3768,6 +3791,7 @@ window.addEventListener("popstate", () => {
 function render() {
   // Only the whole timetable can be arranged.
   if (mode === "Arrange" && role !== 2) mode = "Week";
+  if (!chosen) day = page === "Home" ? startDay() : today;
   t = translate(lang);
   tn = translateName(lang);
   locale = localeOf(lang);
@@ -4025,6 +4049,7 @@ function dispatch(action: string) {
       break;
     case "prev":
     case "next": {
+      chosen = true;
       let dir = a === "prev" ? -1 : 1;
       if (page === "Calendar" && mode === "Month") {
         let x = dt(day);
@@ -4035,13 +4060,16 @@ function dispatch(action: string) {
       break;
     }
     case "today":
+      chosen = true;
       day = today;
       break;
     case "date":
+      chosen = true;
       day = v;
       if (page === "Calendar") mode = "Day";
       break;
     case "openDay":
+      chosen = true;
       day = v;
       mode = "Day";
       filters = {};
@@ -4063,6 +4091,7 @@ function dispatch(action: string) {
           )
           .map((x) => x.date)
           .sort();
+        chosen = true;
         day = free[0] || day;
       }
       break;
@@ -4122,6 +4151,7 @@ function dispatch(action: string) {
         filters = {};
         selected = [];
         day = today;
+        chosen = false;
         mode = "Week";
         // The sheet already carries this change of page.
         shown = page;

@@ -253,18 +253,18 @@ summary {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-width: min(300px, 34vw);
+  min-width: min(240px, 34vw);
   padding: 30px 24px 26px 36px;
   font-size: calc(18px * var(--fit, 1));
   font-weight: 600;
 }
 .signRoom b {
-  font: 800 expanded clamp(92px, 11.5vw, 156px) / 0.86 var(--font);
-  margin: 10px 0 14px -6px;
+  font: 800 expanded 48px / 1 var(--font);
+  margin: 2px 0 4px -2px;
   letter-spacing: -0.04em;
 }
 .signRoom b.long {
-  font-size: clamp(38px, 5vw, 60px);
+  font-size: 34px;
 }
 .signText {
   display: flex;
@@ -324,10 +324,10 @@ summary {
   font-size: calc(16px * var(--fit, 1));
 }
 .sign.small b {
-  font-size: calc(76px * var(--fit, 1));
+  font-size: calc(44px * var(--fit, 1));
 }
 .sign.small b.long {
-  font-size: calc(36px * var(--fit, 1));
+  font-size: calc(32px * var(--fit, 1));
 }
 
 /* The whole day as one line: where this class sits and what is still ahead. */
@@ -1126,7 +1126,7 @@ summary {
     0 3px 10px #0c122666;
 }
 .pin.chosen .plate {
-  scale: 1.25;
+  scale: 1.12;
   box-shadow:
     0 0 0 3px var(--surface),
     0 0 0 6px var(--text);
@@ -2104,11 +2104,11 @@ dd {
     padding: 24px 28px 20px;
   }
   .hero .signRoom b {
-    font-size: 84px;
-    margin: 6px 0 10px -3px;
+    font-size: 44px;
+    margin: 2px 0 4px -2px;
   }
   .hero .signRoom b.long {
-    font-size: 36px;
+    font-size: 30px;
   }
   .hero .signText {
     display: grid;
@@ -2126,6 +2126,12 @@ dd {
   }
   .hero .signWhen {
     justify-self: start;
+  }
+  /* A narrow window: the name needs the room that the kind of class takes. */
+  @media (max-width: 1180px) {
+    .desk .type {
+      display: none;
+    }
   }
   .hero .signActions {
     grid-area: 1 / 2 / span 4;
@@ -2391,8 +2397,8 @@ dd {
     font-size: 15px;
   }
   .signRoom b {
-    font-size: 84px;
-    margin: 0 0 0 -4px;
+    font-size: 44px;
+    margin: 0 0 0 -2px;
   }
   .signRoom span:last-child {
     padding-bottom: 2px;

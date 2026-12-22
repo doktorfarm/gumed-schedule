@@ -473,6 +473,7 @@ export const pl: Record<TextKey, string> = {
   "Map did not load": "Mapa się nie wczytała. Adresy i trasy nadal działają.",
   "Zoom in": "Przybliż",
   "Zoom out": "Oddal",
+  "Next classes": "Następne zajęcia",
   "Next class here": "Najbliższe zajęcia tutaj",
   "No classes here": "Nie masz tu zajęć",
   "From the class before": "Z poprzednich zajęć",

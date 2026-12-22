@@ -158,8 +158,22 @@ const landing = async () => {
   await p.context().close();
 };
 
+// The sign and the plan below it always speak about the same day.
+const nextDay = async () => {
+  const heading = (p) => p.locator(".desk h2").first().textContent();
+  const p = await open(0, "Home", "2026-12-22T22:53:00Z", { viewport: phone });
+  assert.match(await p.locator(".signWhen").textContent(), /tomorrow/);
+  assert.match(await heading(p), /^Tomorrow, .*23/);
+  await click(p, "today");
+  assert.match(await heading(p), /^Today, .*22/);
+  await p.context().close();
+  const day = await open(0, "Home", morning);
+  assert.match(await heading(day), /^Today, .*22/);
+  await day.context().close();
+};
+
 try {
-  await Promise.all([forms(), requests(), student(), landing()]);
+  await Promise.all([forms(), requests(), student(), landing(), nextDay()]);
 } finally {
   await browser.close();
 }
