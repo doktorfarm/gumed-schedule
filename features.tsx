@@ -1,4 +1,5 @@
 import { nodes, type Field, type Button, type Translate } from "./ui";
+import { bothNames } from "./lang";
 import type { ReactNode } from "react";
 import type { CampusData, Lesson } from "./domain";
 type Resources = {
@@ -8,6 +9,7 @@ type Resources = {
   field: Field;
   btn: Button;
   t: Translate;
+  tn: Translate;
   role: number;
 };
 export function directory({
@@ -17,6 +19,7 @@ export function directory({
   field,
   btn,
   t,
+  tn,
   role,
 }: Resources) {
   const meta = (
@@ -27,7 +30,7 @@ export function directory({
   const floor = (i: number) => meta(i).floor || rooms[i]?.[0] || "";
   const label = (i: number) =>
     places[i]
-      ? places[i] + " · " + t("Room") + " " + roomNumber(i)
+      ? tn(places[i]) + " · " + t("Room") + " " + roomNumber(i)
       : t("Unknown");
   function details(i: number) {
     const l = meta(i),
@@ -81,7 +84,7 @@ export function directory({
     const l = meta(i);
     return (
       <form id="location" data-index={`${i}`} className="form">
-        {field("Name", places[i] || "", "text", { readOnly: !!places[i] })}
+        {field("Name", tn(places[i] || ""), "text", { readOnly: !!places[i] })}
         {field("Room", l.number || rooms[i] || "", "text", {
           readOnly: !!places[i],
         })}
@@ -115,11 +118,13 @@ export function lookup(
   loc: ReturnType<typeof directory>,
   query: string,
   t: Translate,
+  tn: Translate,
   btn: Button,
   day: (date: string) => string,
 ) {
-  const hit = (value: unknown) =>
-    String(value)
+  const hit = (value: string) =>
+    bothNames(value)
+      .join(" ")
       .toLocaleLowerCase()
       .includes(query.trim().toLocaleLowerCase());
   const section = (name: string, rows: ReactNode[]) =>
@@ -135,9 +140,9 @@ export function lookup(
     btn(
       "event:" + e.id,
       <>
-        <strong>{e.name}</strong>
+        <strong>{tn(e.name)}</strong>
         <small>
-          {day(e.date)}, {e.start}, {e.place}
+          {day(e.date)}, {e.start}, {tn(e.place)}
         </small>
       </>,
       "row pick",
@@ -145,7 +150,7 @@ export function lookup(
   const distinct = (k: "name" | "teacher") =>
     [...new Set(items.map((x) => x[k]))].filter(hit).map((x) => (
       <details>
-        <summary>{x}</summary>
+        <summary>{tn(x)}</summary>
         {nodes(items.filter((e) => e[k] === x).map(event))}
       </details>
     ));
@@ -155,7 +160,7 @@ export function lookup(
     section(
       "Schedule",
       items
-        .filter((e) => hit([e.name, e.teacher, e.date, e.place, e.group]))
+        .filter((e) => [e.name, e.teacher, e.date, e.place, e.group].some(hit))
         .map(event),
     ),
     section(
@@ -166,7 +171,7 @@ export function lookup(
       "Campus",
       places
         .map((_, i) =>
-          hit(loc.label(i))
+          hit(loc.label(i)) || hit(places[i])
             ? btn("place:" + i, loc.label(i).replace(" · ", ", "), "row pick")
             : "",
         )

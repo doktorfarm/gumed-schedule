@@ -6,10 +6,11 @@ type Props = {
   jobs: Job[];
   admin: boolean;
   t: (s: string) => string;
+  tn: (s: string) => string;
   locale: string;
   merge: (ids: number[]) => void;
 };
-export function Requests({ open, jobs, admin, t, locale, merge }: Props) {
+export function Requests({ open, jobs, admin, t, tn, locale, merge }: Props) {
   const [chosen, setChosen] = React.useState<number[]>([]);
   return (
     <>
@@ -28,7 +29,7 @@ export function Requests({ open, jobs, admin, t, locale, merge }: Props) {
           {admin && j.status === "Draft" && (
             <input
               type="checkbox"
-              aria-label={t("Select") + " " + j.items[0].after.name}
+              aria-label={t("Select") + " " + tn(j.items[0].after.name)}
               checked={chosen.includes(i)}
               onChange={(ev) =>
                 setChosen(
@@ -46,7 +47,7 @@ export function Requests({ open, jobs, admin, t, locale, merge }: Props) {
           >
             <span>
               <strong>
-                {j.items[0].after.name}
+                {tn(j.items[0].after.name)}
                 {j.items.length > 1 ? " +" + (j.items.length - 1) : ""}
               </strong>
               <small>

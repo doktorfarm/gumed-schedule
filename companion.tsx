@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
-import { add } from "./demo";
+import { add, dt } from "./demo";
 import { upcoming, type Lesson } from "./domain";
-import { translate, languages } from "./lang";
+import { bothNames, translate, localeOf } from "./lang";
 type Props = {
   lang: number;
   role: number;
   items: Lesson[];
   today: string;
+  tn: (name: string) => string;
   describe: (e: Lesson) => string;
   icon: (name: string) => React.ReactNode;
   open: (a: string) => void;
@@ -17,12 +18,13 @@ export function Companion({
   role,
   items,
   today,
+  tn,
   describe,
   icon,
   open,
 }: Props) {
   const t = translate(lang),
-    locale = languages[lang].toLowerCase(),
+    locale = localeOf(lang),
     key = "campus-chat-" + role + "-" + locale;
   const [turns, set] = useState<Turn[]>(() => {
     try {
@@ -67,7 +69,9 @@ export function Companion({
         : i === 1 || /dzi[sś]|today|heute|oggi|i dag|idag/.test(l)
           ? today
           : "");
-    const named = items.filter((e) => l.includes(e.name.toLowerCase()));
+    const named = items.filter((e) =>
+      bothNames(e.name).some((name) => l.includes(name.toLowerCase())),
+    );
     const found = date
       ? (named.length ? named : items).filter((e) => e.date === date)
       : named.length
@@ -81,7 +85,13 @@ export function Companion({
     const answer =
       found?.map(describe).join("\n") ||
       (date
-        ? t("No classes that day") + " (" + date + ")"
+        ? t("No classes that day") +
+          " (" +
+          dt(date).toLocaleDateString(locale, {
+            day: "numeric",
+            month: "long",
+          }) +
+          ")"
         : t(found ? "No upcoming classes" : "Try one of the suggestions"));
     set(
       [...turns, { q, answer, ids: found?.map((e) => e.id) || [] }].slice(-30),
@@ -157,7 +167,7 @@ export function Companion({
                   (e) =>
                     e && (
                       <button key={e.id} onClick={() => open("event:" + e.id)}>
-                        {t("View details")}: {e.name}
+                        {t("View details")}: {tn(e.name)}
                       </button>
                     ),
                 )}

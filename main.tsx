@@ -36,7 +36,14 @@ import {
   instant,
 } from "./domain";
 import { Plate, Timetable, minutes, type Look } from "./timetable";
-import { languages, translate } from "./lang";
+import {
+  languages,
+  localeOf,
+  storedName,
+  bothNames,
+  translate,
+  translateName,
+} from "./lang";
 import {
   LayoutGrid,
   Search,
@@ -136,6 +143,7 @@ let db: CampusData = store.read() || seed(today),
   detail = "",
   filterKey = 0,
   t: Translate,
+  tn: Translate,
   locale: string;
 if (!db.schema) {
   const fresh = seed(today);
@@ -233,14 +241,14 @@ function time(v: string) {
 }
 const hours = (e: Lesson) =>
   e.async ? t("Asynchronous") : time(e.start) + " – " + time(e.end);
-const loc = () => directory({ db, places, rooms, field, btn, t, role });
+const loc = () => directory({ db, places, rooms, field, btn, t, tn, role });
 // Every building keeps one colour in all views, like the lines on a corridor floor.
 const tone = (i: number) => (i < 0 ? "toneNone" : "tone" + (i % 6));
 const look = (e: Lesson): Look => {
   const i = e.async ? -1 : places.indexOf(e.place);
   return {
     number: e.async ? "Online" : i < 0 ? "?" : loc().number(i),
-    place: e.async ? "Online" : e.place,
+    place: e.async ? "Online" : tn(e.place),
     tone: tone(i),
   };
 };
@@ -249,7 +257,7 @@ const room = (e: Lesson) =>
     ? "Online"
     : places.includes(e.place)
       ? loc().label(places.indexOf(e.place))
-      : e.place;
+      : tn(e.place);
 function icon(n: string) {
   const paths = icons[n as keyof typeof icons];
   return (
@@ -286,6 +294,21 @@ const field: Field = (name, value, type = "text", props = {}) => (
     <input name={name} defaultValue={value} type={type} required {...props} />
   </label>
 );
+/** The same class with its names in the chosen language, for display only. */
+const localized = (e: Lesson): Lesson => ({
+  ...e,
+  name: tn(e.name),
+  teacher: tn(e.teacher),
+});
+const nameLists = [
+  "Name",
+  "Location",
+  "Lecturer",
+  "Group",
+  "Program",
+  "Unit",
+  "Year",
+];
 const select = (
   s: string,
   arr: string[],
@@ -298,7 +321,7 @@ const select = (
     <select disabled={disabled} name={id} defaultValue={val}>
       {arr.map((x) => (
         <option key={x} value={x}>
-          {termName(x)}
+          {nameLists.includes(s) && x !== "All" ? tn(x) : termName(x)}
         </option>
       ))}
     </select>
@@ -314,9 +337,14 @@ const catalogLabels = [
   "Unit",
   "Name",
 ];
-const audit = (action: string) => {
+const audit = (action: string, detail: string | number) => {
   db.audit ??= [];
-  db.audit.push({ action, user: names[role], at: Date.now() });
+  db.audit.push({
+    action,
+    detail: String(detail),
+    user: names[role],
+    at: Date.now(),
+  });
 };
 const joined = (e: Lesson) =>
   db.joined.includes(e.id) || db.joined.includes(e.name);
@@ -494,7 +522,7 @@ function EventCard({ e }: { e: Lesson }) {
     <div className="row">
       {role === 2 ? (
         <input
-          aria-label={`${t("Select")} ${e.name}`}
+          aria-label={`${t("Select")} ${tn(e.name)}`}
           type="checkbox"
           data-id={`${e.id}`}
           key={e.id}
@@ -518,7 +546,9 @@ function EventCard({ e }: { e: Lesson }) {
           </span>
           <Plate look={look(e)} />
           <span className="grow">
-            <strong className={e.cancelled ? "struck" : ""}>{e.name}</strong>
+            <strong className={e.cancelled ? "struck" : ""}>
+              {tn(e.name)}
+            </strong>
             <small>{whereabouts(e)}</small>
           </span>
           <span className="labels">
@@ -539,7 +569,7 @@ const board = (
     <Timetable
       columns={columns.map((c) => ({
         ...c,
-        items: list.filter((e) => e.date === c.date),
+        items: list.filter((e) => e.date === c.date).map(localized),
       }))}
       compact={compact}
       today={today}
@@ -701,12 +731,12 @@ function NextClass() {
       </div>
       <div className="signText">
         <p className="signWhen">{countdown(e)}</p>
-        <h2>{e.name}</h2>
+        <h2>{tn(e.name)}</h2>
         <p>
           <strong>{hours(e)}</strong>
         </p>
         <p>
-          {t(e.type)}, {role === 1 ? assigned(e).join(", ") : e.teacher}
+          {t(e.type)}, {role === 1 ? assigned(e).join(", ") : tn(e.teacher)}
         </p>
         <div className="signActions">
           {btn("event:" + e.id, t("View details"), "white")}
@@ -798,9 +828,9 @@ function note(x: Notice & { i: number }) {
         : clock
           ? time(b?.start === a.start ? e.end : e.start)
           : b && b.name !== a.name
-            ? e.name
+            ? tn(e.name)
             : b && b.teacher !== a.teacher
-              ? e.teacher
+              ? tn(e.teacher)
               : b && b.group !== a.group
                 ? e.group
                 : b && b.type !== a.type
@@ -810,7 +840,7 @@ function note(x: Notice & { i: number }) {
     "note:" + x.i,
     <>
       <span className="grow">
-        <strong>{a.name}</strong>
+        <strong>{tn(a.name)}</strong>
         <small>
           {b
             ? b && !!b.cancelled !== !!a.cancelled
@@ -904,7 +934,9 @@ function MonthGrid() {
             <span className="sr">{fmt(d, { month: "long" })}</span>
             {items.slice(0, 4).map((e) => (
               <small key={e.id} className={look(e).tone}>
-                <span className={e.cancelled ? "struck" : ""}>{e.name}</span>
+                <span className={e.cancelled ? "struck" : ""}>
+                  {tn(e.name)}
+                </span>
               </small>
             ))}
             {items.length > 4 && <em>+{items.length - 4}</em>}
@@ -1035,7 +1067,7 @@ function Calendar() {
               className={tone(i)}
               onClick={() => dispatch("place:" + i)}
             >
-              {p}
+              {tn(p)}
             </button>
           ))}
       </div>
@@ -1129,15 +1161,15 @@ function factRows(e: Lesson): [string, ReactNode][] {
     ["Date", fmt(e.date)],
     ["Time", hours(e)],
     ["Location", room(e).replace(" · ", ", ")],
-    ["Lecturer", e.teacher],
+    ["Lecturer", tn(e.teacher)],
     ["Group", assigned(e).join(", ")],
     ["Rotation", e.rotation],
     [
       "Program",
-      programOf(e) + ", " + t("Year").toLowerCase() + " " + yearOf(e),
+      tn(programOf(e)) + ", " + t("Year").toLowerCase() + " " + yearOf(e),
     ],
     ["Semester", termName(term(e.date))],
-    ["Unit", e.unit || units[0]],
+    ["Unit", tn(e.unit || units[0])],
     ["Notes", e.notes],
     [
       "Links",
@@ -1174,7 +1206,7 @@ function facts(e: Lesson, other?: Lesson | null) {
 function summary(e: Lesson | null, other?: Lesson | null) {
   return e ? (
     <div className="summary">
-      <h3>{e.name}</h3>
+      <h3>{tn(e.name)}</h3>
       <div className="labels">
         <Badges e={e} />
       </div>
@@ -1198,7 +1230,7 @@ function compare(x: Change) {
         </section>
       </div>
       <p>
-        {t("Reason")}: {x.reason}
+        {t("Reason")}: {tn(x.reason)}
       </p>
       {x.stamp ? (
         <p>
@@ -1235,10 +1267,10 @@ function conflicts(arr: Lesson[]) {
           html: (
             <p className="danger">
               <strong>
-                {a.name}, {b.name}
+                {tn(a.name)}, {tn(b.name)}
               </strong>
               {fmt(a.date)}, {hours(a)}. {t("Shared")}:{" "}
-              {keys.map((k) => a[k]).join(", ")}
+              {keys.map((k) => tn(a[k])).join(", ")}
             </p>
           ),
         });
@@ -1252,7 +1284,7 @@ function mergeDrafts(ids: number[]) {
     return modal("Conflicts", t("Schedule"));
   db.jobs = db.jobs.filter((_, i) => !ids.includes(i));
   db.jobs.unshift({ author: 2, status: "Draft", items });
-  audit(t("Merge drafts") + " · " + items.length);
+  audit("Merge drafts", items.length);
   finish();
   jobPanel(0);
 }
@@ -1324,7 +1356,7 @@ function editor(ids: number[], copy = false, target = "") {
         <ul>
           {editing.map((x) => (
             <li key={x.id}>
-              {x.name}, {fmt(x.date)}, {hours(x)}
+              {tn(x.name)}, {fmt(x.date)}, {hours(x)}
             </li>
           ))}
         </ul>
@@ -1348,14 +1380,14 @@ function editor(ids: number[], copy = false, target = "") {
       >
         <datalist id="subjects">
           {catalogs.subjects.map((n) => (
-            <option key={n} value={n} />
+            <option key={n} value={tn(n)} />
           ))}
         </datalist>
         {multi ? (
           ""
         ) : (
           <>
-            {field("Name", e.name, "text", {
+            {field("Name", tn(e.name), "text", {
               list: "subjects",
               disabled: copy && role === 1,
               pattern: ".*\\S.*",
@@ -1469,14 +1501,14 @@ function submit(ev: React.FormEvent) {
     )
       return fail(form, t("Term problem"));
     db.terms.push({ name: v.Name, from: v.From, to: v.To });
-    audit(t("Semester") + " · " + v.Name);
+    audit("Semester", v.Name);
     return finish();
   }
   if (form.id === "catalog" || form.id === "location") {
     if (role !== 2) return;
     const k = form.dataset.key || "places",
       i = Number(form.dataset.index),
-      name = v.Name.trim();
+      name = storedName(v.Name.trim());
     if (
       !name ||
       /[<>&"\\]/.test(name + (v.Room || "")) ||
@@ -1501,7 +1533,7 @@ function submit(ev: React.FormEvent) {
       db.catalogs[k].push(name);
       catalogs[k].push(name);
     }
-    audit(t("Resources") + " · " + name);
+    audit("Resources", name);
     return finish();
   }
   if (form.id === "copyWeek") {
@@ -1574,7 +1606,7 @@ function submit(ev: React.FormEvent) {
             unit: v.Unit,
             notes: v.Notes,
             url: v["Online link"],
-            name: v.Name.trim(),
+            name: storedName(v.Name.trim()),
             date: add(
               v.Date,
               a ? Math.round((+dt(a.date) - +dt(e.date)) / 86400000) : 7 * i,
@@ -1642,7 +1674,7 @@ function Report() {
       {nodes(
         [...new Set(data.map(key))].map((k) => (
           <p>
-            {k}:{" "}
+            {tn(k)}:{" "}
             {data
               .filter((x) => key(x) === k)
               .reduce((a, e) => a + duration(e), 0)
@@ -1738,7 +1770,7 @@ function Report() {
                 .filter((e) => detail !== "Completed" || e.done)
                 .map((e) => (
                   <tr>
-                    <td>{btn("event:" + e.id, e.name, "link")}</td>
+                    <td>{btn("event:" + e.id, tn(e.name), "link")}</td>
                     <td>{fmt(e.date)}</td>
                     <td>{duration(e).toLocaleString(locale)}</td>
                     <td>{e.done ? "✓" : "—"}</td>
@@ -1758,13 +1790,14 @@ function Campus() {
   const location = next
     ? db.locations?.[places.indexOf(next.place)]
     : undefined;
+  const wanted = query.trim().toLocaleLowerCase();
   const found = places
-    .map((name, i) => ({ name, i }))
+    .map((name, i) => ({ name: tn(name), i }))
     .filter(({ i }) =>
-      directory
-        .label(i)
+      [directory.label(i), ...bothNames(places[i])]
+        .join(" ")
         .toLocaleLowerCase()
-        .includes(query.trim().toLocaleLowerCase()),
+        .includes(wanted),
     );
   return (
     <div className="desk">
@@ -1829,7 +1862,7 @@ function Campus() {
         address={location?.verified ? location.address || "" : ""}
         label={
           next
-            ? next.name + ", " + room(next).replace(" · ", ", ")
+            ? tn(next.name) + ", " + room(next).replace(" · ", ", ")
             : t("No upcoming classes")
         }
       />
@@ -1839,7 +1872,7 @@ function Campus() {
 function Body() {
   const describe = (e: Lesson) =>
     [
-      e.name,
+      tn(e.name),
       fmt(e.date),
       hours(e),
       room(e).replace(" · ", ", "),
@@ -1864,6 +1897,7 @@ function Body() {
           today={today}
           items={events()}
           describe={describe}
+          tn={tn}
           icon={icon}
           open={dispatch}
         />
@@ -1940,7 +1974,11 @@ function Body() {
           {nodes(
             [...(db.audit || [])].reverse().map((x) => (
               <p>
-                <strong>{x.action.replace(" · ", ": ")}</strong>
+                <strong>
+                  {x.detail === undefined
+                    ? x.action.replace(" · ", ": ")
+                    : t(x.action) + ": " + tn(x.detail)}
+                </strong>
                 <small>
                   {x.user}, {moment(x.at)}
                 </small>
@@ -1963,6 +2001,7 @@ function Body() {
               t={t}
               locale={locale}
               merge={mergeDrafts}
+              tn={tn}
               open={(i) => dispatch("job:" + i)}
             />
           </section>
@@ -2014,8 +2053,8 @@ window.addEventListener("popstate", () => {
 });
 function render() {
   t = translate(lang);
-  // English uses the day-month order common in Poland.
-  locale = languages[lang] === "EN" ? "en-GB" : languages[lang].toLowerCase();
+  tn = translateName(lang);
+  locale = localeOf(lang);
   document.documentElement.lang = languages[lang].toLowerCase();
   document.title = t(page) + " | GUMed Schedule";
   if (location.hash !== "#/" + page)
@@ -2273,7 +2312,7 @@ function dispatch(action: string) {
       return download(
         "GUMed.ics",
         "text/calendar;charset=utf-8",
-        calendarFile(items, room),
+        calendarFile(items.map(localized), room),
       );
     }
     case "history":
@@ -2329,7 +2368,7 @@ function dispatch(action: string) {
       );
     case "done":
       if (!e) return;
-      audit(t("Completed") + " · " + e.name);
+      audit("Completed", e.name);
       db.events = db.events.map((x) => (x === e ? { ...e, done: true } : x));
       return finish();
     case "place":
@@ -2456,7 +2495,7 @@ function dispatch(action: string) {
       return modal(
         catalogLabels[Object.keys(catalogs).indexOf(v)],
         <>
-          <p>{catalogs[v].join(", ")}</p>
+          <p>{catalogs[v].map(tn).join(", ")}</p>
           <form id="catalog" data-key={v}>
             {field("Name", "")}
             <button className="primary">{t("Save")}</button>
@@ -2530,7 +2569,7 @@ function dispatch(action: string) {
     case "reject":
       if (role !== 2 || !["Draft", "Pending"].includes(db.jobs[+v]?.status))
         return;
-      audit(t("Rejected") + " · " + db.jobs[+v].items[0].after.name);
+      audit("Rejected", db.jobs[+v].items[0].after.name);
       db.jobs[+v].status = "Rejected";
       return finish();
     case "publish": {
@@ -2549,7 +2588,7 @@ function dispatch(action: string) {
           .concat(x.after);
         db.changes.unshift({ ...x, stamp: Date.now(), actor: role });
       }
-      audit(t("Publish") + " · " + j.items[0].after.name);
+      audit("Published", j.items[0].after.name);
       j.version = (db.version || 0) + 1;
       db.version = j.version;
       j.published = Date.now();
@@ -2573,7 +2612,7 @@ function dispatch(action: string) {
             ...reports()
               .filter((e) => detail !== "Completed" || e.done)
               .map((e) => [
-                e.name,
+                tn(e.name),
                 e.date,
                 e.start,
                 e.end,
@@ -2624,7 +2663,7 @@ function SearchResults() {
       </label>
       <section id="results">
         {query.trim() &&
-          (lookup(items, places, loc(), query, t, btn, (d) =>
+          (lookup(items, places, loc(), query, t, tn, btn, (d) =>
             fmt(d, { weekday: "short", day: "numeric", month: "short" }),
           ) ||
             empty())}

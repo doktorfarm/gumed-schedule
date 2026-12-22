@@ -147,7 +147,7 @@ export interface CampusData {
   catalogs?: Record<string, string[]>;
   muted?: Record<number, boolean>;
   seen?: number[][];
-  audit?: { action: string; user: string; at: number }[];
+  audit?: { action: string; detail?: string; user: string; at: number }[];
   terms?: { name: string; from: string; to: string }[];
   locations?: Record<
     number,

@@ -32,7 +32,7 @@ try {
   await p.click("form button");
   await click("publish:0");
   await role(0);
-  assert.equal(await p.innerText(".hero h2"), "Biochemistry");
+  assert.equal(await p.innerText(".hero h2"), "Biochemia");
   await click("Profile");
   await p.selectOption("[name=membership]", "M6/EN");
   await click("Reports");

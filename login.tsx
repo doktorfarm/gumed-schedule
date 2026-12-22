@@ -3,7 +3,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { languages, translate } from "./lang";
+import { languages, localeOf, translate, translateName } from "./lang";
 import { seed, rooms, places, add, monday, dt, range } from "./demo";
 import { Plate } from "./timetable";
 import "./fonts";
@@ -17,7 +17,8 @@ const glyphs = [
 ];
 function SchedulePreview({ lang, today }: { lang: number; today: string }) {
   const t = translate(lang);
-  const locale = languages[lang].toLowerCase();
+  const tn = translateName(lang);
+  const locale = localeOf(lang);
   const [date, pick] = React.useState(today);
   const [open, expand] = React.useState<number | null>(null);
   const data = React.useMemo(() => seed(today), [today]);
@@ -80,13 +81,13 @@ function SchedulePreview({ lang, today }: { lang: number; today: string }) {
                   }}
                 />
                 <span>
-                  <strong>{e.name}</strong>
+                  <strong>{tn(e.name)}</strong>
                   <small>
-                    {t(e.type)}, {e.place}
+                    {t(e.type)}, {tn(e.place)}
                   </small>
                   {open === e.id && (
                     <small>
-                      {e.teacher}, {e.group}, {t("Room")}{" "}
+                      {tn(e.teacher)}, {e.group}, {t("Room")}{" "}
                       {rooms[places.indexOf(e.place)]}
                     </small>
                   )}
@@ -111,6 +112,7 @@ function Login() {
   const [theme, setTheme] = React.useState(localStorage.theme || "System");
   const [lang, setLang] = React.useState(initialLanguage);
   const t = translate(lang);
+  const tn = translateName(lang);
   const today = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Europe/Warsaw",
   }).format(new Date());
@@ -420,7 +422,7 @@ function Login() {
               <div className="deckControls">
                 <output aria-live="polite">
                   0{slide + 1} / 0{agenda.length}
-                  <span className="deckName"> · {agenda[slide].name}</span>
+                  <span className="deckName"> · {tn(agenda[slide].name)}</span>
                 </output>
                 <button
                   aria-label={t("Previous class")}
@@ -454,10 +456,10 @@ function Login() {
                     <strong>
                       {e.start} – {e.end}
                     </strong>
-                    <h3>{e.name}</h3>
-                    {t(e.type)}, {e.place}
+                    <h3>{tn(e.name)}</h3>
+                    {t(e.type)}, {tn(e.place)}
                     <p>
-                      {e.teacher}, {e.group}, {t("Room")}{" "}
+                      {tn(e.teacher)}, {e.group}, {t("Room")}{" "}
                       {rooms[places.indexOf(e.place)]}
                     </p>
                   </article>
