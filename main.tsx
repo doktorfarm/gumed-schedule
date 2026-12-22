@@ -722,6 +722,13 @@ function NextClass() {
     );
   }
   const l = look(e);
+  const dayList = list.filter(
+      (x) => x.date === e.date && !x.async && !x.cancelled,
+    ),
+    from = Math.min(...dayList.map((x) => minutes(x.start))),
+    to = Math.max(...dayList.map((x) => minutes(x.end))),
+    at = (m: number) => (100 * (m - from)) / (to - from) + "%",
+    current = minutes(stamp.slice(11));
   return (
     <section className={"sign hero " + l.tone}>
       <div className="signRoom">
@@ -745,6 +752,38 @@ function NextClass() {
             : btn("place:" + places.indexOf(e.place), t("Directions"), "ghost")}
         </div>
       </div>
+      {dayList.length > 1 && (
+        <div className="dayRail" aria-hidden="true">
+          {time(dayList.map((x) => x.start).sort()[0])}
+          <span>
+            {dayList.map((x) => (
+              <i
+                key={x.id}
+                className={
+                  x.id === e.id
+                    ? "current"
+                    : x.date + "T" + x.end <= stamp
+                      ? "gone"
+                      : ""
+                }
+                style={{
+                  left: at(minutes(x.start)),
+                  right: `calc(100% - ${at(minutes(x.end))})`,
+                }}
+              />
+            ))}
+            {e.date === today && current >= from && current <= to && (
+              <i className="nowMark" style={{ left: at(current) }} />
+            )}
+          </span>
+          {time(
+            dayList
+              .map((x) => x.end)
+              .sort()
+              .at(-1)!,
+          )}
+        </div>
+      )}
     </section>
   );
 }

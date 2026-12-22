@@ -11,7 +11,7 @@
 .workspace > main {
   width: 100%;
   max-width: 1360px;
-  padding: 28px clamp(16px, 3vw, 44px) 64px;
+  padding: 20px clamp(16px, 3vw, 44px) 64px 20px;
 }
 
 /* Navigation */
@@ -23,16 +23,14 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 14px 12px 20px;
-  background: var(--surface);
-  border-right: 1px solid var(--border);
+  padding: 16px 12px 20px;
 }
 .brand {
   justify-content: flex-start;
   gap: 10px;
   padding: 4px 6px;
-  font-size: 18px;
-  color: var(--primary);
+  font-size: 17px;
+  color: var(--text);
   white-space: nowrap;
 }
 .brand strong {
@@ -42,10 +40,10 @@
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 38px;
-  height: 38px;
-  border-radius: 8px;
-  background: #003b70;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--brand);
   color: #fff;
 }
 .side nav {
@@ -54,14 +52,15 @@
 }
 .side nav button {
   position: relative;
+  border-radius: 99px;
   justify-content: flex-start;
   gap: 12px;
   padding: 10px 14px;
   color: var(--muted);
 }
 .side nav [aria-current] {
-  background: var(--soft);
-  color: var(--primary);
+  background: var(--text);
+  color: var(--surface);
   font-weight: 600;
 }
 .navFooter {
@@ -74,8 +73,8 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #d8342b;
-  box-shadow: 0 0 0 2px var(--surface);
+  background: var(--alert);
+  box-shadow: 0 0 0 2px var(--bg);
 }
 .mini .side :is(.brand strong, nav button > span) {
   display: none;
@@ -87,9 +86,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px clamp(16px, 3vw, 44px);
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  padding: 16px clamp(16px, 3vw, 44px) 8px 20px;
 }
 .top .brand,
 .phoneLang,
@@ -103,14 +100,15 @@
   flex: 0 1 460px;
   margin-right: auto;
   justify-content: flex-start;
-  border-color: var(--border);
-  background: var(--bg);
+  padding-inline: 18px;
+  border-radius: 99px;
+  background: var(--surface);
   color: var(--muted);
   font-weight: 400;
 }
 .assistant.on {
-  background: var(--soft);
-  color: var(--primary);
+  background: var(--text);
+  color: var(--surface);
 }
 .profile {
   gap: 10px;
@@ -141,7 +139,10 @@ summary {
   cursor: pointer;
 }
 .filters summary {
+  padding-inline: 20px;
   border: 1px solid var(--border);
+  border-radius: 99px;
+  font-weight: 600;
   background: var(--surface);
 }
 .filters[open] {
@@ -157,8 +158,8 @@ summary {
   align-items: end;
   gap: 4px 14px;
   margin-top: 10px;
-  padding: 8px 16px 14px;
-  border-radius: 12px;
+  padding: 12px 20px 18px;
+  border-radius: 22px;
   background: var(--surface);
 }
 
@@ -170,8 +171,8 @@ summary {
 /* Panels */
 .panel {
   margin-bottom: 20px;
-  padding: 20px 22px;
-  border-radius: 12px;
+  padding: 24px 26px;
+  border-radius: 28px;
   background: var(--surface);
   overflow-wrap: anywhere;
 }
@@ -191,10 +192,11 @@ summary {
 
 /* Next class, set like the sign beside a lecture hall door */
 .sign {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   margin-bottom: 20px;
-  border-radius: 12px;
+  border-radius: 32px;
   background: var(--tone);
   color: #fff;
   overflow: hidden;
@@ -204,14 +206,14 @@ summary {
   flex-direction: column;
   justify-content: center;
   min-width: min(300px, 34vw);
-  padding: 20px 32px 22px;
-  background: #0003;
+  padding: 30px 24px 26px 36px;
   font-size: 18px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .signRoom b {
-  font: 600 clamp(88px, 11vw, 148px) / 0.92 var(--narrow);
-  margin: 2px 0 8px -4px;
+  font: 800 expanded clamp(92px, 11.5vw, 156px) / 0.86 var(--font);
+  margin: 10px 0 14px -6px;
+  letter-spacing: -0.04em;
 }
 .signRoom b.long {
   font-size: clamp(38px, 5vw, 60px);
@@ -221,17 +223,25 @@ summary {
   flex-direction: column;
   justify-content: center;
   gap: 4px;
-  padding: 24px 32px;
+  padding: 30px 36px 28px 24px;
   font-size: 17px;
 }
 .signText:only-child {
   grid-column: 1 / 3;
 }
 .signWhen {
-  font-weight: 600;
+  align-self: flex-start;
+  margin-bottom: 8px;
+  padding: 5px 14px;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--tone);
+  font-weight: 700;
+  font-size: 15px;
 }
 .signText h2 {
-  font-size: clamp(28px, 3.4vw, 42px);
+  font-size: clamp(28px, 3.4vw, 44px);
+  letter-spacing: -0.035em;
   margin-bottom: 6px;
 }
 .signActions {
@@ -242,11 +252,10 @@ summary {
 }
 .sign .white {
   background: #fff;
-  color: #13283d;
-  padding-inline: 18px;
+  color: #0f1a3a;
 }
 .sign .white:hover {
-  background: #e2ecf5;
+  background: #e5eaff;
 }
 .sign .ghost {
   border-color: #fff9;
@@ -273,6 +282,41 @@ summary {
   font-size: 36px;
 }
 
+/* The whole day as one line: where this class sits and what is still ahead. */
+.dayRail {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 36px 26px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.dayRail > span {
+  position: relative;
+  flex: 1;
+  height: 12px;
+}
+.dayRail i {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 99px;
+  background: #ffffff5c;
+}
+.dayRail .current {
+  background: #fff;
+}
+.dayRail .gone {
+  background: #ffffff2e;
+}
+.dayRail .nowMark {
+  inset-block: -6px;
+  width: 4px;
+  margin-left: -2px;
+  background: #fff;
+  box-shadow: 0 0 0 3px var(--tone);
+}
+
 /* Administrator's queue */
 .counts {
   display: grid;
@@ -283,12 +327,13 @@ summary {
 .count {
   justify-content: flex-start;
   gap: 14px;
-  padding: 12px 20px;
+  padding: 16px 22px;
+  border-radius: 22px;
   background: var(--surface);
   text-align: left;
 }
 .count b {
-  font: 600 34px/1 var(--narrow);
+  font: 750 semi-expanded 34px/1 var(--font);
   color: var(--muted);
 }
 .count.busy b {
@@ -304,6 +349,7 @@ summary {
 }
 .week button {
   flex-direction: column;
+  border-radius: 18px;
   gap: 0;
   min-width: 0;
   padding: 6px 0 8px;
@@ -328,11 +374,11 @@ summary {
 }
 .week .active,
 .week .active b {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--text);
+  color: var(--surface);
 }
 .week .active .has {
-  background: var(--on-primary);
+  background: var(--surface);
 }
 
 /* Timetable drawn to scale */
@@ -358,7 +404,6 @@ summary {
   height: 0;
   font-size: 13px;
   line-height: 0;
-  font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
 .hours span:after {
@@ -387,11 +432,12 @@ summary {
   min-height: 0;
   padding: 12px 14px;
   overflow: hidden;
+  border-radius: 18px;
   text-align: left;
-  background: color-mix(in srgb, var(--tone) 13%, var(--surface));
+  background: color-mix(in srgb, var(--tone) 15%, var(--surface));
 }
 .block:hover {
-  background: color-mix(in srgb, var(--tone) 24%, var(--surface));
+  background: color-mix(in srgb, var(--tone) 25%, var(--surface));
 }
 .timetableBody .block {
   position: absolute;
@@ -438,16 +484,16 @@ summary {
   position: absolute;
   left: -4px;
   right: 0;
-  border-top: 2px solid #d8342b;
+  border-top: 2px solid var(--alert);
   pointer-events: none;
 }
 .nowLine b {
   position: absolute;
   right: 100%;
   top: -11px;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: #c62a22;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--alert);
   color: #fff;
   white-space: nowrap;
   font: 600 13px/18px var(--font);
@@ -483,6 +529,7 @@ summary {
   --hour: 74px;
 }
 .compact .block {
+  border-radius: 14px;
   flex-direction: column;
   gap: 5px;
   padding: 7px 8px;
@@ -531,6 +578,8 @@ summary {
   gap: 1px;
   margin-top: 16px;
   border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
   background: var(--border);
 }
 .monthDay {
@@ -562,9 +611,9 @@ summary {
   text-align: center;
 }
 .month .today b {
-  border-radius: 6px;
-  background: var(--primary);
-  color: var(--on-primary);
+  border-radius: 99px;
+  background: var(--text);
+  color: var(--surface);
 }
 .month .outside {
   background: var(--bg);
@@ -634,7 +683,6 @@ summary {
 .times {
   width: 48px;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 .pause {
   padding: 5px 8px;
@@ -663,8 +711,8 @@ summary {
   font-weight: 600;
 }
 .tag {
-  padding: 2px 8px;
-  border-radius: 4px;
+  padding: 2px 10px;
+  border-radius: 99px;
   background: color-mix(in srgb, var(--text) 9%, transparent);
   font-size: 13px;
   font-weight: 500;
@@ -687,21 +735,19 @@ summary {
 .switch {
   display: flex;
   gap: 2px;
-  padding: 3px;
-  border-radius: 10px;
+  padding: 4px;
+  border-radius: 99px;
   background: var(--bg);
 }
 .switch button {
   min-height: 40px;
+  padding-inline: 16px;
+  border-radius: 99px;
 }
 .switch .active {
-  background: var(--surface);
-  color: var(--primary);
+  background: var(--text);
+  color: var(--surface);
   font-weight: 600;
-  box-shadow: 0 1px 3px #0b203433;
-}
-.dark .switch .active {
-  background: var(--soft);
 }
 .calendar > .between h2 {
   margin-right: auto;
@@ -733,7 +779,7 @@ summary {
   height: 9px;
   margin-right: 7px;
   border-radius: 50%;
-  background: #d8342b;
+  background: var(--alert);
 }
 .diff {
   display: flex;
@@ -781,6 +827,7 @@ summary {
   margin-top: 18px;
 }
 .door {
+  border-radius: 20px;
   justify-content: flex-start;
   gap: 16px;
   padding: 10px;
@@ -794,7 +841,7 @@ summary {
   width: 100%;
   height: 300px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 20px;
 }
 #walk a {
   display: inline-flex;
@@ -896,7 +943,7 @@ input[role="switch"]:checked:before {
   color: var(--muted);
 }
 .figures dd {
-  font: 600 28px/1.1 var(--narrow);
+  font: 750 semi-expanded 28px/1.1 var(--font);
 }
 .report details p {
   margin: 4px 0;
@@ -916,10 +963,11 @@ input[role="switch"]:checked:before {
   gap: 2px;
   padding: 14px 18px;
   border: 2px solid var(--border);
+  border-radius: 20px;
   text-align: left;
 }
 .metric strong {
-  font: 600 34px/1.1 var(--narrow);
+  font: 750 semi-expanded 34px/1.1 var(--font);
 }
 .metric.chosen {
   border-color: var(--primary);
@@ -928,7 +976,6 @@ table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-variant-numeric: tabular-nums;
 }
 th {
   font-weight: 500;
@@ -987,8 +1034,8 @@ td {
 .companion section > form {
   display: grid;
   gap: 8px;
-  padding: 12px;
-  border-radius: 10px;
+  padding: 14px;
+  border-radius: 24px;
   background: var(--bg);
 }
 .companion form label {
@@ -1080,13 +1127,14 @@ dialog {
   margin: auto;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: 28px;
   background: var(--surface);
   color: inherit;
   overflow-wrap: anywhere;
 }
 dialog::backdrop {
-  background: #0a1c2d8c;
+  background: #0c122680;
+  backdrop-filter: blur(6px);
 }
 .dialogBody,
 dialog > form {
@@ -1140,8 +1188,8 @@ dd {
   margin: 8px 0 14px;
 }
 .compare section {
-  padding: 14px;
-  border-radius: 10px;
+  padding: 18px;
+  border-radius: 20px;
   background: var(--bg);
 }
 .compare .when {
@@ -1191,8 +1239,8 @@ dd {
   left: 50%;
   z-index: 20;
   transform: translateX(-50%);
-  padding: 12px 22px;
-  border-radius: 8px;
+  padding: 12px 24px;
+  border-radius: 99px;
   background: var(--text);
   color: var(--surface);
   font-weight: 500;
@@ -1200,15 +1248,14 @@ dd {
 @media (min-width: 761px) {
   dialog.drawer {
     width: min(460px, 95vw);
-    height: 100dvh;
-    max-height: 100dvh;
-    margin: 0 0 0 auto;
-    border-radius: 0;
+    height: calc(100dvh - 24px);
+    max-height: none;
+    margin: 12px 12px 12px auto;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   dialog[open].drawer {
-    animation: slide 0.2s ease-out;
+    animation: slide 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
   }
   @keyframes slide {
     from {
@@ -1225,12 +1272,18 @@ dd {
   }
   .side {
     position: fixed;
-    inset: auto 0 0;
+    inset: auto 0 max(12px, env(safe-area-inset-bottom));
     z-index: 10;
+    width: min(560px, calc(100% - 24px));
     height: auto;
-    padding: 6px 4px max(6px, env(safe-area-inset-bottom));
-    border: 0;
-    border-top: 1px solid var(--border);
+    margin: auto;
+    padding: 6px;
+    border-radius: 30px;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: blur(18px) saturate(1.6);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent),
+      0 12px 32px #0c122638;
   }
   .side .brand,
   .navFooter,
@@ -1251,8 +1304,9 @@ dd {
     flex-direction: column;
     gap: 2px;
     min-width: 0;
-    padding: 6px 0;
-    font-size: 12px;
+    padding: 7px 0;
+    border-radius: 24px;
+    font-size: 11.5px;
   }
   .mini .side nav button > span {
     display: inline;
@@ -1266,7 +1320,7 @@ dd {
     display: flex;
   }
   .workspace > main {
-    padding-bottom: 104px;
+    padding: 14px clamp(16px, 3vw, 44px) 124px;
   }
   .desk {
     grid-template-columns: 1fr;
@@ -1279,7 +1333,7 @@ dd {
   }
   .top {
     gap: 2px;
-    padding: 8px 12px;
+    padding: 10px 12px 6px 16px;
   }
   .top .brand {
     margin-right: auto;
@@ -1304,7 +1358,7 @@ dd {
     margin-left: 6px;
   }
   .workspace > main {
-    padding: 18px 12px 104px;
+    padding: 12px 12px 124px;
   }
   .heading {
     margin-bottom: 14px;
@@ -1315,38 +1369,43 @@ dd {
   }
   .panel {
     margin-bottom: 14px;
-    padding: 16px 14px;
+    padding: 18px 16px;
+    border-radius: 24px;
   }
   .sign {
     grid-template-columns: 1fr;
     margin-bottom: 14px;
+    border-radius: 28px;
   }
   .signRoom {
     display: grid;
     grid-template-columns: auto 1fr;
     align-items: end;
-    gap: 0 14px;
-    padding: 12px 18px;
+    gap: 4px 14px;
+    padding: 20px 20px 4px;
   }
   .signRoom span:first-child {
     grid-column: 1 / 3;
     font-size: 15px;
   }
   .signRoom b {
-    font-size: 72px;
-    margin: 0;
+    font-size: 84px;
+    margin: 0 0 0 -4px;
   }
   .signRoom span:last-child {
-    padding-bottom: 5px;
-    font-size: 20px;
+    padding-bottom: 2px;
+    font-size: 19px;
     line-height: 1.15;
   }
   .signText {
     grid-column: 1;
-    padding: 16px 18px 18px;
+    padding: 14px 20px 20px;
   }
   .signText:only-child {
     grid-column: 1;
+  }
+  .dayRail {
+    padding: 0 20px 22px;
   }
   .counts {
     grid-template-columns: 1fr;
@@ -1360,13 +1419,14 @@ dd {
     flex: 1 0 calc(100% - 80px);
   }
   .top .brand {
-    font-size: 16px;
+    font-size: 15px;
+    font-stretch: semi-condensed;
     gap: 8px;
     padding: 0;
   }
   .logo {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
   }
   .block {
     flex-wrap: wrap;
@@ -1411,7 +1471,8 @@ dd {
     padding: 4px;
   }
   .month b {
-    flex-basis: 100%;
+    flex: 0 0 28px;
+    margin-right: calc(100% - 28px);
   }
   .monthDay {
     padding: 6px 2px;
@@ -1433,20 +1494,33 @@ dd {
   .companion aside {
     display: none;
   }
+  dialog[open] {
+    animation: sheet 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
   .dialogBody {
-    padding-inline: 18px;
+    padding-inline: 20px;
   }
   dialog {
     width: 100%;
     max-width: none;
     max-height: 90dvh;
     margin: auto 0 0;
-    border-radius: 14px 14px 0 0;
+    border-radius: 28px 28px 0 0;
   }
 }
 @media (max-width: 385px) {
   .top .brand strong {
     display: none;
+  }
+}
+@keyframes sheet {
+  from {
+    transform: translateY(60px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] {
+    animation: none !important;
   }
 }
 @media print {

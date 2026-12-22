@@ -12,8 +12,7 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
-    "@fontsource/barlow": "^5.3.1",
-    "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "@fontsource-variable/mona-sans": "^5.3.1",
     "date-fns": "^4.4.0",
     "date-fns-tz": "^3.2.0",
     "gsap": "^3.15.1",

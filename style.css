@@ -4,18 +4,27 @@
   box-sizing: border-box;
 }
 body {
-  --primary: #003b70;
+  /* Ink marks where you are, cobalt marks what you can do. */
+  --brand: #2b45e6;
+  --primary: #2b45e6;
   --on-primary: #fff;
-  --accent: #0a63a8;
-  --soft: #e2ecf5;
-  --text: #13283d;
-  --bg: #eef2f5;
+  --accent: #2b45e6;
+  --soft: #e5eaff;
+  --text: #0f1a3a;
+  --bg: #eff2fb;
   --surface: #fff;
-  --border: #d3dce4;
-  --muted: #506579;
-  --danger: #b3261e;
-  --font: "Barlow", system-ui, sans-serif;
-  --narrow: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
+  --border: #d9dfee;
+  --muted: #55607c;
+  --danger: #b81f36;
+  --alert: #d3263f;
+  --font: "Mona Sans Variable", system-ui, sans-serif;
+  /* One colour per building, the way corridor lines mark a hospital wing. */
+  --blue: #2b45e6;
+  --violet: #8527c9;
+  --teal: #00786a;
+  --orange: #c0400a;
+  --pink: #c21a66;
+  --olive: #586800;
   margin: 0;
   background: var(--bg);
   color: var(--text);
@@ -23,38 +32,38 @@ body {
 }
 .dark {
   color-scheme: dark;
-  --text: #e9f0f7;
-  --surface: #15222f;
-  --bg: #0c1620;
-  --border: #314354;
-  --muted: #a6b7c7;
-  --primary: #a9d3f5;
-  --on-primary: #0c1f31;
-  --accent: #8cc6f3;
-  --soft: #20364a;
-  --danger: #ffaca5;
+  --brand: #2236bd;
+  --text: #eef1fc;
+  --surface: #171f3a;
+  --bg: #0c1226;
+  --border: #303b60;
+  --muted: #a8b2d1;
+  --primary: #b3c0ff;
+  --on-primary: #0c1226;
+  --accent: #b3c0ff;
+  --soft: #28335a;
+  --danger: #ffacb6;
 }
-/* One colour per building, the way corridor lines mark a hospital wing. */
 .tone0 {
-  --tone: #0b5cad;
+  --tone: var(--blue);
 }
 .tone1 {
-  --tone: #7b3796;
+  --tone: var(--violet);
 }
 .tone2 {
-  --tone: #0a7058;
+  --tone: var(--teal);
 }
 .tone3 {
-  --tone: #ad4409;
+  --tone: var(--orange);
 }
 .tone4 {
-  --tone: #a4294f;
+  --tone: var(--pink);
 }
 .tone5 {
-  --tone: #55600f;
+  --tone: var(--olive);
 }
 .toneNone {
-  --tone: #46586a;
+  --tone: #48546f;
 }
 h1,
 h2,
@@ -72,11 +81,16 @@ h3 {
 }
 h1 {
   font-size: 34px;
-  font-weight: 600;
+  font-weight: 750;
+  font-stretch: expanded;
+  letter-spacing: -0.03em;
+  word-spacing: 0.08em;
 }
 h2 {
-  font-size: 21px;
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 700;
+  font-stretch: semi-expanded;
+  letter-spacing: -0.02em;
 }
 h3 {
   font-size: 17px;
@@ -104,7 +118,7 @@ textarea {
   font: inherit;
   color: inherit;
   min-height: 44px;
-  border-radius: 8px;
+  border-radius: 14px;
   border: 1px solid var(--border);
   background: var(--surface);
   padding: 8px 12px;
@@ -121,7 +135,11 @@ button {
   cursor: pointer;
   transition:
     background 0.15s,
-    border-color 0.15s;
+    border-color 0.15s,
+    scale 0.15s;
+}
+button:active:not(:disabled) {
+  scale: 0.97;
 }
 button:hover {
   background: var(--soft);
@@ -131,15 +149,23 @@ button:disabled {
   cursor: default;
 }
 :focus-visible {
-  outline: 3px solid #1a8fe0;
+  outline: 3px solid #7d8fff;
   outline-offset: 2px;
+}
+.primary,
+.outline,
+.white,
+.ghost {
+  padding-inline: 20px;
+  border-radius: 99px;
+  font-weight: 600;
 }
 .primary {
   background: var(--primary);
   color: var(--on-primary);
 }
 .primary:hover {
-  background: color-mix(in srgb, var(--primary) 84%, var(--accent));
+  background: color-mix(in srgb, var(--primary) 86%, var(--text));
 }
 .outline {
   border-color: var(--border);
@@ -183,10 +209,10 @@ button:disabled {
   min-width: 48px;
   height: 34px;
   padding: 0 7px;
-  border-radius: 5px;
+  border-radius: 10px;
   background: var(--tone);
   color: #fff;
-  font: 600 21px/1 var(--narrow);
+  font: 750 condensed 21px/1 var(--font);
 }
 .plate.long {
   font-size: 14px;
@@ -216,19 +242,22 @@ button:disabled {
 }
 .langSwitch {
   display: flex;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
 }
 .langSwitch button {
   flex: 1;
+  min-height: 38px;
+  border-radius: 99px;
   padding: 6px;
   font-size: 14px;
   color: var(--muted);
 }
 .langSwitch button[aria-pressed="true"] {
-  background: var(--soft);
-  color: var(--primary);
+  background: var(--text);
+  color: var(--surface);
   font-weight: 700;
 }
 @media (prefers-reduced-motion: reduce) {

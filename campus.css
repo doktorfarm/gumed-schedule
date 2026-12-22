@@ -79,7 +79,7 @@ main.landing {
 }
 .landing a:hover {
   color: white;
-  background: #003b70;
+  background: var(--brand);
 }
 .showcase {
   margin-top: -64px;
@@ -90,7 +90,7 @@ main.landing {
   padding: 24px;
   background: var(--surface);
   border-radius: 16px;
-  box-shadow: 0 0 14px #003b7033;
+  box-shadow: 0 0 14px #0f1a3a33;
 }
 .roles {
   display: grid;
@@ -277,7 +277,7 @@ main.landing {
   .landing a:hover,
   .roles button:hover {
     transform: translateY(-3px);
-    box-shadow: 0 6px 16px #003b701a;
+    box-shadow: 0 6px 16px #0f1a3a1a;
   }
 }
 .intro {
@@ -301,7 +301,7 @@ main.landing {
   letter-spacing: 0;
 }
 .landing a.glow {
-  background: #003b70;
+  background: var(--brand);
   color: white;
   border: 0;
   box-shadow: none;
@@ -313,7 +313,7 @@ main.landing {
   background:
     radial-gradient(
       ellipse 52% 43% at 83% 3%,
-      #003b70 2%,
+      var(--brand) 2%,
       #0074b8 31%,
       #7dcaff 53%,
       transparent 84%
@@ -342,7 +342,7 @@ main.landing {
 .showcase {
   border-radius: 26px;
   border-color: var(--border);
-  box-shadow: 0 12px 50px #003b701a;
+  box-shadow: 0 12px 50px #0f1a3a1a;
 }
 @media (max-width: 850px) {
   .pitch h1 {
@@ -482,7 +482,7 @@ main.landing {
 .walkthrough .frame {
   border-radius: 0 18px 18px 0;
   padding: 32px 5% 32px 10%;
-  box-shadow: 0 16px 70px #003b701a;
+  box-shadow: 0 16px 70px #0f1a3a1a;
 }
 .walkthrough .between {
   border-bottom: 1px solid var(--border);
@@ -615,7 +615,6 @@ main.landing {
   margin-right: auto;
   font-size: 14px;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
   color: var(--primary);
 }
 .deckControls button {
@@ -628,7 +627,7 @@ main.landing {
   font-size: 22px;
 }
 .deckControls button:hover {
-  background: #003b70;
+  background: var(--brand);
   color: white;
 }
 .rail {
@@ -639,8 +638,8 @@ main.landing {
   min-width: 0;
   box-sizing: border-box;
   padding: clamp(20px, 3vw, 48px);
-  background: #e8f2fa;
-  color: #003b70;
+  background: #e5eaff;
+  color: var(--brand);
   border-radius: 16px;
   overflow-wrap: anywhere;
 }
@@ -661,7 +660,7 @@ main.landing {
   font-size: 14px;
 }
 .rail article:nth-child(even) {
-  background: #003b70;
+  background: var(--brand);
   color: white;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -805,10 +804,10 @@ main.landing {
   pointer-events: none;
   width: clamp(94px, 10vw, 144px);
   padding: 12px;
-  color: #003b70;
+  color: var(--brand);
   border-radius: 12px;
-  box-shadow: 0 10px 24px #003b7030;
-  background: #e8f2fa;
+  box-shadow: 0 10px 24px #0f1a3a30;
+  background: #e5eaff;
   border: 2px solid white;
   text-align: center;
   display: grid;
@@ -817,7 +816,7 @@ main.landing {
   overflow-wrap: anywhere;
 }
 .journeyPass b {
-  background: #003b70;
+  background: var(--brand);
   color: white;
   margin: -12px -12px 0;
   padding: 10px;
@@ -831,9 +830,9 @@ main.landing {
   height: 16px;
   background: repeating-linear-gradient(
     90deg,
-    #003b70 0 2px,
+    var(--brand) 0 2px,
     transparent 2px 5px,
-    #003b70 5px 6px,
+    var(--brand) 5px 6px,
     transparent 6px 8px
   );
 }
