@@ -119,6 +119,12 @@ for (const question of [
   "gdzie mam następne zajęcia",
   "co mam jutro",
   "Czy coś się zmieniło?",
+  "Jutro mam plan",
+  "Jaki mam jutro plan",
+  "plan na piątek",
+  "Pokaż plan zajęć",
+  "What is my plan tomorrow?",
+  "Did anything change today?",
 ])
   assert.equal(read(question), null, question);
 
@@ -186,6 +192,20 @@ try {
   assert.equal(await p.locator("dialog[open]").count(), 0);
   assert.match(await p.innerText("[role=log]"), /pracownicy/);
   assert.equal(await p.locator('[data-a="new"]').count(), 0);
+  // The word "plan" and the day in a question lead to the classes of that day.
+  for (const [text, day] of [
+    ["Jutro mam plan", /^środa, 23 grudnia/i],
+    ["Jaki mam jutro plan", /^środa, 23 grudnia/i],
+    ["co mam pojutrze", /^czwartek, 24 grudnia/i],
+    ["jaki mam plan w piątek", /^piątek, 25 grudnia/i],
+    ["Dzisiaj", /^wtorek, 22 grudnia/i],
+  ]) {
+    await say(text);
+    const last = p.locator("[role=log] > div").last();
+    assert.equal(await last.locator("b").first().innerText(), text);
+    assert.match(await last.locator("h3").innerText(), day, text);
+    assert.ok(await last.locator(".event").count(), text);
+  }
   assert.deepEqual(errors, []);
   console.log("Commands, employee's new class and limits OK");
 } finally {
