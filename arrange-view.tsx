@@ -215,10 +215,11 @@ export function Arrange(props: Props) {
     from = Math.min(8, ...inWeek.map((e) => Math.floor(minutes(e.start) / 60))),
     until = Math.max(20, ...inWeek.map((e) => Math.ceil(minutes(e.end) / 60))),
     span = until - from,
-    label = 112,
-    hour = Math.max(whole ? 15 : 56, (width - label) / shown.length / span),
+    label = 100,
+    hour = Math.max(whole ? 15 : 64, (width - label) / shown.length / span),
     dayWidth = hour * span,
-    tall = whole ? 42 : 64,
+    // Two lines of the name and the room; text is larger on a phone.
+    tall = whole ? 40 : innerWidth > 1050 ? 66 : 84,
     rows = props.rows[view];
   const inRow = (e: Lesson, row: string) =>
     view === "groups"

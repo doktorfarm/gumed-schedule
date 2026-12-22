@@ -6,14 +6,14 @@
   --caution: #ffc46b;
 }
 .arrange .status {
-  margin: 14px 0;
+  margin: 10px 0;
 }
 .arrange .status p {
   margin-right: auto;
 }
 .arrange .work {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 328px;
+  grid-template-columns: minmax(0, 1fr) 304px;
   align-items: start;
   gap: 20px;
 }
@@ -25,7 +25,7 @@
   flex: none;
   gap: 6px;
   padding-inline: 12px;
-  font-size: 15px;
+  font-size: calc(15px * var(--fit, 1));
 }
 .arrange .badge {
   min-width: 22px;
@@ -55,7 +55,7 @@
 }
 .arrange .clock span {
   position: absolute;
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
   color: var(--muted);
   white-space: nowrap;
 }
@@ -100,7 +100,7 @@
   background: var(--surface);
 }
 .arrange .rowLine strong {
-  font-size: 15px;
+  font-size: calc(15px * var(--fit, 1));
   line-height: 1.2;
 }
 .arrange .tile {
@@ -113,7 +113,7 @@
   min-width: 0;
   min-height: 0;
   margin: 2px;
-  padding: 6px 8px;
+  padding: 5px 7px;
   overflow: hidden;
   border-radius: 12px;
   text-align: left;
@@ -141,17 +141,27 @@
 .arrange .tile small {
   display: block;
   overflow: hidden;
-  font-size: 16px;
+  font-size: calc(16px * var(--fit, 1));
   line-height: 1.25;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .arrange .tile small {
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
   color: color-mix(in srgb, var(--text) 82%, var(--surface));
 }
+/* A short class on a long name: two lines before anything is cut. */
 .arrange .tile strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-weight: 650;
+  line-height: 1.15;
+  white-space: normal;
+  overflow-wrap: normal;
+}
+.arrange .tile.low strong {
+  -webkit-line-clamp: 1;
 }
 .arrange .number {
   flex: none;
@@ -159,7 +169,7 @@
   border-radius: 7px;
   background: var(--tone);
   color: #fff;
-  font: 750 condensed 17px/23px var(--font);
+  font: 750 condensed calc(17px * var(--fit, 1))/1.35 var(--font);
 }
 .arrange .tile.low {
   padding: 2px 6px;
@@ -177,7 +187,7 @@
   padding: 0;
   background: none;
   color: var(--text);
-  font-size: 15px;
+  font-size: calc(15px * var(--fit, 1));
 }
 .arrange .tile.clash {
   outline: 2.5px solid var(--alert);
@@ -250,7 +260,7 @@
   border-radius: 14px;
   background: #00604f;
   color: #fff;
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
   pointer-events: none;
 }
 .bubble.bad {
@@ -268,7 +278,7 @@
   flex: 1 0 auto;
   padding-inline: 8px;
   gap: 5px;
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
 }
 .arrange .list {
   display: grid;
@@ -324,7 +334,7 @@
 }
 .arrange h4 {
   margin: 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--fit, 1));
 }
 .arrange .free {
   display: flex;
@@ -333,7 +343,7 @@
 }
 .arrange .free .outline {
   padding-inline: 14px;
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
 }
 .arrange .check {
   display: flex;
@@ -349,7 +359,7 @@
 .arrange .needs {
   display: grid;
   gap: 10px;
-  font-size: 15px;
+  font-size: calc(15px * var(--fit, 1));
 }
 .arrange .needs summary {
   padding: 10px 0;
@@ -403,6 +413,15 @@
   outline-offset: 0;
 }
 /* A finger scrolls instead of dragging. */
+@media (min-width: 1051px) {
+  .arrange .tile strong,
+  .arrange .tabs button {
+    font-size: 13px;
+  }
+  .arrange .tabs button {
+    padding-inline: 6px;
+  }
+}
 @media (pointer: coarse) {
   .arrange .hint,
   .moves .check {

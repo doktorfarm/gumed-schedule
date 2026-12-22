@@ -142,7 +142,7 @@ try {
   const shown = async (id) =>
     (await block(id).locator("small").innerText()).split("\n")[0];
   const one = (await saved()).events.find((e) => e.id === id),
-    hour = 88;
+    hour = 66;
   await p.getByLabel("Także kolejne tygodnie").uncheck();
   assert.match(await drag(id, { x: 0, y: hour / 2 }), /\d\d:\d\d/);
   assert.equal(await unsaved(), 1);
@@ -205,6 +205,37 @@ try {
   // Late in the day the arranging view opens on classes that can be moved.
   await click("mode:Arrange");
   assert.ok(await p.locator(".tile:not(.fixed)").count());
+
+  // An employee drags own classes into the usual form, with the time filled in.
+  await p.clock.setFixedTime(new Date("2026-12-22T07:15Z"));
+  await start("1");
+  await click("mode:Week");
+  const own = await p
+    .locator(".timetable .movable")
+    .last()
+    .getAttribute("data-a");
+  const mine = (await saved()).events.find((e) => "event:" + e.id === own);
+  await drag(mine.id, { x: 0, y: hour });
+  const from = p.locator('dialog[open] [name="From"]');
+  await from.waitFor();
+  assert.notEqual(await from.inputValue(), mine.start);
+  await p.keyboard.press("Escape");
+  // A tab with an old version opens the new one when the person comes back.
+  await p.evaluate(() => (window.old = true));
+  await p.route(process.env.TEST_URL, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: '<script type="module" src="/newer.js"></script>',
+    }),
+  );
+  const asked = p.waitForEvent("framenavigated");
+  await p.evaluate(() => dispatchEvent(new Event("focus")));
+  await asked;
+  await p.unroute(process.env.TEST_URL);
+  await start("2");
+  assert.equal(await p.evaluate(() => window.old), undefined);
+  await click("mode:Arrange");
+  await click("next");
 
   // Every view, the dark theme, and a phone.
   for (const name of ["Sale", "Prowadzący", "Grupy", "Tydzień"]) {

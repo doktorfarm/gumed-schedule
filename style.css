@@ -29,7 +29,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 16px/1.45 var(--font);
+  font: calc(16px * var(--fit, 1))/1.45 var(--font);
 }
 .dark {
   color-scheme: dark;
@@ -83,26 +83,26 @@ h3 {
   text-wrap: balance;
 }
 h1 {
-  font-size: 34px;
+  font-size: calc(34px * var(--fit, 1));
   font-weight: 750;
   font-stretch: expanded;
   letter-spacing: -0.03em;
   word-spacing: 0.08em;
 }
 h2 {
-  font-size: 20px;
+  font-size: calc(20px * var(--fit, 1));
   font-weight: 700;
   font-stretch: semi-expanded;
   letter-spacing: -0.02em;
 }
 h3 {
-  font-size: 17px;
+  font-size: calc(17px * var(--fit, 1));
   font-weight: 600;
 }
 small {
   display: block;
   color: var(--muted);
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
   font-weight: 400;
 }
 a {
@@ -216,18 +216,18 @@ button:disabled {
   border-radius: 10px;
   background: var(--tone);
   color: #fff;
-  font: 750 condensed 21px/1 var(--font);
+  font: 750 condensed calc(21px * var(--fit, 1))/1 var(--font);
 }
 .plate.long {
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
 }
 .plate.big {
   min-width: 84px;
   height: 64px;
-  font-size: 38px;
+  font-size: calc(38px * var(--fit, 1));
 }
 .plate.big.long {
-  font-size: 20px;
+  font-size: calc(20px * var(--fit, 1));
 }
 .empty {
   padding: 28px 12px;
@@ -289,7 +289,7 @@ button:disabled {
   min-height: 38px;
   border-radius: 99px;
   padding: 6px;
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
   color: var(--muted);
 }
 .langSwitch button[aria-pressed="true"] {
