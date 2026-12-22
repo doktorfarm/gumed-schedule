@@ -136,7 +136,32 @@ export type Job = {
   version?: number;
   published?: number;
 };
+/** Hours that one group has to get in a semester. */
+export type Course = {
+  id: number;
+  name: string;
+  type: string;
+  group: string;
+  teacher: string;
+  /** Length of one class in minutes. */
+  length: number;
+  /** Teaching hours in the semester. */
+  hours: number;
+};
+/** Requirements for the timetable, typed in by the person who arranges it. */
+export type Needs = {
+  /** Minutes of one teaching hour. */
+  unit: number;
+  /** Minutes of the meal break; null is not checked. */
+  meal: number | null;
+  courses: Course[];
+  /** People in a group. */
+  groups: Record<string, number>;
+  /** Seats of a room and the only type of classes it is for. */
+  seats: Record<string, { seats?: number; type?: string }>;
+};
 export interface CampusData {
+  needs?: Needs;
   schema: number;
   events: Lesson[];
   changes: Notice[];

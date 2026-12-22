@@ -2,4 +2,3 @@ node_modules/
 dist/
 .flow/
 .playwright-mcp/
-dist-mockup/

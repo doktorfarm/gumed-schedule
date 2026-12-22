@@ -49,6 +49,8 @@ import {
   matches,
   type Conflict,
 } from "./conflicts";
+import { Arrange } from "./arrange-view";
+import * as arranging from "./arrange";
 import { ConflictCheck } from "./conflictCheck";
 import * as cloud from "./cloud";
 import {
@@ -1216,7 +1218,7 @@ function WeekGrid() {
 }
 function period() {
   if (mode === "Month") return fmt(day, { month: "long", year: "numeric" });
-  if (mode !== "Week")
+  if (!["Week", "Arrange"].includes(mode))
     return fmt(day, { weekday: "long", day: "numeric", month: "long" });
   const a = dt(monday(day)),
     b = dt(add(monday(day), 6));
@@ -1238,7 +1240,13 @@ function Calendar() {
         <h2>{period()}</h2>
         <Controls />
         <div className="switch">
-          {["Day", "Week", "Month", "Agenda"].map((m) => (
+          {[
+            "Day",
+            "Week",
+            "Month",
+            "Agenda",
+            ...(role === 2 ? ["Arrange"] : []),
+          ].map((m) => (
             <button
               type="button"
               key={m}
@@ -1252,7 +1260,9 @@ function Calendar() {
           ))}
         </div>
       </div>
-      {mode === "Month" ? (
+      {mode === "Arrange" ? (
+        <Arranging />
+      ) : mode === "Month" ? (
         <MonthGrid />
       ) : mode === "Week" ? (
         <WeekGrid />
@@ -1289,7 +1299,7 @@ function Calendar() {
           ) || empty("No classes from this day on")}
         </>
       )}
-      <div className="legend">
+      <div className="legend" hidden={mode === "Arrange"}>
         {places
           .map((p, i) => ({ p, i }))
           .filter(({ p }) => list.some((e) => !e.async && e.place === p))
@@ -1305,6 +1315,149 @@ function Calendar() {
           ))}
       </div>
     </article>
+  );
+}
+/** Unsaved changes of the person who arranges the timetable. They survive a
+    reload of the tab, but nobody else sees them before they become a draft. */
+type Work = { who: string; items: Change[]; past: Change[][] };
+let work: Work | undefined;
+const mineWork = (): Work => {
+  const who = account?.id || "demo";
+  if (work?.who !== who) {
+    try {
+      work = JSON.parse(sessionStorage.arranging);
+    } catch {
+      // Nothing saved in this tab.
+    }
+    if (work?.who !== who) work = { who, items: [], past: [] };
+  }
+  return work;
+};
+function setWork(items: Change[], past: Change[][]) {
+  work = { who: mineWork().who, items, past: past.slice(-30) };
+  try {
+    sessionStorage.arranging = JSON.stringify({ ...work, past: [] });
+  } catch {
+    // Without room the changes last until the tab is closed or reloaded.
+  }
+  render();
+}
+/** The groups that have no smaller groups inside. */
+const leaves = () => {
+  const all = [
+    ...new Set([...catalogs.groups, ...db.events.flatMap(assigned)]),
+  ].sort();
+  return all.filter((g) => !all.some((x) => x.startsWith(g + "/")));
+};
+function Arranging() {
+  const { items: saved, past } = mineWork(),
+    items = arranging.current(saved, db.events),
+    needs = db.needs || (account ? arranging.noNeeds() : arranging.demoNeeds()),
+    lost = saved.length > items.length;
+  // Somebody else changed these classes; the server would refuse the draft.
+  React.useEffect(() => {
+    if (!lost) return;
+    setWork(items, []);
+    modal("Not saved", <p role="alert">{t("Changed by others")}</p>);
+  }, [lost]);
+  const wanted = (k: string) => (filters[k] === "All" ? "" : filters[k] || ""),
+    groupRows = leaves(),
+    everyone = [
+      ...new Set([...catalogs.teachers, ...db.events.map((e) => e.teacher)]),
+    ];
+  const world = React.useMemo<arranging.World>(
+    () => ({
+      needs,
+      places,
+      leaves: groupRows,
+      walk: (a, b) => walk(places.indexOf(a), places.indexOf(b))?.minutes,
+      tn,
+    }),
+    [JSON.stringify(needs), groupRows.join(), places.length, lang],
+  );
+  const week = range(7).map((i) => add(monday(day), i));
+  return (
+    <Arrange
+      world={world}
+      plan={db.events}
+      work={items}
+      undoable={past.length > 0}
+      dates={week.filter(
+        (d, i) =>
+          i < 5 ||
+          d === day ||
+          [...db.events, ...items.map((x) => x.after)].some(
+            (e) => e.date === d,
+          ),
+      )}
+      day={day}
+      now={now()}
+      rows={{
+        groups: groupRows.filter(
+          (g) =>
+            (!wanted("group") || matches(g, wanted("group"))) &&
+            (!wanted("year") || yearOf({ group: g }) === wanted("year")),
+        ),
+        rooms: places.filter((p) => !wanted("place") || p === wanted("place")),
+        teachers: everyone.filter(
+          (x) => !wanted("teacher") || x === wanted("teacher"),
+        ),
+      }}
+      types={types.filter((x) => x !== "Elective")}
+      names={catalogs.subjects}
+      look={look}
+      room={room}
+      date={(d, long) =>
+        fmt(
+          d,
+          long
+            ? { weekday: "long", day: "numeric", month: "long" }
+            : { weekday: "short", day: "numeric" },
+        )
+      }
+      following={following}
+      semester={term}
+      setDay={(d) => {
+        day = d;
+        render();
+      }}
+      change={(next) => setWork(next, [...past, items])}
+      undo={() =>
+        past.length && setWork(past[past.length - 1], past.slice(0, -1))
+      }
+      discard={() => setWork([], [...past, items])}
+      save={() => {
+        if (!items.length || conflictsOf(items, db.events).length) return;
+        if (account)
+          return void send(
+            () => cloud.propose(items, true),
+            (i) => {
+              setWork([], []);
+              page = "Requests";
+              render();
+              jobPanel(i);
+            },
+          );
+        db.jobs.unshift({
+          items,
+          author: role,
+          who: person(),
+          status: "Draft",
+        });
+        setWork([], []);
+        page = "Requests";
+        finish("Draft saved");
+        jobPanel(0);
+      }}
+      saveNeeds={(next) => {
+        db.needs = next;
+        if (account) return void send(() => cloud.configure(db));
+        finish();
+      }}
+      details={(id) => dispatch("event:" + id)}
+      t={t}
+      tn={tn}
+    />
   );
 }
 function CommonFilters() {
@@ -3432,6 +3585,8 @@ window.addEventListener("popstate", () => {
   render();
 });
 function render() {
+  // Only the whole timetable can be arranged.
+  if (mode === "Arrange" && role !== 2) mode = "Week";
   t = translate(lang);
   tn = translateName(lang);
   locale = localeOf(lang);
@@ -3671,6 +3826,7 @@ function dispatch(action: string) {
       );
     case "confirmReset":
       db = seed(today);
+      sessionStorage.removeItem("arranging");
       save();
       location.reload();
       return;

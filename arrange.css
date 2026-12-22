@@ -1,72 +1,33 @@
-/* The view for arranging the timetable. Tokens come from style.css. */
-.page {
-  min-height: 100vh;
-  padding: 24px 28px;
+/* Arranging the whole timetable (arrange-view.tsx). Tokens come from style.css. */
+.arrange {
+  --caution: #9a5b00;
 }
-.page header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
+.dark .arrange {
+  --caution: #ffc46b;
 }
-.page header > :first-child {
-  flex: 1;
-  min-width: 260px;
+.arrange .status {
+  margin: 14px 0;
 }
-.where,
-.sample,
-.lead {
-  color: var(--muted);
-  font-size: 14px;
+.arrange .status p {
+  margin-right: auto;
 }
-.sample {
-  margin: 8px 0 16px;
+.arrange .work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  align-items: start;
+  gap: 20px;
 }
-.touch {
-  display: none;
-}
-.page .panel {
-  background: var(--surface);
-  border-radius: 28px;
-  padding: 18px;
-  min-width: 0;
-}
-.modes,
-.switch {
-  display: flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 99px;
-  background: var(--surface);
-}
-.modes span {
-  padding: 8px 14px;
-  font-size: 15px;
-  color: var(--muted);
-}
-.modes .active {
-  border-radius: 99px;
-  background: var(--text);
-  color: var(--surface);
-  font-weight: 600;
-}
-.switch {
-  background: var(--bg);
+.arrange .switch {
+  max-width: 100%;
   overflow-x: auto;
 }
-.switch button {
+.arrange .switch button {
   flex: none;
-  min-height: 40px;
-  padding: 6px 14px;
-  border-radius: 99px;
+  gap: 6px;
+  padding-inline: 12px;
   font-size: 15px;
 }
-.switch [aria-pressed="true"] {
-  background: var(--text);
-  color: var(--surface);
-  font-weight: 600;
-}
-.count {
+.arrange .badge {
   min-width: 22px;
   padding: 0 6px;
   border-radius: 99px;
@@ -74,40 +35,31 @@
   color: #fff;
   font: 700 13px/22px var(--font);
 }
-.count.quiet {
+.arrange .badge.quiet {
   background: color-mix(in srgb, var(--muted) 22%, var(--surface));
   color: var(--text);
 }
-.work {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  align-items: start;
-  gap: 16px;
-}
-.bar {
+.arrange .bar {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 14px;
 }
-.bar .switch {
-  max-width: 100%;
-}
-.scroller {
+.arrange .scroller {
   overflow-x: auto;
 }
-.axis {
+.arrange .clock {
   position: relative;
   height: 24px;
 }
-.axis span {
+.arrange .clock span {
   position: absolute;
   font-size: 13px;
   color: var(--muted);
   white-space: nowrap;
 }
-.board {
+.arrange .board {
   position: relative;
   border-bottom: 1px solid var(--border);
   background: repeating-linear-gradient(
@@ -117,46 +69,41 @@
     )
     var(--label) 0 no-repeat;
 }
-.board.week {
+.arrange .board.whole {
   background: none;
 }
-.dayLine {
+.arrange .dayLine {
   position: absolute;
   top: 0;
   bottom: 0;
   border-left: 2px solid var(--muted);
   opacity: 0.5;
 }
-.rowLine {
+.arrange .rowLine {
   position: absolute;
   left: 0;
   right: 0;
   border-top: 1px solid var(--border);
 }
-.rowLine.year {
+.arrange .rowLine.year {
   border-top: 2px solid var(--muted);
 }
 /* The names stay in view when a narrow board scrolls sideways. */
-.rowLine > div {
+.arrange .rowLine > strong {
   position: sticky;
   left: 0;
   z-index: 3;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  align-items: center;
   width: calc(var(--label) - 6px);
   height: 100%;
   background: var(--surface);
 }
-.rowLine strong {
+.arrange .rowLine strong {
   font-size: 14px;
   line-height: 1.2;
 }
-.rowLine small {
-  font-size: 13px;
-  line-height: 1.15;
-}
-.tile {
+.arrange .tile {
   position: absolute;
   z-index: 1;
   flex-direction: column;
@@ -174,23 +121,23 @@
   cursor: grab;
   user-select: none;
 }
-.tile:hover {
+.arrange .tile:hover {
   background: color-mix(in srgb, var(--tone) 30%, var(--surface));
 }
-.tile[aria-pressed="true"] {
+.arrange .tile[aria-pressed="true"] {
   z-index: 2;
   box-shadow: 0 0 0 3px var(--text);
 }
-.tile > * {
+.arrange .tile > * {
   max-width: 100%;
 }
-.tile > span:not(.sr) {
+.arrange .tile > span:not(.sr) {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.tile strong,
-.tile small {
+.arrange .tile strong,
+.arrange .tile small {
   display: block;
   overflow: hidden;
   font-size: 14px;
@@ -198,14 +145,14 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.tile small {
+.arrange .tile small {
   font-size: 13px;
   color: color-mix(in srgb, var(--text) 82%, var(--surface));
 }
-.tile strong {
+.arrange .tile strong {
   font-weight: 650;
 }
-.number {
+.arrange .number {
   flex: none;
   padding: 0 5px;
   border-radius: 7px;
@@ -213,47 +160,48 @@
   color: #fff;
   font: 750 condensed 15px/21px var(--font);
 }
-.tile.low {
+.arrange .tile.low {
   padding: 2px 6px;
 }
-.tile.low > span:not(.sr) {
+.arrange .tile.low > span:not(.sr) {
   display: none;
 }
-.week .tile {
+.arrange .whole .tile {
   padding: 0;
   border-radius: 8px;
   align-items: center;
   justify-content: center;
 }
-.week .number {
+.arrange .whole .number {
   padding: 0;
   background: none;
   color: var(--text);
   font-size: 13px;
 }
-.tile.clash {
+.arrange .tile.clash {
   outline: 2.5px solid var(--alert);
   outline-offset: -2px;
   background: color-mix(in srgb, var(--alert) 18%, var(--surface));
 }
-.tile.warn {
+.arrange .tile.warn {
   outline: 2px dashed var(--caution);
   outline-offset: -2px;
 }
-.tile:focus-visible {
+.arrange .tile:focus-visible {
   outline: 3px solid #7d8fff;
   outline-offset: 0;
 }
-.tile.moved {
+.arrange .tile.moved {
   opacity: 0.35;
 }
-.page {
-  --caution: #9a5b00;
+.arrange .tile.new .number::after {
+  content: " •";
 }
-.dark .page {
-  --caution: #ffc46b;
+.arrange .tile.fixed {
+  cursor: default;
+  opacity: 0.6;
 }
-.taken {
+.arrange .taken {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -263,7 +211,7 @@
     transparent 5px 10px
   );
 }
-.landing {
+.arrange .landing {
   position: absolute;
   z-index: 2;
   margin: 2px;
@@ -272,16 +220,16 @@
   background: color-mix(in srgb, var(--teal) 30%, transparent);
   pointer-events: none;
 }
-.landing.bad {
+.arrange .landing.bad {
   border-color: var(--alert);
   background: color-mix(in srgb, var(--alert) 30%, transparent);
 }
-.dragging,
-.dragging * {
+.arrange.dragging,
+.arrange.dragging * {
   cursor: grabbing !important;
   user-select: none;
 }
-.bubble {
+.arrange .bubble {
   position: fixed;
   z-index: 10;
   width: 280px;
@@ -292,175 +240,136 @@
   font-size: 14px;
   pointer-events: none;
 }
-.bubble.bad {
+.arrange .bubble.bad {
   background: #a5172f;
 }
-.bubble > * {
+.arrange .bubble > * {
   display: block;
 }
-.side {
+.arrange .tray {
   display: grid;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
 }
-.tabs button {
+.arrange .tabs button {
   flex: 1 0 auto;
   padding-inline: 8px;
   gap: 5px;
   font-size: 14px;
 }
-.lead {
-  margin: 12px 2px;
-}
-.list {
+.arrange .list {
   display: grid;
   gap: 8px;
   max-height: 620px;
   margin-top: 12px;
   overflow-y: auto;
 }
-.card {
+.arrange .card {
   display: block;
   padding: 10px 14px;
   text-align: left;
   background: var(--bg);
 }
-.card[aria-pressed="true"] {
+.arrange .card[aria-pressed="true"] {
   box-shadow: inset 0 0 0 3px var(--text);
 }
-.list .card[data-item] {
+.arrange .list .card[data-course] {
   cursor: grab;
   user-select: none;
 }
-.card strong {
+.arrange .card strong {
   display: block;
   font-weight: 650;
   line-height: 1.25;
 }
-.card.clash,
-.note.clash {
+.arrange .card.clash,
+.arrange .note.clash {
   background: color-mix(in srgb, var(--alert) 13%, var(--surface));
 }
-.card.warn,
-.note.warn {
+.arrange .card.warn,
+.arrange .note.warn {
   background: color-mix(in srgb, #ffb020 18%, var(--surface));
 }
-.card.clash small,
-.card.warn small {
+.arrange .card.clash small,
+.arrange .card.warn small {
   color: var(--text);
 }
-.details {
+.arrange .chosen {
   display: grid;
   gap: 10px;
+  padding: 14px;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 2px var(--border);
 }
-.details .between {
+.arrange .chosen .between {
   flex-wrap: nowrap;
 }
-.details h3,
-.needs h3 {
-  font-size: 15px;
-}
-.note {
-  padding: 8px 12px;
-  border-radius: 12px;
-  font-size: 14px;
-}
-.note strong {
-  display: block;
-}
-.details select {
+.arrange .chosen select,
+.arrange .needs select {
   width: 100%;
 }
-.free {
+.arrange h4 {
+  margin: 0;
+  font-size: 15px;
+}
+.arrange .free {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-.free .outline {
+.arrange .free .outline {
   padding-inline: 14px;
   font-size: 14px;
 }
-.details > .link {
-  justify-self: start;
+.arrange .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
 }
-.needs {
+.arrange .check input {
+  width: 22px;
+  min-height: 22px;
+  margin: 0;
+}
+.arrange .needs {
   display: grid;
-  gap: 8px;
-  margin-top: 14px;
-  font-size: 14px;
+  gap: 10px;
+  font-size: 15px;
 }
-.needs h3 {
-  margin-top: 10px;
+.arrange .needs summary {
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
 }
-.num {
+.arrange .num {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 78px 26px;
+  grid-template-columns: minmax(0, 1fr) 84px;
   align-items: center;
   gap: 8px;
 }
-.num input {
+.arrange .num,
+.arrange .course {
+  margin-bottom: 8px;
+}
+.arrange .num input {
   width: 100%;
-  min-height: 40px;
-  padding: 4px 8px;
 }
-.course small {
-  font-size: 13px;
-}
-.course .short {
-  color: var(--danger);
-}
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 14px;
-  font-size: 14px;
-  color: var(--muted);
-}
-.legend span::before {
-  content: "";
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 6px;
-  border-radius: 4px;
-  vertical-align: -1px;
-  background: var(--tone);
-}
-.legend .key.clash::before {
-  background: none;
-  border: 2.5px solid var(--alert);
-}
-.legend .key.warn::before {
-  background: none;
-  border: 2px dashed var(--caution);
-}
-.done {
-  margin-bottom: 16px;
-  padding: 14px 18px;
+.arrange .addCourse {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
   border-radius: 18px;
-  background: color-mix(in srgb, var(--teal) 16%, var(--surface));
+  background: var(--bg);
 }
-.sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+.arrange .addCourse input {
+  width: 100%;
 }
-@media (max-width: 1000px) {
-  .page {
-    padding: 16px;
-  }
-  .work {
+@media (max-width: 1050px) {
+  .arrange .work {
     grid-template-columns: minmax(0, 1fr);
   }
-  .modes {
-    display: none;
-  }
-}
-@media (pointer: coarse) {
-  .touch {
-    display: inline;
+  .arrange .list {
+    max-height: none;
   }
 }
