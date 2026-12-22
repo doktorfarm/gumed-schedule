@@ -28,11 +28,11 @@ export function ConflictCheck({
   }, []);
   // It can scroll on its own, so the keyboard must be able to reach it.
   return (
-    <>
+    <div className="send">
       <div className="conflictCheck" tabIndex={note ? 0 : -1} ref={box}>
         <div role="status">{note}</div>
       </div>
       <button className="primary">{action}</button>
-    </>
+    </div>
   );
 }

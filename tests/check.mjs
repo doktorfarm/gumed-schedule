@@ -56,7 +56,7 @@ await p.locator(".white").click();
 await p.locator('[data-a^="edit:"]').click();
 await p.fill("[name=Name]", "Changed");
 await p.fill("[name=Reason]", "Correction");
-await p.click("form button");
+await p.click("form .primary");
 await click("close");
 for (let i of [1, 0]) {
   await role(i);

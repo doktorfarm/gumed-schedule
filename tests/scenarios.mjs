@@ -25,7 +25,7 @@ try {
   await click("new");
   await p.fill("[name=Name]", "Overlap");
   await p.fill("[name=Reason]", "Check");
-  await p.click("form > .primary");
+  await p.click("form .primary");
   assert.equal(await p.locator('[data-a^="publish:"]').count(), 0);
   await click("reject:0");
   await click("Calendar");
@@ -33,7 +33,7 @@ try {
   await p.locator('[data-a^="edit:"]').click();
   await p.check("[name=cancelled]");
   await p.fill("[name=Reason]", "Cancelled");
-  await p.click("form > .primary");
+  await p.click("form .primary");
   await click("publish:0");
   await role(0);
   assert.equal(await p.innerText(".hero h2"), "Biochemia");
@@ -66,7 +66,7 @@ try {
   await click("locationEdit:5");
   await p.fill("[name=Name]", "Campus Q");
   await p.fill("[name=Room]", "102");
-  await p.click("form > .primary");
+  await p.click("form .primary");
   await click("Campus");
   await click("place:5");
   assert.match(await p.innerText("dialog"), /Campus Q/);
@@ -79,7 +79,7 @@ try {
     await p.fill("[name=From]", hour + ":00");
     await p.fill("[name=To]", hour + ":30");
     await p.fill("[name=Reason]", "Check");
-    await p.click("form > .primary");
+    await p.click("form .primary");
     await click("close");
   }
   await p.locator("#requests input").nth(0).check();
