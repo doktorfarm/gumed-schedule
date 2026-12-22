@@ -20,6 +20,8 @@ export const polishNames: Record<string, string> = {
   "Room maintenance": "Prace techniczne w sali",
   "Change undone": "Cofnięto zmianę",
   "Staff meeting": "Zebranie pracowników",
+  "Larger room needed": "Potrzebna większa sala",
+  "Lecturer unavailable": "Prowadzący niedostępny",
 };
 for (let year = 1; year <= 6; year++)
   for (const track of ["PL", "EN"])

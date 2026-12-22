@@ -408,5 +408,15 @@ export const en = {
   "Removed from your plan": "Removed from your plan",
   "Marked as read": "All marked as read",
   "Skip the day": "Skip to accounts",
+  "Change room": "Change room",
+  Move: "Move",
+  "Cancel class": "Cancel class",
+  "Edit other details": "Edit other details",
+  "New room": "New room",
+  Free: "Free",
+  Taken: "Taken",
+  "Later classes too": "Later classes in this series too",
+  "Cancel hint":
+    "The class stays in the timetable marked as cancelled, and the change appears in notifications.",
 };
 export type TextKey = keyof typeof en;

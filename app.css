@@ -1311,7 +1311,7 @@ td {
   justify-content: flex-start;
   text-align: left;
 }
-.companion section {
+.companion > section {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1332,11 +1332,11 @@ td {
   margin: 6px 0;
   white-space: pre-line;
 }
-.companion [role="log"] button {
+.companion [role="log"] button:not(.event) {
   padding-inline: 0;
   color: var(--accent);
 }
-.companion section > form {
+.companion > section > form {
   display: grid;
   gap: 8px;
   padding: 14px;
@@ -1352,6 +1352,13 @@ td {
 .companion [aria-pressed="true"] {
   background: #b3261e;
   color: #fff;
+}
+.answer h3 {
+  margin: 12px 0 6px;
+  font-size: 15px;
+}
+.answer h3::first-letter {
+  text-transform: uppercase;
 }
 .companion textarea {
   width: 100%;
@@ -1420,7 +1427,7 @@ input[type="checkbox"]:not([role]) {
 .form > .full > label {
   margin: 4px 0;
 }
-.form > :is(details, .full, .formError) {
+.form > :is(details, fieldset, .full, .formError) {
   grid-column: 1 / -1;
 }
 .pair {
@@ -1650,6 +1657,76 @@ dd {
   gap: 8px;
   margin-top: 18px;
 }
+/* The three common changes come first and look alike. */
+.quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin-top: 18px;
+}
+.quick button {
+  flex-direction: column;
+  gap: 6px;
+  min-height: 76px;
+  border-radius: 20px;
+  background: var(--soft);
+  font-weight: 600;
+}
+.quick button:hover {
+  background: color-mix(in srgb, var(--primary) 18%, var(--surface));
+}
+.quick + .actions {
+  margin-top: 8px;
+}
+.about {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--bg);
+}
+.roomChoice {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.roomChoice legend {
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+.roomChoice label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  cursor: pointer;
+}
+.roomChoice label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.roomChoice input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+.reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
 .actions .primary {
   flex: 1 0 100%;
 }
@@ -1807,6 +1884,16 @@ dd {
   .phoneLang {
     display: flex;
   }
+  .phoneLang {
+    flex-basis: 100%;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 500;
+  }
+  .phoneLang .langSwitch {
+    flex-direction: row;
+    width: 140px;
+  }
   .workspace > main {
     padding: 14px clamp(16px, 3vw, 44px) 124px;
   }
@@ -1841,9 +1928,6 @@ dd {
     background: none;
     color: inherit;
     justify-content: center;
-  }
-  .phoneLang {
-    margin-left: 6px;
   }
   .workspace > main {
     padding: 12px 12px 124px;
@@ -2040,7 +2124,7 @@ dd {
     border-radius: 28px 28px 0 0;
   }
 }
-@media (max-width: 385px) {
+@media (max-width: 340px) {
   .top .brand strong {
     display: none;
   }

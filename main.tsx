@@ -102,6 +102,9 @@ import {
   Mic,
   ThumbsUp,
   ThumbsDown,
+  DoorOpen,
+  CalendarClock,
+  CalendarX,
 } from "lucide";
 const icons = {
   LayoutGrid,
@@ -138,6 +141,9 @@ const icons = {
   Mic,
   ThumbsUp,
   ThumbsDown,
+  DoorOpen,
+  CalendarClock,
+  CalendarX,
 };
 // Only demo sessions may use the local fixture store.
 function demoSession(id: string) {
@@ -605,9 +611,6 @@ function Shell() {
           page === "Assistant" ? "assistant on" : "assistant",
           "Assistant",
         )}
-        <div className="phoneLang">
-          <LanguageSwitch value={lang} change={changeLanguage} />
-        </div>
         {btn(
           "Profile",
           <>
@@ -1616,7 +1619,12 @@ function alternatives(form: HTMLFormElement, items: Change[]) {
 }
 /** What the open form would collide with, before anything is sent. */
 function liveCheck(form: HTMLFormElement) {
-  const items = form.id === "copyWeek" ? copiedWeek(form) : proposed(form),
+  const items =
+      form.id === "copyWeek"
+        ? copiedWeek(form)
+        : form.id === "quick"
+          ? quickChanges(form)
+          : proposed(form),
     found = items ? conflictsOf(items, db.events) : [];
   return {
     note: liveNote(form, items, found),
@@ -1625,7 +1633,9 @@ function liveCheck(form: HTMLFormElement) {
         ? "Save draft"
         : found.length
           ? "Send to administrator"
-          : "Publish change",
+          : form.dataset.kind === "cancel"
+            ? "Cancel class"
+            : "Publish change",
     ),
   };
 }
@@ -1639,6 +1649,8 @@ function liveNote(
     items.some(({ after: x }) => !x.async && x.start >= x.end)
   )
     return null;
+  if (form.dataset.kind === "cancel")
+    return <p className="clear">{t("Cancel hint")}</p>;
   const others = waiting(items);
   if (!found.length && !others)
     return <p className="clear">{t("No conflicts")}</p>;
@@ -1647,7 +1659,9 @@ function liveNote(
       {clashes(found)}
       {found.length > 0 && (
         <>
+          {/* The short room form already lists every room. */}
           {form.id !== "copyWeek" &&
+            form.dataset.kind !== "room" &&
             editing.length < 2 &&
             alternatives(form, items)}
           <p>{t(role === 1 ? "Conflict sent" : "Conflict draft")}</p>
@@ -1824,7 +1838,20 @@ let editing: Lesson[] = [],
   copying = false;
 /** Opens the form the assistant filled in; it is sent only by the person. */
 function propose({ id, fields, weekly }: Draft) {
-  if (id !== undefined && !get(id)) return;
+  if (id !== undefined) {
+    const e = get(id);
+    if (!e) return;
+    if (!e.async)
+      return quick(
+        fields.cancelled
+          ? "cancel"
+          : fields.date || fields.start
+            ? "move"
+            : "room",
+        id,
+        fields,
+      );
+  }
   editor(id === undefined ? [] : [id], false, "", fields, weekly);
 }
 function editor(
@@ -2012,6 +2039,229 @@ function editor(
     </>,
   );
 }
+/** The three most common changes, each with only the fields it needs. */
+type Quick = "room" | "move" | "cancel";
+const quickForms: Record<
+  Quick,
+  { title: string; icon: string; reasons: string[] }
+> = {
+  room: {
+    title: "Change room",
+    icon: "DoorOpen",
+    reasons: ["Room maintenance", "Larger room needed"],
+  },
+  move: {
+    title: "Move",
+    icon: "CalendarClock",
+    reasons: ["Lecturer unavailable", "Staff meeting"],
+  },
+  cancel: {
+    title: "Cancel class",
+    icon: "CalendarX",
+    reasons: ["Lecturer unavailable", "Room maintenance"],
+  },
+};
+const unfinished = (e: Lesson) =>
+  !e.done &&
+  !e.cancelled &&
+  (e.async ? e.date >= today : e.date + "T" + e.end > now());
+/** This class, then the later ones of its series; the past stays as it was. */
+const following = (e: Lesson) =>
+  e.series
+    ? db.events
+        .filter(
+          (a) =>
+            a.id !== e.id &&
+            a.series === e.series &&
+            a.date >= e.date &&
+            !a.cancelled,
+        )
+        .sort((a, b) => a.date.localeCompare(b.date))
+    : [];
+const moved = (time: string, by: number) => {
+  const m = Math.min(minutes(time) + by, 1439);
+  return [Math.floor(m / 60), m % 60]
+    .map((x) => String(x).padStart(2, "0"))
+    .join(":");
+};
+function quick(kind: Quick, id: number, fields: Partial<Lesson> = {}) {
+  const e = get(id);
+  if (!role || !e) return;
+  if (account?.role === 1 && !account.verified)
+    return staffCode(() => quick(kind, id, fields));
+  copying = false;
+  editing = [e];
+  modal(
+    quickForms[kind].title,
+    <QuickForm kind={kind} e={e} fields={fields} />,
+  );
+}
+function QuickForm({
+  kind,
+  e,
+  fields,
+}: {
+  kind: Quick;
+  e: Lesson;
+  fields: Partial<Lesson>;
+}) {
+  const [series, setSeries] = useState(false);
+  const later = following(e);
+  const reason = React.useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <div className="about">
+        <Plate look={look(e)} />
+        <span>
+          <strong>{tn(e.name)}</strong>
+          <small>
+            {fmt(e.date, { weekday: "long", day: "numeric", month: "long" })},{" "}
+            {hours(e)}
+          </small>
+          <small>{whereabouts(e)}</small>
+        </span>
+      </div>
+      <form
+        id="quick"
+        data-kind={kind}
+        className="form"
+        // Before the conflict check reads the form: the class keeps its length.
+        onInputCapture={(ev) => {
+          const from = ev.target as HTMLInputElement;
+          if (from.name === "From" && from.value)
+            ev.currentTarget.querySelector<HTMLInputElement>(
+              "[name=To]",
+            )!.value = moved(from.value, minutes(e.end) - minutes(e.start));
+        }}
+      >
+        {kind === "room" && (
+          <RoomChoice
+            items={series ? [e, ...later] : [e]}
+            first={fields.place}
+          />
+        )}
+        {kind === "move" && (
+          <>
+            {field("Date", fields.date || e.date, "date")}
+            <div className="pair">
+              {field("From", fields.start || e.start, "time")}
+              {field("To", fields.end || e.end, "time")}
+            </div>
+            <div className="full">
+              {select("Location", places, fields.place || e.place)}
+            </div>
+          </>
+        )}
+        {later.length > 0 && (
+          <label className="full">
+            <input
+              type="checkbox"
+              name="series"
+              checked={series}
+              onChange={(ev) => setSeries(ev.target.checked)}
+            />
+            {t("Later classes too")} ({later.length})
+          </label>
+        )}
+        <div className="full" ref={reason}>
+          {field("Reason", "", "text", { pattern: ".*\\S.*" })}
+          <div className="reasons">
+            {quickForms[kind].reasons.map((text) => (
+              <button
+                type="button"
+                key={text}
+                className="outline"
+                onClick={() => {
+                  const input = reason.current!.querySelector("input")!;
+                  input.value = tn(text);
+                  input.dispatchEvent(new Event("input", { bubbles: true }));
+                }}
+              >
+                {tn(text)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <ConflictCheck check={liveCheck} />
+      </form>
+    </>
+  );
+}
+/** Every other room, the free ones first, with what takes the rest. */
+function RoomChoice({ items, first }: { items: Lesson[]; first?: string }) {
+  const options = places
+    .filter((place) => place !== items[0].place)
+    .map((place) => ({
+      place,
+      taken: conflictsOf(
+        items.map((a) => ({ before: a, after: { ...a, place }, reason: "" })),
+        db.events,
+      ).find((x) => x.place)?.b,
+    }))
+    .sort((a, b) => +!!a.taken - +!!b.taken);
+  return (
+    <fieldset className="full roomChoice">
+      <legend>{t("New room")}</legend>
+      {options.map(({ place, taken }) => {
+        const l = look({ ...items[0], place });
+        return (
+          <label key={place}>
+            <input
+              type="radio"
+              name="Location"
+              value={place}
+              defaultChecked={place === first}
+              required
+            />
+            <Plate look={l} />
+            <span>
+              <strong>{l.place}</strong>
+              <small className={taken ? "clashing" : ""}>
+                {taken
+                  ? t("Taken") + ": " + tn(taken.name) + ", " + hours(taken)
+                  : t("Free")}
+              </small>
+            </span>
+          </label>
+        );
+      })}
+    </fieldset>
+  );
+}
+/** What the short form would send; null when a series is not theirs. */
+function quickChanges(form: HTMLFormElement): Change[] | null {
+  const v = formValues(form),
+    kind = form.dataset.kind as Quick,
+    e = editing[0],
+    sources = v.series ? [e, ...following(e)] : [e];
+  if (role === 1 && sources.some((a) => !belongs(a))) return null;
+  if (kind === "room" && !v.Location) return [];
+  if (kind === "move" && !(v.Date && v.From && v.To)) return [];
+  const days =
+    kind === "move" ? Math.round((+dt(v.Date) - +dt(e.date)) / 86400000) : 0;
+  return sources
+    .map((a) => ({
+      before: a,
+      after: {
+        ...a,
+        ...(kind === "cancel" && { cancelled: true }),
+        ...(kind === "room" && { place: v.Location }),
+        ...(kind === "move" && {
+          date: add(a.date, days),
+          start: v.From,
+          end: v.To,
+          // An untouched room must not move the rest of the series.
+          place: v.Location === e.place ? a.place : v.Location,
+        }),
+      },
+      reason: storedName(v.Reason.trim()),
+    }))
+    .filter(({ before, after }) =>
+      (["cancelled", "place", "date", "start", "end"] as const).some(
+        (k) => before[k] !== after[k],
+      ),
+    );
+}
 const formValues = (form: HTMLFormElement) =>
   Object.fromEntries(new FormData(form)) as Record<string, string>;
 const freeId = () =>
@@ -2183,6 +2433,7 @@ function submit(ev: React.FormEvent) {
   }
   if (
     !multi &&
+    v.From !== undefined &&
     (!validTime(v.Date, v.From) || !validTime(v.Date, v.To) || v.From >= v.To)
   ) {
     let f = form.querySelector<HTMLInputElement>("[name=To]")!;
@@ -2191,7 +2442,7 @@ function submit(ev: React.FormEvent) {
     form.oninput = () => f.setCustomValidity("");
     return;
   }
-  const items = proposed(form);
+  const items = form.id === "quick" ? quickChanges(form) : proposed(form);
   if (!items) return fail(form, t("Series problem"));
   if (
     items.every(
@@ -2533,6 +2784,11 @@ function Person() {
           : ""}
         {btn("logout", t("Logout"), "outline")}
       </div>
+      {/* A wide screen has the same switch under the menu. */}
+      <div className="phoneLang">
+        <span aria-hidden="true">{t("Language")}</span>
+        <LanguageSwitch value={lang} change={changeLanguage} />
+      </div>
       <div className="switch">
         {["Profile", "Settings"].map((p) => (
           <button
@@ -2728,6 +2984,7 @@ function Body() {
           today={today}
           items={events()}
           describe={describe}
+          card={(e) => <EventCard e={e} />}
           tn={tn}
           icon={icon}
           open={dispatch}
@@ -3270,12 +3527,31 @@ function dispatch(action: string) {
             </div>
           </div>
           {summary(e)}
+          {role && unfinished(e) ? (
+            <div className="quick">
+              {(Object.keys(quickForms) as Quick[])
+                .filter((kind) => !e.async || kind === "cancel")
+                .map((kind) => (
+                  <React.Fragment key={kind}>
+                    {btn(
+                      kind + ":" + v,
+                      <>
+                        {icon(quickForms[kind].icon)}
+                        {t(quickForms[kind].title)}
+                      </>,
+                    )}
+                  </React.Fragment>
+                ))}
+            </div>
+          ) : (
+            ""
+          )}
           <div className="actions">
             {role
               ? btn(
                   "edit:" + v,
-                  t(role === 1 ? "Request change" : "Edit"),
-                  "primary",
+                  t(unfinished(e) ? "Edit other details" : "Edit"),
+                  unfinished(e) ? "outline" : "primary",
                 )
               : ""}
             {e.async
@@ -3489,6 +3765,10 @@ function dispatch(action: string) {
       );
     case "edit":
       return editor([+v]);
+    case "room":
+    case "move":
+    case "cancel":
+      return quick(a, +v);
     case "bulk":
       return selected.length
         ? editor(selected)

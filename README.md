@@ -15,9 +15,11 @@ Polecenie `npm test` samo uruchamia serwer i wszystkie testy przeglądarkowe z k
 - Konto demonstracyjne otwiera się bez hasła. Własne konto (student lub pracownik) zakłada się pod adresem `#signup`, a loguje pod `#signin`. Ma własną grupę, fakultety, przeczytane powiadomienia, zdjęcie i ustawienia. Plan zajęć jest wspólny z kontami demo.
 - Profil pokazuje podsumowanie tygodnia, przedmiotów i budynków, a zakładka Ustawienia dane konta i wygląd.
 - Student wybiera grupę w ustawieniach profilu. Dodanie terminu fakultetu dotyczy tylko osobistego planu.
-- Pracownik otwiera szczegóły zajęć i zmienia je z podaniem powodu. Nowe terminy własnych fakultetów dodaje z listy fakultetów.
+- Pracownik otwiera szczegóły zajęć i wybiera „Zmień salę”, „Przenieś” albo „Odwołaj”. Każda z tych akcji ma krótki formularz: tylko potrzebne pola i powód, który można wybrać jednym naciśnięciem. Lista sal od razu pokazuje, które są wolne. Zmiana może objąć też późniejsze zajęcia z serii, a minione zostają bez zmian. Pozostałe dane zmienia się w pełnym formularzu („Zmień inne dane”). Nowe terminy własnych fakultetów dodaje z listy fakultetów.
 - Administrator w zakładce Wnioski może połączyć szkice. Publikacja po podglądzie nadaje zestawowi numer wersji. Odrzucenie nie zmienia kalendarza.
 - Adresy do map są opcjonalne. Administrator wpisuje zweryfikowany adres w module Kampus i oznacza go jako zweryfikowany. Trasa piesza na najbliższe zajęcia jest na stronie Kampus. Jedna pozycja katalogu oznacza jedną salę. Dla kolejnej sali w tym samym budynku użyj osobnej nazwy.
+- Asystent odpowiada kartami zajęć, które otwierają szczegóły. Polecenia zmiany otwierają te same krótkie formularze.
+- Na telefonie i tablecie język zmienia się w profilu, na komputerze pod menu.
 - Eksport ICS zachowuje godziny warszawskie przez zapis momentów w UTC. Zajęcia asynchroniczne są całodniowe. Semestr zimowy demo obejmuje październik–luty, letni marzec–wrzesień. Eksport jest jednorazowy.
 
 ## Konflikty

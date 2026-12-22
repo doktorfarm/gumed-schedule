@@ -10,7 +10,10 @@ type Props = {
   items: Lesson[];
   today: string;
   tn: (name: string) => string;
+  /** The class in one sentence, for reading aloud. */
   describe: (e: Lesson) => string;
+  /** The class as in the timetable; pressing it opens the details. */
+  card: (e: Lesson) => React.ReactNode;
   icon: (name: string) => React.ReactNode;
   open: (a: string) => void;
   /** Reads a command such as "add biochemistry tomorrow at 10:00". */
@@ -26,6 +29,7 @@ export function Companion({
   today,
   tn,
   describe,
+  card,
   icon,
   open,
   understand,
@@ -59,7 +63,10 @@ export function Companion({
   const known = useRef(turns);
   useEffect(() => {
     sessionStorage.setItem(key, JSON.stringify(turns));
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+    // A long answer starts at its question, not at its end.
+    const last = log.current?.lastElementChild as HTMLElement | null;
+    if (log.current && last)
+      log.current.scrollTop = last.offsetTop - log.current.offsetTop;
     if (turns.length && known.current !== turns)
       rise(log.current?.lastElementChild);
     known.current = turns;
@@ -224,20 +231,24 @@ export function Companion({
           {turns.map(({ q, answer, ids, draft }, i) => (
             <div key={i}>
               <b>{q}</b>
-              <p>{answer}</p>
+              <Cards
+                items={ids.flatMap(
+                  (id) => items.find((e) => e.id === id) ?? [],
+                )}
+                day={(date) =>
+                  dt(date).toLocaleDateString(locale, {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                  })
+                }
+                card={card}
+              >
+                <p>{answer}</p>
+              </Cards>
               {draft && (
                 <button onClick={() => propose(draft)}>{t("Open form")}</button>
               )}
-              {ids
-                .map((id) => items.find((e) => e.id === id))
-                .map(
-                  (e) =>
-                    e && (
-                      <button key={e.id} onClick={() => open("event:" + e.id)}>
-                        {t("View details")}: {tn(e.name)}
-                      </button>
-                    ),
-                )}
             </div>
           ))}
         </div>
@@ -348,6 +359,30 @@ export function Companion({
       </dialog>
     </article>
   );
+}
+/** Classes under the day they are on; the text stands in when there are none. */
+function Cards({
+  items,
+  day,
+  card,
+  children,
+}: {
+  items: Lesson[];
+  day: (date: string) => string;
+  card: (e: Lesson) => React.ReactNode;
+  children: React.ReactNode;
+}) {
+  if (!items.length) return children;
+  return [...new Set(items.map((e) => e.date))].map((date) => (
+    <section key={date} className="answer">
+      <h3>{day(date)}</h3>
+      {items
+        .filter((e) => e.date === date)
+        .map((e) => (
+          <React.Fragment key={e.id}>{card(e)}</React.Fragment>
+        ))}
+    </section>
+  ));
 }
 export function Route({
   address,
