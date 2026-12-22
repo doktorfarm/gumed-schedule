@@ -54,6 +54,20 @@ const forms = async () => {
     await p.keyboard.press("Escape");
     await click(p, "discard");
     assert.equal(await p.locator("dialog[open]").count(), 0);
+    // The message names the result and stands above the open preview.
+    await click(p, "new");
+    for (const [name, value] of Object.entries({
+      Name: "My class",
+      Date: "2026-12-23",
+      From: "19:00",
+      To: "20:00",
+      Reason: "Extra",
+    }))
+      await p.fill(`dialog [name=${name}]`, value);
+    await p.click("dialog .send .primary");
+    await p.waitForSelector("#toast:popover-open");
+    assert.equal(await p.innerText("#toast"), "Published in the timetable");
+    assert.equal(await p.locator("dialog[open]").count(), 1);
     await p.context().close();
   }
 };
@@ -65,12 +79,9 @@ const requests = async () => {
   await p.locator("[data-a^='job:']").first().click();
   // Only what changes, old value first, with the decision in reach.
   const rows = p.locator(".compare > dl > div");
-  assert.equal(await rows.count(), 1);
-  assert.match(await rows.innerText(), /201[\s\S]*105/);
-  assert.ok(await inside(p, "[data-a^='publish']"));
-  await p.locator("[data-a^='publish']").click();
-  await p.waitForSelector("#toast:popover-open");
-  assert.equal(await p.innerText("#toast"), "Published in the timetable");
+  assert.equal(await rows.count(), 2);
+  assert.match(await rows.last().innerText(), /201[\s\S]*104/);
+  assert.ok(await inside(p, "[data-a^='reject']"));
   await p.goto(url + "#/Calendar");
   await p.waitForSelector(".row, .event");
   // Rows only carry a checkbox where the action for them is.

@@ -18,6 +18,7 @@ export const polishNames: Record<string, string> = {
   "Medicine EN": "Lekarski EN",
   "Faculty of Medicine": "Wydział Lekarski",
   "Room maintenance": "Prace techniczne w sali",
+  "Change undone": "Cofnięto zmianę",
   "Staff meeting": "Zebranie pracowników",
 };
 for (let year = 1; year <= 6; year++)

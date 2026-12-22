@@ -1464,6 +1464,40 @@ input[type="checkbox"]:not([role]) {
 .danger strong {
   display: block;
 }
+/* The result of the check stands above the send button and stays in view. */
+.send .conflictCheck {
+  flex-basis: 100%;
+  max-height: 30dvh;
+  overflow-y: auto;
+}
+.send:has(.conflictCheck) {
+  flex-wrap: wrap;
+}
+/* A field reached by keyboard stops above the result, not behind it. */
+.form :is(input, select) {
+  scroll-margin-bottom: 36dvh;
+}
+.conflictCheck p {
+  margin: 0 0 8px;
+}
+.conflictCheck .free {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+  margin: 0 0 8px;
+}
+.conflictCheck .free span {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+.conflictCheck .clear {
+  color: var(--muted);
+}
+.clashing {
+  color: var(--danger);
+  font-weight: 600;
+}
 dialog {
   width: min(620px, calc(100% - 24px));
   max-height: calc(100dvh - 48px);

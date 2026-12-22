@@ -15,10 +15,20 @@ Polecenie `npm test` samo uruchamia serwer i wszystkie testy przeglądarkowe z k
 - Konto demonstracyjne otwiera się bez hasła. Własne konto (student lub pracownik) zakłada się pod adresem `#signup`, a loguje pod `#signin`. Ma własną grupę, fakultety, przeczytane powiadomienia, zdjęcie i ustawienia. Plan zajęć jest wspólny z kontami demo.
 - Profil pokazuje podsumowanie tygodnia, przedmiotów i budynków, a zakładka Ustawienia dane konta i wygląd.
 - Student wybiera grupę w ustawieniach profilu. Dodanie terminu fakultetu dotyczy tylko osobistego planu.
-- Pracownik otwiera szczegóły zajęć i składa uzasadniony wniosek. Nowe terminy własnych fakultetów zgłasza z listy fakultetów.
+- Pracownik otwiera szczegóły zajęć i zmienia je z podaniem powodu. Nowe terminy własnych fakultetów dodaje z listy fakultetów.
 - Administrator w zakładce Wnioski może połączyć szkice. Publikacja po podglądzie nadaje zestawowi numer wersji. Odrzucenie nie zmienia kalendarza.
 - Adresy do map są opcjonalne. Administrator wpisuje zweryfikowany adres w module Kampus i oznacza go jako zweryfikowany. Trasa piesza na najbliższe zajęcia jest na stronie Kampus. Jedna pozycja katalogu oznacza jedną salę. Dla kolejnej sali w tym samym budynku użyj osobnej nazwy.
 - Eksport ICS zachowuje godziny warszawskie przez zapis momentów w UTC. Zajęcia asynchroniczne są całodniowe. Semestr zimowy demo obejmuje październik–luty, letni marzec–wrzesień. Eksport jest jednorazowy.
+
+## Konflikty
+
+Reguły są w conflicts.ts: ta sama sala, ten sam prowadzący albo wspólna grupa w nakładających się godzinach. To stałe reguły, nie model AI, więc wynik jest natychmiastowy i zawsze taki sam. Formularz zajęć, formularz wypełniony przez asystenta, przeniesienie w kalendarzu i kopiowanie tygodnia sprawdzają konflikt po każdej zmianie pola. Przy konflikcie formularz podpowiada do trzech wolnych sal i terminów (8:00–20:00, do dwóch tygodni naprzód); jedno naciśnięcie wpisuje je do formularza. Pojemność sal nie jest znana, więc nie jest sprawdzana.
+
+Pracownik zmienia własne zajęcia bez zatwierdzania: zmiana bez konfliktu od razu wchodzi do planu i do powiadomień, a jej autor lub administrator może ją cofnąć. Zmiana z konfliktem czeka poza planem. Opublikuje ją autor albo administrator, gdy konflikt zniknie, a autor może ją też wycofać. Administrator zapisuje swoje zmiany jako szkice i publikuje je sam. Formularz ostrzega też o innych zmianach, które czekają na decyzję. Fakultety nie blokują grup, bo student wybiera je sam i dostaje ostrzeżenie przy dodawaniu do planu. Sprawdzany jest plan zapisany w tej przeglądarce.
+
+## Kontrola przepływów
+
+Agent `flow-checker` (.claude/agents) przechodzi aplikację jako każda rola na komputerze i telefonie, porównuje ją z przykładami z Mobbin i pisze raport. W Claude Code napisz: „Użyj agenta flow-checker i sprawdź przepływ wniosków”. Sam przebieg bez agenta uruchomisz przez `npm run flow` albo `npm run flow -- request`; zrzuty i report.json trafiają do katalogu .flow. Porównanie z Mobbin wymaga połączonego konta Mobbin (plan Pro, Team lub Enterprise).
 
 ## Wygląd
 
