@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
-import { add } from "./demo";
+import { add, dt } from "./demo";
 import { upcoming, type Lesson } from "./domain";
-import { translate, languages } from "./lang";
+import { bothNames, translate, localeOf } from "./lang";
 type Props = {
   lang: number;
   role: number;
   items: Lesson[];
   today: string;
+  tn: (name: string) => string;
   describe: (e: Lesson) => string;
   icon: (name: string) => React.ReactNode;
   open: (a: string) => void;
@@ -17,16 +18,21 @@ export function Companion({
   role,
   items,
   today,
+  tn,
   describe,
   icon,
   open,
 }: Props) {
   const t = translate(lang),
-    locale = languages[lang].toLowerCase(),
+    locale = localeOf(lang),
     key = "campus-chat-" + role + "-" + locale;
-  const [turns, set] = useState<Turn[]>(() =>
-    JSON.parse(sessionStorage.getItem(key) || "[]"),
-  );
+  const [turns, set] = useState<Turn[]>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(key) || "[]");
+    } catch {
+      return [];
+    }
+  });
   const [query, write] = useState(""),
     [live, listen] = useState(false),
     [status, message] = useState(""),
@@ -63,7 +69,9 @@ export function Companion({
         : i === 1 || /dzi[sś]|today|heute|oggi|i dag|idag/.test(l)
           ? today
           : "");
-    const named = items.filter((e) => l.includes(e.name.toLowerCase()));
+    const named = items.filter((e) =>
+      bothNames(e.name).some((name) => l.includes(name.toLowerCase())),
+    );
     const found = date
       ? (named.length ? named : items).filter((e) => e.date === date)
       : named.length
@@ -76,13 +84,15 @@ export function Companion({
           : null;
     const answer =
       found?.map(describe).join("\n") ||
-      t(
-        found
-          ? date
-            ? "Daily agenda"
-            : "No upcoming classes"
-          : "Try one of the suggestions",
-      ) + (date ? " · " + date + " · 0" : "");
+      (date
+        ? t("No classes that day") +
+          " (" +
+          dt(date).toLocaleDateString(locale, {
+            day: "numeric",
+            month: "long",
+          }) +
+          ")"
+        : t(found ? "No upcoming classes" : "Try one of the suggestions"));
     set(
       [...turns, { q, answer, ids: found?.map((e) => e.id) || [] }].slice(-30),
     );
@@ -122,8 +132,11 @@ export function Companion({
     }
   }
   return (
-    <article className="companion" onChange={(e) => e.stopPropagation()}>
-      <aside>
+    <article
+      className={turns.length ? "companion panel" : "companion new panel"}
+      onChange={(e) => e.stopPropagation()}
+    >
+      <aside hidden={!turns.length}>
         <button
           onClick={() => {
             set([]);
@@ -145,7 +158,6 @@ export function Companion({
         ))}
       </aside>
       <section>
-        <div className={live ? "orb live" : "orb"} />
         <h2>{t("Ask about your schedule")}</h2>
         <div ref={log} role="log">
           {turns.map(({ q, answer, ids }, i) => (
@@ -158,7 +170,7 @@ export function Companion({
                   (e) =>
                     e && (
                       <button key={e.id} onClick={() => open("event:" + e.id)}>
-                        {e.name} ↗
+                        {t("View details")}: {tn(e.name)}
                       </button>
                     ),
                 )}
@@ -200,16 +212,18 @@ export function Companion({
               {icon(live ? "Square" : "Mic")}
             </button>
             <button className="primary" disabled={!query.trim()}>
-              {t("Send")} ↑
+              {t("Send")}
             </button>
           </div>
         </form>
-        {prompts.map((p) => (
-          <button key={p} onClick={() => ask(p)}>
-            {p}
-          </button>
-        ))}
-        <div>
+        <div className="prompts">
+          {prompts.map((p) => (
+            <button key={p} className="outline" onClick={() => ask(p)}>
+              {p}
+            </button>
+          ))}
+        </div>
+        <div className="feedback" hidden={!turns.length}>
           {t("Feedback")}
           {[1, -1].map((n) => (
             <button
@@ -274,7 +288,7 @@ export function Route({
     [dest, set] = useState(address),
     q = encodeURIComponent(dest.trim());
   return (
-    <article id="walk" onChange={(e) => e.stopPropagation()}>
+    <article id="walk" className="panel" onChange={(e) => e.stopPropagation()}>
       <h2>{t("Walking route")}</h2>
       <p>{label}</p>
       <iframe
@@ -283,8 +297,8 @@ export function Route({
         src="https://www.openstreetmap.org/export/embed.html?bbox=18.609%2C54.353%2C18.658%2C54.389&layer=mapnik"
       />
       <label>
-        {t("Destination")} ·{" "}
-        {address && address === dest ? t("Verified address") : "Demo"}
+        {t("Destination")}
+        {address && address === dest ? " (" + t("Verified address") + ")" : ""}
         <input
           value={dest}
           onChange={(e) => set(e.target.value)}
@@ -301,15 +315,14 @@ export function Route({
               q
             }
           >
-            Google Maps ↗
+            Google Maps
           </a>
-          　
           <a
             target="_blank"
             rel="noreferrer"
             href={"https://maps.apple.com/?dirflg=w&daddr=" + q}
           >
-            Apple Maps ↗
+            Apple Maps
           </a>
         </p>
       )}

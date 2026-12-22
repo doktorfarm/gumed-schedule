@@ -1,5 +1,5 @@
 import { initialLanguage, LanguageSwitch } from "./LanguageSwitch";
-import "./dashboard.css";
+import "./app.css";
 import { Companion, Route } from "./companion";
 import {
   iso,
@@ -13,28 +13,41 @@ import {
   rooms,
   teachers,
   groups,
+  years,
   roles,
   names,
   seed,
 } from "./demo";
 import { Requests } from "./versions";
+import { closeSession, current } from "./auth";
+import { Avatar, Overview, Settings } from "./profile";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
+import { arrive, leave, menuMark, travel } from "./transitions";
 import React, { useState, type ReactNode } from "react";
 import { nodes, type Translate, type Button, type Field } from "./ui";
-import type { CampusData, Lesson, Notice, Change } from "./domain";
+import type { CampusData, Lesson, Notice, Change, Job } from "./domain";
 
+import { formatInTimeZone } from "date-fns-tz";
 import { directory, lookup } from "./features";
 import {
   now,
+  zone,
   upcoming,
   store,
   calendarFile,
   validTime,
   instant,
 } from "./domain";
-import "@fontsource-variable/inter";
-import { languages, translate } from "./lang";
+import { Plate, Timetable, minutes, type Look } from "./timetable";
+import {
+  languages,
+  localeOf,
+  storedName,
+  bothNames,
+  translate,
+  translateName,
+} from "./lang";
 import {
   LayoutGrid,
   Search,
@@ -120,10 +133,11 @@ const appRoot = createRoot(root),
 
 let today = now().slice(0, 10);
 let db: CampusData = store.read() || seed(today),
-  role = Number(sessionStorage.demo),
+  account = current(),
+  role: number = account?.role ?? Number(sessionStorage.demo),
   page = role === 2 ? "Calendar" : "Home",
   day = today,
-  mode = "Day",
+  mode = "Week",
   lang = initialLanguage(),
   theme = localStorage.theme || "System",
   collapsed = false,
@@ -132,7 +146,9 @@ let db: CampusData = store.read() || seed(today),
   from = add(today, -7),
   to = add(today, 7),
   detail = "",
+  filterKey = 0,
   t: Translate,
+  tn: Translate,
   locale: string;
 if (!db.schema) {
   const fresh = seed(today);
@@ -145,10 +161,7 @@ if (!db.schema) {
   db.schema = 2;
 }
 const programs = ["Medicine PL", "Medicine EN"],
-  years = ["1", "2", "3", "4", "5", "6"],
   units = ["Faculty of Medicine"];
-for (const y of years)
-  groups.push("M" + y + "/EN", ...(y === "2" ? [] : ["M" + y + "/PL"]));
 const catalogs: Record<string, string[]> = {
   places,
   teachers,
@@ -158,10 +171,13 @@ const catalogs: Record<string, string[]> = {
   units,
   subjects: [...new Set(db.events.map((e) => e.name))],
 };
-for (const [key, values] of Object.entries(db.catalogs || {}))
-  if (catalogs[key])
-    for (const x of values)
-      if (!catalogs[key].includes(x)) catalogs[key].push(x);
+function loadCatalogs() {
+  for (const [key, values] of Object.entries(db.catalogs || {}))
+    if (catalogs[key])
+      for (const x of values)
+        if (!catalogs[key].includes(x)) catalogs[key].push(x);
+}
+loadCatalogs();
 const yearOf = (e: Pick<Lesson, "group" | "year">) =>
   e.year || e.group.match(/^M(\d+)/)?.[1] || "2";
 const programOf = (e: Pick<Lesson, "group" | "program">) =>
@@ -171,7 +187,15 @@ const includesStudent = (e: Lesson) =>
   assigned(e).some((g) => matches(g, studentGroup()));
 const overlapGroups = (a: Lesson, b: Lesson) =>
   assigned(a).some((x) => assigned(b).some((y) => matches(x, y)));
-const studentGroup = () => db.studentGroup || "M2/A/1";
+const person = () => account?.name || names[role];
+/** The lecturer whose classes an employee sees. */
+const lecturer = () => account?.teacher || teachers[0];
+/** Choices of an own account. The demo roles keep theirs in the shared data. */
+const own = () =>
+  account &&
+  ((db.people ??= {})[account.id] ??= { joined: [], read: 0, seen: [] });
+const muted = () => (account ? !!own()!.muted : !!db.muted?.[role]);
+const studentGroup = () => account?.group || db.studentGroup || "M2/A/1";
 const matches = (a: string, b: string) =>
   a === b || a.startsWith(b + "/") || b.startsWith(a + "/");
 function save() {
@@ -203,6 +227,14 @@ const fmt = (
     year: "numeric",
   },
 ) => dt(d).toLocaleDateString(locale, options);
+// Published times follow the campus clock, not the time zone of the device.
+const moment = (at: number) => {
+  const day = formatInTimeZone(at, zone, "yyyy-MM-dd");
+  const clock = formatInTimeZone(at, zone, "HH:mm");
+  return day === today
+    ? clock
+    : fmt(day, { day: "numeric", month: "short" }) + ", " + clock;
+};
 const clocks = new Map<string, string>();
 function time(v: string) {
   const key = locale + v;
@@ -219,9 +251,23 @@ function time(v: string) {
 }
 const hours = (e: Lesson) =>
   e.async ? t("Asynchronous") : time(e.start) + " – " + time(e.end);
-const loc = () => directory({ db, places, rooms, field, btn, t, role });
+const loc = () => directory({ db, places, rooms, field, btn, t, tn, role });
+// Every building keeps one colour in all views, like the lines on a corridor floor.
+const tone = (i: number) => (i < 0 ? "toneNone" : "tone" + (i % 6));
+const look = (e: Lesson): Look => {
+  const i = e.async ? -1 : places.indexOf(e.place);
+  return {
+    number: e.async ? "Online" : i < 0 ? "?" : loc().number(i),
+    place: e.async ? "Online" : tn(e.place),
+    tone: tone(i),
+  };
+};
 const room = (e: Lesson) =>
-  e.async ? "Online" : loc().label(places.indexOf(e.place));
+  e.async
+    ? "Online"
+    : places.includes(e.place)
+      ? loc().label(places.indexOf(e.place))
+      : tn(e.place);
 function icon(n: string) {
   const paths = icons[n as keyof typeof icons];
   return (
@@ -252,20 +298,27 @@ const btn: Button = (a, s, c = "", label = "") => (
   </button>
 );
 const arrow = icon("ChevronRight");
-const link = (a: string, s: string) =>
-  btn(
-    a,
-    <>
-      {t(s)} {icon("ArrowRight")}
-    </>,
-    "link",
-  );
 const field: Field = (name, value, type = "text", props = {}) => (
   <label>
     {t(name)}
     <input name={name} defaultValue={value} type={type} required {...props} />
   </label>
 );
+/** The same class with its names in the chosen language, for display only. */
+const localized = (e: Lesson): Lesson => ({
+  ...e,
+  name: tn(e.name),
+  teacher: tn(e.teacher),
+});
+const nameLists = [
+  "Name",
+  "Location",
+  "Lecturer",
+  "Group",
+  "Program",
+  "Unit",
+  "Year",
+];
 const select = (
   s: string,
   arr: string[],
@@ -278,13 +331,13 @@ const select = (
     <select disabled={disabled} name={id} defaultValue={val}>
       {arr.map((x) => (
         <option key={x} value={x}>
-          {t(x)}
+          {nameLists.includes(s) && x !== "All" ? tn(x) : termName(x)}
         </option>
       ))}
     </select>
   </label>
 );
-const empty = () => <p className="empty">{t("No results")}</p>;
+const empty = (text = "No results") => <p className="empty">{t(text)}</p>;
 const catalogLabels = [
   "Location",
   "Lecturer",
@@ -294,29 +347,37 @@ const catalogLabels = [
   "Unit",
   "Name",
 ];
-const audit = (action: string) => {
+const audit = (action: string, detail: string | number) => {
   db.audit ??= [];
-  db.audit.push({ action, user: names[role], at: Date.now() });
+  db.audit.push({
+    action,
+    detail: String(detail),
+    user: person(),
+    at: Date.now(),
+  });
 };
-const joined = (e: Lesson) =>
-  db.joined.includes(e.id) || db.joined.includes(e.name);
+const joined = (e: Lesson) => {
+  const list = (own() || db).joined;
+  return list.includes(e.id) || list.includes(e.name);
+};
 function toggle(e: Lesson) {
-  db.joined = db.joined.flatMap((k) =>
+  const mine = own() || db;
+  mine.joined = mine.joined.flatMap((k) =>
     typeof k === "string"
       ? db.events
           .filter((x) => x.type === "Elective" && x.name === k)
           .map((x) => x.id)
       : [k],
   );
-  db.joined = joined(e)
-    ? db.joined.filter((k) => k !== e.id)
-    : db.joined.concat(e.id);
+  mine.joined = joined(e)
+    ? mine.joined.filter((k) => k !== e.id)
+    : mine.joined.concat(e.id);
   finish();
 }
 const belongs = (e: Lesson) =>
   role === 2 ||
   (role === 1
-    ? e.teacher === teachers[0]
+    ? e.teacher === lecturer()
     : includesStudent(e) && (e.type !== "Elective" || joined(e)));
 const events = () =>
   db.events
@@ -348,129 +409,112 @@ const urgent = (x: Notice) =>
   +[x.before, x.after].some(
     (e) => e && e.date >= today && e.date <= add(today, 1),
   );
+const pages: Record<string, string> = {
+  Home: "House",
+  Calendar: "CalendarDays",
+  Campus: "MapPin",
+  Notifications: "Bell",
+  Requests: "ClipboardList",
+  Reports: "ChartColumn",
+  Profile: "UserRound",
+  Settings: "UserRound",
+  Assistant: "Sparkles",
+  History: "Clock3",
+};
+const allowed = (p: string) =>
+  p in pages && (p !== "Requests" || role > 0) && (p !== "History" || role > 1);
+const changeLanguage = (i: number) => {
+  lang = i;
+  render();
+};
 function Shell() {
-  let nav = nodes(
-    [
-      "Home",
-      "Calendar",
-      "Campus",
-      "Notifications",
-      "Profile",
-      "Requests",
-      "Reports",
-    ].map((p, i) =>
-      i === 4 || (i === 5 && !role) || (i === 6 && role !== 2)
-        ? ""
-        : btn(
-            p,
-            <>
-              {icon(
-                [
-                  "House",
-                  "CalendarDays",
-                  "MapPin",
-                  "Bell",
-                  "",
-                  "ClipboardList",
-                  "ChartColumn",
-                ][i],
-              )}
-              <span>{t(p)}</span>
-              {i === 3 && !db.muted?.[role] && changes().some(unread) ? (
-                <b className="dot"></b>
-              ) : (
-                ""
-              )}
-            </>,
-            page === p ? "on" : "",
-            p,
-          ),
-    ),
+  const brand = btn(
+    "Home",
+    <>
+      <b className="logo">{icon("CalendarDays")}</b>
+      <strong>GUMed Schedule</strong>
+    </>,
+    "brand",
+    "GUMed Schedule",
+  );
+  const item = (p: string) => (
+    <button
+      type="button"
+      key={p}
+      data-a={p}
+      className={p === "Profile" ? "phoneOnly" : ""}
+      aria-current={
+        page === p || (p === "Profile" && page === "Settings")
+          ? "page"
+          : undefined
+      }
+      onClick={() => dispatch(p)}
+    >
+      {icon(pages[p])}
+      <span>{t(p)}</span>
+      {p === "Notifications" && !muted() && changes().some(unread) ? (
+        <b className="dot">
+          <span className="sr">{t("Unread")}</span>
+        </b>
+      ) : (
+        ""
+      )}
+    </button>
   );
   return (
-    <header>
-      <div className="bar">
-        {role === 2 ? btn("collapse", icon("Menu"), "", "Menu") : ""}
-        {btn(
-          "Home",
-          <>
-            <b className="logo">{icon("CalendarDays")}</b>
-            <strong>
-              GUMed <em>Schedule</em>
-            </strong>
-          </>,
-          "brand",
-        )}
-        <nav>
-          {nav}
-          {btn(
-            "Profile",
-            <>
-              {icon("UserRound")}
-              {t("Profile")}
-            </>,
-            "mobile",
-          )}
-          <div className="navFooter">
-            <span>
-              {icon("Globe")}
-              {t("Language")}
-            </span>
-            <LanguageSwitch
-              value={lang}
-              change={(i) => {
-                lang = i;
-                render();
-              }}
-            />
-          </div>
+    <>
+      <aside className="side">
+        {brand}
+        <nav aria-label={t("Menu")}>
+          {["Home", "Calendar", "Campus", "Notifications"].map(item)}
+          {role ? item("Requests") : ""}
+          {role === 2 ? item("Reports") : ""}
+          {item("Profile")}
         </nav>
-        <div className="tools">
-          <div className="phoneLang">
-            <LanguageSwitch
-              value={lang}
-              change={(i) => {
-                lang = i;
-                render();
-              }}
-            />
-          </div>
-          {btn(
-            "Assistant",
-            icon("Sparkles"),
-            page === "Assistant" ? "on" : "",
-            "Assistant",
-          )}
-          {btn(
-            "search",
-            <>
-              {icon("Search")}
-              <span>{t("Search")}</span>
-            </>,
-            "searchBox",
-            "Search",
-          )}
-          {btn(
-            "Profile",
-            <>
-              <span className="sr">{t("Profile")}</span>
-              <b className="avatar">
-                {names[role]
-                  .split(" ")
-                  .map((n) => n[0])
-                  .join("")}
-              </b>
-              <span>
-                {names[role]}
-                <small>{t(roles[role])} · Demo</small>
-              </span>
-              {icon("ChevronDown")}
-            </>,
-            "profile",
-          )}
+        <div className="navFooter">
+          <LanguageSwitch value={lang} change={changeLanguage} />
         </div>
-      </div>
-    </header>
+      </aside>
+      <header className="top">
+        {role === 2 ? btn("collapse", icon("Menu"), "collapse", "Menu") : ""}
+        {brand}
+        {btn(
+          "search",
+          <>
+            {icon("Search")}
+            <span>{t("Search classes, people and rooms")}</span>
+          </>,
+          "searchBox",
+        )}
+        {btn(
+          "Assistant",
+          <>
+            {icon("Sparkles")}
+            <span>{t("Assistant")}</span>
+          </>,
+          page === "Assistant" ? "assistant on" : "assistant",
+          "Assistant",
+        )}
+        <div className="phoneLang">
+          <LanguageSwitch value={lang} change={changeLanguage} />
+        </div>
+        {btn(
+          "Profile",
+          <>
+            <Avatar name={person()} photo={account?.photo} />
+            <span>
+              {person()}
+              <small>
+                {t(roles[role])}
+                {account ? "" : " (demo)"}
+              </small>
+            </span>
+            <span className="sr">{t("Profile")}</span>
+          </>,
+          ["Profile", "Settings"].includes(page) ? "profile on" : "profile",
+        )}
+      </header>
+    </>
   );
 }
 function Badges({ e }: { e: Lesson }) {
@@ -484,17 +528,18 @@ function Badges({ e }: { e: Lesson }) {
       ) : (
         ""
       )}
-      <span className={`tag c${types.indexOf(e.type)}`}>{t(e.type)}</span>
+      <span className={`tag type c${types.indexOf(e.type)}`}>{t(e.type)}</span>
     </>
   );
 }
+const whereabouts = (e: Lesson) =>
+  look(e).place + (role ? ", " + assigned(e).join(", ") : "");
 function EventCard({ e }: { e: Lesson }) {
-  let k = types.indexOf(e.type);
   return (
     <div className="row">
       {role === 2 ? (
         <input
-          aria-label={`${t("Select")} ${e.name}`}
+          aria-label={`${t("Select")} ${tn(e.name)}`}
           type="checkbox"
           data-id={`${e.id}`}
           key={e.id}
@@ -516,26 +561,48 @@ function EventCard({ e }: { e: Lesson }) {
               </>
             )}
           </span>
-          <b className={`tile c${k}`}>{icon(symbols[k])}</b>
+          <Plate look={look(e)} />
           <span className="grow">
-            <strong>{e.name}</strong>
-            <small>
-              {icon("MapPin")} {room(e)} {role ? " · " + e.group : ""}
-            </small>
+            <strong className={e.cancelled ? "struck" : ""}>
+              {tn(e.name)}
+            </strong>
+            <small>{whereabouts(e)}</small>
           </span>
-          <Badges e={e} />
-          {arrow}
+          <span className="labels">
+            <Badges e={e} />
+          </span>
         </>,
         "event",
       )}
     </div>
   );
 }
+const board = (
+  columns: { date: string; heading?: ReactNode }[],
+  compact = false,
+) => {
+  const list = events();
+  return (
+    <Timetable
+      columns={columns.map((c) => ({
+        ...c,
+        items: list.filter((e) => e.date === c.date).map(localized),
+      }))}
+      compact={compact}
+      today={today}
+      clock={now().slice(11)}
+      movable={role === 2}
+      look={look}
+      badges={(e) => <Badges e={e} />}
+      detail={whereabouts}
+      open={dispatch}
+      t={t}
+    />
+  );
+};
 function Agenda({ d }: { d: string }) {
   const items = events().filter((e) => e.date === d);
   if (!items.length) return empty();
-  const minutes = (v: string) =>
-    Number(v.slice(0, 2)) * 60 + Number(v.slice(3));
   let end: number | undefined;
   return (
     <div className="timeline">
@@ -550,7 +617,7 @@ function Agenda({ d }: { d: string }) {
           const pause =
             gap > 0 ? (
               <div className="pause">
-                {t("Break")} ·{" "}
+                {t("Break")}{" "}
                 {new Intl.NumberFormat(locale, {
                   style: "unit",
                   unit: "minute",
@@ -572,13 +639,18 @@ function Agenda({ d }: { d: string }) {
 }
 let unreadOnly = false;
 const noticeId = (x: { i: number }) => db.changes.length - x.i;
-const unread = (x: { i: number }) =>
-  noticeId(x) > db.read[role] && !db.seen?.[role]?.includes(noticeId(x));
+const unread = (x: { i: number }) => {
+  const mine = own();
+  return (
+    noticeId(x) > (mine ? mine.read : db.read[role]) &&
+    !(mine ? mine.seen : db.seen?.[role])?.includes(noticeId(x))
+  );
+};
 function Inbox() {
   const all = changes(),
     pending = all.filter(unread);
   return (
-    <article>
+    <article className="panel">
       <div className="between">
         <div className="switch">
           {btn("all", t("All"), !unreadOnly ? "active" : "")}
@@ -588,13 +660,15 @@ function Inbox() {
             unreadOnly ? "active" : "",
           )}
         </div>
-        {btn("read", t("Mark all as read"), "link")}
+        {pending.length ? btn("read", t("Mark all as read"), "link") : ""}
       </div>
-      {nodes((unreadOnly ? pending : all).map(note)) || empty()}
+      {nodes((unreadOnly ? pending : all).map(note)) ||
+        empty(unreadOnly ? "You are up to date" : "No changes yet")}
     </article>
   );
 }
 function Week() {
+  const busy = new Set(events().map((e) => e.date));
   return (
     <div className="week">
       {nodes(
@@ -605,12 +679,10 @@ function Week() {
             <>
               {fmt(d, { weekday: "short" })}
               <b>{+d.slice(-2)}</b>
-              <i
-                className={`${events().some((e) => e.date === d) ? "has" : ""}`}
-              ></i>
+              <span className="sr">{fmt(d, { month: "long" })}</span>
+              <i className={busy.has(d) ? "has" : ""}></i>
             </>,
-            day === d ? "active" : "",
-            fmt(d, { weekday: "short" }) + +d.slice(-2) + " " + fmt(d),
+            day === d ? "active" : d === today ? "today" : "",
           );
         }),
       )}
@@ -619,228 +691,256 @@ function Week() {
 }
 const Controls = () => (
   <div className="flex">
-    {btn("prev", icon("ChevronLeft"), "", "Back")}
+    {btn("prev", icon("ChevronLeft"), "", "Earlier")}
     {btn("today", t("Today"), "outline")}
-    {btn("next", arrow, "", "Next")}
+    {btn("next", arrow, "", "Later")}
   </div>
 );
-function Home() {
-  const [view, setView] = useState(0);
-  const strip = React.useRef<HTMLDivElement>(null);
-  const list = events();
-  const upcomingList = list.filter(upcoming).slice(0, 8);
-  const items = list.filter((e) => e.date === day);
-  const views = (
-    <div className="views">
-      {["Class cards", "Daily agenda", "Board"].map((x, i) => (
-        <button
-          key={x}
-          title={t(x)}
-          aria-label={t(x)}
-          aria-pressed={view === i}
-          onClick={() => setView(i)}
-        >
-          {icon(["LayoutGrid", "List", "Columns3"][i])}
-          <span>{t(x)}</span>
-        </button>
-      ))}
-    </div>
-  );
-  return (
-    <>
-      <div className="deskTitle">
-        <h1>{t("Schedule")}</h1>
-        {btn(
-          "electives",
-          <>
-            {icon("GraduationCap")}
-            {t("Elective courses")}
-          </>,
-          "softAction",
-        )}
-        <Controls />
-      </div>
-      {role === 2 ? (
-        <article className="between">
-          {btn("Calendar", t("Schedule") + " · " + events().length)}
-          {btn(
-            "Requests",
-            t("Pending") +
-              " · " +
-              db.jobs.filter((j) => j.status === "Pending").length,
-          )}
-          {btn("inspect", t("Conflicts") + " · " + conflicts(db.events).length)}
-          {btn("resources", t("Resources"), "outline")}
-        </article>
-      ) : (
-        ""
-      )}
-
-      <section className="suggest">
-        <div className="between">
-          <h2>{t("Up next")}</h2>
-          <div>
-            {[-1, 1].map((n) => (
-              <button
-                key={n}
-                aria-label={t(n < 0 ? "Previous class" : "Next class slide")}
-                onClick={() =>
-                  strip.current?.scrollBy({
-                    left:
-                      n *
-                      ((strip.current.firstElementChild?.clientWidth || 280) +
-                        16),
-                    behavior: matchMedia("(prefers-reduced-motion: reduce)")
-                      .matches
-                      ? "instant"
-                      : "smooth",
-                  })
-                }
-              >
-                {icon(n < 0 ? "ChevronLeft" : "ChevronRight")}
-              </button>
-            ))}
+const span = (total: number) =>
+  [
+    Math.floor(total / 60) ? Math.floor(total / 60) + " h" : "",
+    total % 60 ? (total % 60) + " min" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+function countdown(e: Lesson) {
+  const clock = now().slice(11);
+  if (e.date === today && e.start <= clock)
+    return minutes(e.start) === minutes(clock)
+      ? t("Starts now")
+      : t("In progress, ends at") + " " + time(e.end);
+  if (e.date === today)
+    return t("Starts in") + " " + span(minutes(e.start) - minutes(clock));
+  if (e.date === add(today, 1)) return t("Tomorrow");
+  return fmt(e.date, { weekday: "long", day: "numeric", month: "long" });
+}
+/** The next class as a door sign: the room first, then everything else. */
+function NextClass() {
+  const list = events(),
+    stamp = now();
+  const e =
+    list.find(
+      (x) =>
+        !x.cancelled &&
+        !x.async &&
+        x.date === today &&
+        x.date + "T" + x.start <= stamp &&
+        x.date + "T" + x.end > stamp,
+    ) || list.find(upcoming);
+  if (!e) {
+    const ended = !db.events.some((x) => x.date >= today);
+    return (
+      <section className="sign hero toneNone">
+        <div className="signText">
+          <h2>{t("No upcoming classes")}</h2>
+          <p>{t(ended ? "Demo plan ended" : "Check another date")}</p>
+          <div className="signActions">
+            {ended
+              ? btn("reset", t("Reset demo"), "white")
+              : btn("Calendar", t("Open calendar"), "white")}
           </div>
         </div>
-        <div className="nextStrip" ref={strip}>
-          {upcomingList.length
-            ? upcomingList.map((e, i) => (
-                <button
-                  key={e.id}
-                  className={i ? "quick" : "quick hero white"}
-                  onClick={() => dispatch("event:" + e.id)}
-                >
-                  <b className={"tile c" + types.indexOf(e.type)}>
-                    {icon(symbols[types.indexOf(e.type)])}
-                  </b>
-                  <span>
-                    <h2>{e.name}</h2>
-                    <small>
-                      {e.date === today ? t("Today") : fmt(e.date)} · {hours(e)}
-                    </small>
-                    <small>
-                      {room(e)} {role ? " · " + e.group : ""}
-                    </small>
-                  </span>
-                </button>
-              ))
-            : t("No upcoming classes")}
-        </div>
       </section>
-      <div className="deskDate">
-        <h2>{fmt(day, { weekday: "long", day: "numeric", month: "long" })}</h2>
-        {views}
+    );
+  }
+  const l = look(e);
+  const dayList = list.filter(
+      (x) => x.date === e.date && !x.async && !x.cancelled,
+    ),
+    from = Math.min(...dayList.map((x) => minutes(x.start))),
+    to = Math.max(...dayList.map((x) => minutes(x.end))),
+    at = (m: number) => (100 * (m - from)) / (to - from) + "%",
+    current = minutes(stamp.slice(11));
+  return (
+    <section className={"sign hero " + l.tone}>
+      <div className="signRoom">
+        <span>{e.async ? "" : t("Room")}</span>
+        <b className={l.number.length > 4 ? "long" : ""}>{l.number}</b>
+        <span>{l.place}</span>
       </div>
-      {view === 2 ? (
-        <div className="board">
-          {range(4)
-            .map((n) => add(day, n))
-            .map((d) => (
-              <section key={d}>
-                <h2>{fmt(d)}</h2>
-                <Agenda d={d} />
-              </section>
+      <div className="signText">
+        <p className="signWhen">{countdown(e)}</p>
+        <h2>{tn(e.name)}</h2>
+        <p>
+          <strong>{hours(e)}</strong>
+        </p>
+        <p>
+          {t(e.type)}, {role === 1 ? assigned(e).join(", ") : tn(e.teacher)}
+        </p>
+        <div className="signActions">
+          {btn("event:" + e.id, t("View details"), "white")}
+          {e.async
+            ? ""
+            : btn("place:" + places.indexOf(e.place), t("Directions"), "ghost")}
+        </div>
+      </div>
+      {dayList.length > 1 && (
+        <div className="dayRail" aria-hidden="true">
+          {time(dayList.map((x) => x.start).sort()[0])}
+          <span>
+            {dayList.map((x) => (
+              <i
+                key={x.id}
+                className={
+                  x.id === e.id
+                    ? "current"
+                    : x.date + "T" + x.end <= stamp
+                      ? "gone"
+                      : ""
+                }
+                style={{
+                  left: at(minutes(x.start)),
+                  right: `calc(100% - ${at(minutes(x.end))})`,
+                }}
+              />
             ))}
-        </div>
-      ) : (
-        <>
-          <Week />
-          {view === 1 ? (
-            <Agenda d={day} />
-          ) : items.length ? (
-            <div className="folders">
-              {items.map((e) => {
-                const k = types.indexOf(e.type);
-                return (
-                  <button
-                    key={e.id}
-                    className="event folder"
-                    onClick={() => dispatch("event:" + e.id)}
-                  >
-                    <span className="preview">
-                      <span className={"folio c" + k}>{icon(symbols[k])}</span>
-                    </span>
-                    <strong>{e.name}</strong>
-                    <b>{hours(e)}</b>
-                    <small>
-                      {room(e)} {role ? " · " + e.group : ""}
-                    </small>
-                    <span className="labels">
-                      <Badges e={e} />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            empty()
+            {e.date === today && current >= from && current <= to && (
+              <i className="nowMark" style={{ left: at(current) }} />
+            )}
+          </span>
+          {time(
+            dayList
+              .map((x) => x.end)
+              .sort()
+              .at(-1)!,
           )}
-        </>
-      )}
-      <section className="deskUpdates">
-        <div className="between">
-          <h2>{t("Recent changes")}</h2>
-          {btn("Notifications", t("View all"), "link")}
         </div>
-        {nodes(changes().slice(0, 3).map(note)) || empty()}
-      </section>
+      )}
+    </section>
+  );
+}
+function AdminDesk() {
+  const count = (action: string, label: string, n: number) =>
+    btn(
+      action,
+      <>
+        <b>{n}</b>
+        <span>{t(label)}</span>
+      </>,
+      n ? "count busy" : "count",
+    );
+  return (
+    <div className="counts">
+      {count(
+        "Requests",
+        "Requests to review",
+        db.jobs.filter((j) => j.status === "Pending").length,
+      )}
+      {count(
+        "Requests",
+        "Drafts to publish",
+        db.jobs.filter((j) => j.status === "Draft").length,
+      )}
+      {count("inspect", "Conflicts", conflicts(db.events).length)}
+    </div>
+  );
+}
+function Home() {
+  const items = events().filter((e) => e.date === day);
+  return (
+    <>
+      {role === 2 ? <AdminDesk /> : ""}
+      <NextClass />
+      <div className="desk">
+        <article className="panel">
+          <div className="between">
+            <h2>
+              {day === today
+                ? t("Today") +
+                  ", " +
+                  fmt(day, { day: "numeric", month: "long" }).replace(
+                    " ",
+                    "\u00a0",
+                  )
+                : fmt(day, { weekday: "long", day: "numeric", month: "long" })}
+            </h2>
+            <Controls />
+          </div>
+          <Week />
+          {items.length ? board([{ date: day }]) : empty("No classes that day")}
+        </article>
+        <div>
+          <article className="panel">
+            <div className="between">
+              <h2>{t("Recent changes")}</h2>
+              {btn("Notifications", t("View all"), "link")}
+            </div>
+            {nodes(changes().slice(0, 3).map(note)) || empty("No changes yet")}
+          </article>
+          <article className="panel">
+            <h2>{t("Elective courses")}</h2>
+            <p>{t(role ? "Electives staff" : "Not registered")}</p>
+            {btn("electives", t("Browse courses"), "outline")}
+          </article>
+        </div>
+      </div>
     </>
   );
 }
-function note(x: Notice & { i: number }) {
-  let { before: b, after: a, stamp } = x,
-    move = b && b.place !== a.place,
-    clock = b && (b.start !== a.start || b.end !== a.end);
-  let val = (e: Lesson) =>
-    b && !!b.cancelled !== !!a.cancelled
+/** What a change is about, and its value before and after. */
+function difference({ before: b, after: a }: Change) {
+  const status = !!b && !!b.cancelled !== !!a.cancelled,
+    move = !!b && !status && b.place !== a.place,
+    clock = !!b && (b.start !== a.start || b.end !== a.end);
+  const val = (e: Lesson) =>
+    status
       ? t(e.cancelled ? "Cancelled" : "Scheduled")
+      : clock
+        ? time(b?.start === a.start ? e.end : e.start)
+        : b && b.name !== a.name
+          ? tn(e.name)
+          : b && b.teacher !== a.teacher
+            ? tn(e.teacher)
+            : b && b.group !== a.group
+              ? e.group
+              : b && b.type !== a.type
+                ? t(e.type)
+                : fmt(e.date, { month: "short", day: "numeric" });
+  const kind = !b
+    ? "New event"
+    : status
+      ? a.cancelled
+        ? "Cancelled"
+        : "Scheduled"
       : move
-        ? room(e)
+        ? "Room changed"
         : clock
-          ? time(b?.start === a.start ? e.end : e.start)
-          : b && b.name !== a.name
-            ? e.name
-            : b && b.teacher !== a.teacher
-              ? e.teacher
-              : b && b.group !== a.group
-                ? e.group
-                : b && b.type !== a.type
-                  ? t(e.type)
-                  : fmt(e.date, { month: "short", day: "numeric" });
+          ? "Time changed"
+          : "Class changed";
+  return {
+    kind: t(kind),
+    values: b && (
+      <span className="diff">
+        <s>{move ? <Plate look={look(b)} /> : val(b)}</s>
+        {icon("ArrowRight")}
+        {move ? (
+          <>
+            <Plate look={look(a)} /> {look(a).place}
+          </>
+        ) : (
+          val(a)
+        )}
+      </span>
+    ),
+  };
+}
+const shortWhen = (e: Lesson) =>
+  fmt(e.date, { weekday: "short", day: "numeric", month: "short" }) +
+  ", " +
+  (e.async ? t("Asynchronous") : time(e.start));
+function note(x: Notice & { i: number }) {
+  const { kind, values } = difference(x);
   return btn(
     "note:" + x.i,
     <>
-      <b className={`tile ${move ? "orange" : "c0"}`}>
-        {icon(move ? "MapPin" : "Clock3")}
-      </b>
       <span className="grow">
-        <strong>{a.name}</strong>
+        <strong>{tn(x.after.name)}</strong>
         <small>
-          {b
-            ? t(move ? "Room" : clock ? "Time" : "Schedule") +
-              " " +
-              t("changed")
-            : t("New event")}
+          {kind} · {shortWhen(x.after)}
         </small>
-        <div className="diff">
-          {b ? (
-            <>
-              <s>{val(b)}</s>
-              {icon("ArrowRight")}
-            </>
-          ) : (
-            ""
-          )}
-          {val(a)}
-        </div>
+        {values}
       </span>
-      <small>
-        {new Date(stamp).toLocaleTimeString(locale, {
-          hour: "2-digit",
-          minute: "2-digit",
-          hourCycle: "h23",
-        })}
-      </small>
+      <small>{moment(x.stamp)}</small>
     </>,
     unread(x) ? "note unseen" : "note",
   );
@@ -853,79 +953,211 @@ function term(date: string) {
     y = +date.slice(0, 4);
   return m >= 10 || m < 3 ? (m < 3 ? y - 1 : y) + " W" : y + " S";
 }
-function Calendar() {
-  let days =
-    mode === "Day"
-      ? [day]
-      : mode === "Week"
-        ? range(7).map((i) => add(monday(day), i))
-        : Array.from(
-            new Set(
-              events()
-                .filter((e) => e.date >= day)
-                .map((e) => e.date),
-            ),
-          );
+// "2026 W" is the stored filter value; people see "Winter 2026/27".
+function termName(value: string) {
+  const [, y, half] = value.match(/^(\d{4}) ([WS])$/) || [];
+  if (!y) return t(value);
+  return half === "W"
+    ? t("Winter") + " " + y + "/" + String(+y + 1).slice(2)
+    : t("Summer") + " " + y;
+}
+const narrow = matchMedia("(max-width: 760px)");
+function useNarrow() {
+  return React.useSyncExternalStore(
+    (fn) => {
+      narrow.addEventListener("change", fn);
+      return () => narrow.removeEventListener("change", fn);
+    },
+    () => narrow.matches,
+  );
+}
+function MonthGrid() {
+  const list = events(),
+    first = monday(day.slice(0, 8) + "01");
+  // Leave out the last row when it belongs entirely to the next month.
+  const cells = range(42)
+    .map((i) => add(first, i))
+    .filter((d, i) => i < 28 || monday(d).slice(0, 7) === day.slice(0, 7));
   return (
-    <article>
+    <div className="month">
+      {cells.slice(0, 7).map((d) => (
+        <span className="monthDay" key={d}>
+          {fmt(d, { weekday: "short" })}
+        </span>
+      ))}
+      {cells.map((d) => {
+        const items = list.filter((e) => e.date === d);
+        return (
+          <button
+            type="button"
+            key={d}
+            data-a={"date:" + d}
+            className={
+              (d === today ? "today " : "") +
+              (d.slice(0, 7) === day.slice(0, 7) ? "" : "outside")
+            }
+            onClick={() => dispatch("date:" + d)}
+          >
+            <b>{+d.slice(-2)}</b>
+            <span className="sr">{fmt(d, { month: "long" })}</span>
+            {items.slice(0, 4).map((e) => (
+              <small key={e.id} className={look(e).tone}>
+                <span className={e.cancelled ? "struck" : ""}>
+                  {tn(e.name)}
+                </span>
+              </small>
+            ))}
+            {items.length > 4 && <em>+{items.length - 4}</em>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+function WeekGrid() {
+  const small = useNarrow();
+  const [whole, showWhole] = useState(false);
+  const list = events(),
+    busy = new Set(list.map((e) => e.date));
+  const days = range(7).map((i) => add(monday(day), i));
+  if (!days.some((d) => busy.has(d))) return empty("No classes this week");
+  if (small) {
+    // The current week opens on today; the days before it are one tap away.
+    const gone = days.filter(
+      (d) => days.includes(today) && d < today && busy.has(d),
+    );
+    const left = days.filter(
+      (d) => busy.has(d) && (whole || !gone.includes(d)),
+    );
+    return (
+      <>
+        {gone.length > 0 && !whole && (
+          <button
+            type="button"
+            className="outline earlier"
+            onClick={() => showWhole(true)}
+          >
+            {t("Show earlier days")} ({gone.length})
+          </button>
+        )}
+        {left.length ? "" : empty("No more classes this week")}
+        {left.map((d) => (
+          <section className="dayGroup" key={d}>
+            <h3>
+              {fmt(d, { weekday: "long", day: "numeric", month: "long" })}
+            </h3>
+            <Agenda d={d} />
+          </section>
+        ))}
+      </>
+    );
+  }
+  return board(
+    days
+      .filter((d, i) => i < 5 || busy.has(d))
+      .map((d) => ({
+        date: d,
+        heading: btn(
+          "date:" + d,
+          <>
+            {fmt(d, { weekday: "short" })} <b>{+d.slice(-2)}</b>
+            <span className="sr">{fmt(d, { month: "long" })}</span>
+          </>,
+          d === today ? "today" : "",
+        ),
+      })),
+    true,
+  );
+}
+function period() {
+  if (mode === "Month") return fmt(day, { month: "long", year: "numeric" });
+  if (mode !== "Week")
+    return fmt(day, { weekday: "long", day: "numeric", month: "long" });
+  const a = dt(monday(day)),
+    b = dt(add(monday(day), 6));
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).formatRange(a, b);
+}
+function Calendar() {
+  const list = events();
+  const days = [
+    ...new Set(list.filter((e) => e.date >= day).map((e) => e.date)),
+  ];
+  return (
+    <article className="panel calendar">
       <div className="between">
-        <div className="flex wrap">
-          {nodes(
-            ["Day", "Week", "Month", "Agenda"].map((m) =>
-              btn("mode:" + m, t(m), mode === m ? "active" : ""),
-            ),
-          )}
-        </div>
-        {btn("export", "ICS", "outline")}
-        {role ? "" : link("electives", "Elective courses")}
-      </div>
-      <div className="between">
-        <h2>
-          {fmt(
-            day,
-            mode === "Month" ? { month: "long", year: "numeric" } : undefined,
-          )}
-        </h2>
+        <h2>{period()}</h2>
         <Controls />
+        <div className="switch">
+          {["Day", "Week", "Month", "Agenda"].map((m) => (
+            <button
+              type="button"
+              key={m}
+              data-a={"mode:" + m}
+              aria-pressed={mode === m}
+              className={mode === m ? "active" : ""}
+              onClick={() => dispatch("mode:" + m)}
+            >
+              {t(m === "Agenda" ? "List" : m)}
+            </button>
+          ))}
+        </div>
       </div>
       {mode === "Month" ? (
-        <div className="month">
-          {nodes(
-            range(42).map((i) => {
-              let d = add(monday(day.slice(0, 8) + "01"), i);
-              return btn(
-                "date:" + d,
-                <>
-                  {dt(d).getDate()}
-                  {nodes(
-                    events()
-                      .filter((e) => e.date === d)
-                      .map((e) => (
-                        <small className={`c${types.indexOf(e.type)}`}>
-                          {e.name}
-                        </small>
-                      )),
-                  )}
-                </>,
-                d === day ? "on" : "",
-                fmt(d),
-              );
-            }),
-          )}
-        </div>
+        <MonthGrid />
+      ) : mode === "Week" ? (
+        <WeekGrid />
+      ) : mode === "Day" ? (
+        <>
+          <Week />
+          {list.some((e) => e.date === day)
+            ? board([{ date: day }])
+            : empty("No classes that day")}
+        </>
       ) : (
         <>
-          {mode === "Day" ? <Week /> : ""}
+          {role === 2 ? (
+            <div className="bulk">
+              <p>{t("Bulk hint")}</p>
+              {btn(
+                "bulk",
+                t("Edit selected") + " (" + selected.length + ")",
+                "outline",
+              )}
+            </div>
+          ) : (
+            ""
+          )}
           {nodes(
             days.map((d) => (
-              <>
-                {mode !== "Day" && <h3>{fmt(d)}</h3>}
+              <section className="dayGroup">
+                <h3>
+                  {fmt(d, { weekday: "long", day: "numeric", month: "long" })}
+                </h3>
                 <Agenda d={d} />
-              </>
+              </section>
             )),
-          ) || empty()}
+          ) || empty("No classes from this day on")}
         </>
       )}
+      <div className="legend">
+        {places
+          .map((p, i) => ({ p, i }))
+          .filter(({ p }) => list.some((e) => !e.async && e.place === p))
+          .map(({ p, i }) => (
+            <button
+              type="button"
+              key={p}
+              className={tone(i)}
+              onClick={() => dispatch("place:" + i)}
+            >
+              {tn(p)}
+            </button>
+          ))}
+      </div>
     </article>
   );
 }
@@ -947,82 +1179,143 @@ function CommonFilters() {
     ),
   );
 }
-function AdminBar() {
+function Filters() {
+  const active = Object.values(filters).filter((v) => v !== "All").length;
   return (
-    <article className="filters flex wrap">
-      <CommonFilters />
-      {nodes(
-        Object.entries({ place: places, group: groups, teacher: teachers }).map(
-          ([k, a], i) =>
-            select(
-              ["Location", "Group", "Lecturer", "Type"][i],
-              ["All", ...a],
-              filters[k],
-              "filter-" + k,
-            ),
-        ),
-      )}
-      {btn("resources", t("Resources"), "outline")}
-      {btn("copyWeek", t("Copy") + " · " + t("Week"), "outline")}
-      {btn(
-        "new",
-        <>
-          {icon("Plus")}
-          {t("New event")}
-        </>,
-        "primary",
-      )}
-      {btn("bulk", t("Edit") + " (" + selected.length + ")", "outline")}
-      {btn("inspect", t("Conflicts"), "outline")}
-    </article>
+    <details className="filters" key={filterKey}>
+      <summary>
+        {t("Filters")}
+        {active ? " (" + active + ")" : ""}
+      </summary>
+      <div className="filterGrid">
+        <CommonFilters />
+        {role === 2
+          ? nodes(
+              Object.entries({
+                place: places,
+                group: groups,
+                teacher: teachers,
+              }).map(([k, a], i) =>
+                select(
+                  ["Location", "Group", "Lecturer"][i],
+                  ["All", ...a],
+                  filters[k],
+                  "filter-" + k,
+                ),
+              ),
+            )
+          : ""}
+        {active ? btn("clearFilters", t("Clear filters"), "link") : ""}
+      </div>
+    </details>
   );
 }
-function summary(e: Lesson | null) {
-  return e ? (
-    <>
-      <h3>{e.name}</h3>
-      <Badges e={e} />
-      <p>
-        {fmt(e.date)} · {hours(e)}
-      </p>
-      <p>{room(e)}</p>
-      <p>
-        {e.teacher} · {assigned(e).join(", ")}
-      </p>
-      <p>
-        {programOf(e)} · {t("Year")} {yearOf(e)} · {t("Semester")}{" "}
-        {term(e.date)}
-      </p>
-      <p>{e.unit || units[0]}</p>
-      {e.rotation ? (
-        <p>
-          {t("Rotation")}
-          {" · "}
-          {e.rotation}
-        </p>
+function Toolbar() {
+  return (
+    <div className="toolbar">
+      {role === 2 ? (
+        <>
+          {btn(
+            "new",
+            <>
+              {icon("Plus")}
+              {t("New event")}
+            </>,
+            "primary",
+          )}
+          {btn("inspect", t("Conflicts"), "outline")}
+        </>
+      ) : (
+        btn("electives", t("Elective courses"), "outline")
+      )}
+      {btn("export", t("Export"), "outline")}
+      <Filters />
+      {role === 2 ? (
+        <details
+          className="more"
+          onClick={(ev) => {
+            if ((ev.target as HTMLElement).closest("button"))
+              ev.currentTarget.open = false;
+          }}
+        >
+          <summary>{t("More")}</summary>
+          <div>
+            {btn("copyWeek", t("Copy week"))}
+            {btn("resources", t("Resources"))}
+          </div>
+        </details>
       ) : (
         ""
       )}
-      <p>{e.notes || ""}</p>
-      {e.registration && /^https?:\/\//.test(e.registration) ? (
-        <p>
-          <a href={`${e.registration}`} target="_blank" rel="noopener">
-            {t("Registration link")}
-          </a>
-        </p>
-      ) : (
-        ""
-      )}
-      {e.url && /^https?:\/\//.test(e.url) ? (
-        <a href={`${e.url}`} target="_blank" rel="noopener">
-          {t("Online link")}
-        </a>
-      ) : (
-        ""
-      )}
-    </>
+    </div>
+  );
+}
+const external = (url: string | undefined, label: string) =>
+  url && /^https?:\/\//.test(url) ? (
+    <a href={url} target="_blank" rel="noopener">
+      {t(label)}
+    </a>
   ) : (
-    "—"
+    ""
+  );
+function factRows(e: Lesson): [string, ReactNode][] {
+  return [
+    ["Date", fmt(e.date)],
+    ["Time", hours(e)],
+    ["Location", room(e).replace(" · ", ", ")],
+    ["Lecturer", tn(e.teacher)],
+    ["Group", assigned(e).join(", ")],
+    ["Rotation", e.rotation],
+    [
+      "Program",
+      tn(programOf(e)) + ", " + t("Year").toLowerCase() + " " + yearOf(e),
+    ],
+    ["Semester", termName(term(e.date))],
+    ["Unit", tn(e.unit || units[0])],
+    ["Notes", e.notes],
+    [
+      "Links",
+      nodes([
+        external(e.registration, "Registration link"),
+        external(e.url, "Online link"),
+      ]),
+    ],
+  ];
+}
+/** Lists the details of a class and marks those that differ from another one. */
+function facts(e: Lesson, other?: Lesson | null) {
+  const rest = other ? new Map(factRows(other)) : null;
+  return (
+    <dl>
+      {factRows(e)
+        .filter(([k, v]) => v || rest?.get(k))
+        .map(([k, v]) => (
+          <div
+            key={k}
+            className={
+              rest && k !== "Links" && (rest.get(k) || "") !== (v || "")
+                ? "differs"
+                : ""
+            }
+          >
+            <dt>{t(k)}</dt>
+            <dd>{v || "–"}</dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+function summary(e: Lesson | null, other?: Lesson | null) {
+  return e ? (
+    <div className="summary">
+      <h3>{tn(e.name)}</h3>
+      <div className="labels">
+        <Badges e={e} />
+      </div>
+      {facts(e, other)}
+    </div>
+  ) : (
+    t("New event")
   );
 }
 function compare(x: Change) {
@@ -1030,23 +1323,20 @@ function compare(x: Change) {
     <>
       <div className="compare">
         <section>
-          {t("Previous")}
-          {summary(x.before)}
+          <span className="when">{t("Previous")}</span>
+          {summary(x.before, x.after)}
         </section>
         <section>
-          {t("Updated")}
-          {summary(x.after)}
+          <span className="when">{t("Updated")}</span>
+          {summary(x.after, x.before)}
         </section>
       </div>
       <p>
-        {t("Reason")} · {x.reason}
-      </p>
-      <p>
-        {t("Unit")} · {x.after.unit || units[0]}
+        {t("Reason")}: {tn(x.reason)}
       </p>
       {x.stamp ? (
         <p>
-          {t("Published")} · {new Date(x.stamp).toLocaleString(locale)}
+          {t("Published")}: {moment(x.stamp)}
         </p>
       ) : (
         ""
@@ -1078,8 +1368,11 @@ function conflicts(arr: Lesson[]) {
           ids: [a.id, b.id],
           html: (
             <p className="danger">
-              {fmt(a.date)} · {a.name} / {b.name} ·{" "}
-              {keys.map((k) => a[k]).join(", ")}
+              <strong>
+                {tn(a.name)}, {tn(b.name)}
+              </strong>
+              {fmt(a.date)}, {hours(a)}. {t("Shared")}:{" "}
+              {keys.map((k) => tn(a[k])).join(", ")}
             </p>
           ),
         });
@@ -1093,13 +1386,12 @@ function mergeDrafts(ids: number[]) {
     return modal("Conflicts", t("Schedule"));
   db.jobs = db.jobs.filter((_, i) => !ids.includes(i));
   db.jobs.unshift({ author: 2, status: "Draft", items });
-  audit(t("Merge drafts") + " · " + items.length);
+  audit("Merge drafts", items.length);
   finish();
   jobPanel(0);
 }
-function jobPanel(i: number) {
-  let j = db.jobs[i],
-    ids = j.items.map((x) => x.after.id),
+function review(j: Job) {
+  const ids = j.items.map((x) => x.after.id),
     arr = db.events
       .filter((e) => !ids.includes(e.id))
       .concat(j.items.map((x) => x.after));
@@ -1120,6 +1412,15 @@ function jobPanel(i: number) {
     (x) =>
       x.before && JSON.stringify(get(x.before.id)) !== JSON.stringify(x.before),
   );
+  return { errors, stale };
+}
+const blocked = (j: Job) => {
+  const { errors, stale } = review(j);
+  return stale || !!errors;
+};
+function jobPanel(i: number) {
+  const j = db.jobs[i],
+    { errors, stale } = review(j);
   modal(
     "Preview",
     <>
@@ -1153,7 +1454,17 @@ function editor(ids: number[], copy = false, target = "") {
   modal(
     !ids.length || copy ? "New event" : role === 1 ? "Request change" : "Edit",
     <>
-      {nodes(editing.map(summary))}
+      {multi ? (
+        <ul>
+          {editing.map((x) => (
+            <li key={x.id}>
+              {tn(x.name)}, {fmt(x.date)}, {hours(x)}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        ""
+      )}
       <form
         className="form"
         onChange={(ev) => {
@@ -1171,14 +1482,14 @@ function editor(ids: number[], copy = false, target = "") {
       >
         <datalist id="subjects">
           {catalogs.subjects.map((n) => (
-            <option key={n} value={n} />
+            <option key={n} value={tn(n)} />
           ))}
         </datalist>
         {multi ? (
           ""
         ) : (
           <>
-            {field("Name", e.name, "text", {
+            {field("Name", tn(e.name), "text", {
               list: "subjects",
               disabled: copy && role === 1,
               pattern: ".*\\S.*",
@@ -1263,8 +1574,7 @@ function editor(ids: number[], copy = false, target = "") {
         )}
         {field("Reason", "", "text", { pattern: ".*\\S.*" })}
         <button className="primary">
-          {t(role === 1 ? "Request change" : "Save")} ·{" "}
-          {t(role === 1 ? "Pending" : "Draft")}
+          {t(role === 1 ? "Send request" : "Save draft")}
         </button>
       </form>
     </>,
@@ -1291,22 +1601,22 @@ function submit(ev: React.FormEvent) {
         (x) => x.name === v.Name || (x.from <= v.To && v.From <= x.to),
       )
     )
-      return modal("Conflicts", t("Semester"));
+      return fail(form, t("Term problem"));
     db.terms.push({ name: v.Name, from: v.From, to: v.To });
-    audit(t("Semester") + " · " + v.Name);
+    audit("Semester", v.Name);
     return finish();
   }
   if (form.id === "catalog" || form.id === "location") {
     if (role !== 2) return;
     const k = form.dataset.key || "places",
       i = Number(form.dataset.index),
-      name = v.Name.trim();
+      name = storedName(v.Name.trim());
     if (
       !name ||
       /[<>&"\\]/.test(name + (v.Room || "")) ||
       ((k !== "places" || i === places.length) && catalogs[k].includes(name))
     )
-      return modal("Conflicts", name);
+      return fail(form, t("Name problem"));
     if (k === "places") {
       db.locations ??= {};
       db.locations[i] = {
@@ -1325,7 +1635,7 @@ function submit(ev: React.FormEvent) {
       db.catalogs[k].push(name);
       catalogs[k].push(name);
     }
-    audit(t("Resources") + " · " + name);
+    audit("Resources", name);
     return finish();
   }
   if (form.id === "copyWeek") {
@@ -1342,7 +1652,7 @@ function submit(ev: React.FormEvent) {
         },
         reason: v.Reason,
       }));
-    if (!items.length) return modal("Copy", empty());
+    if (!items.length) return fail(form, t("Empty week"));
     db.jobs.unshift({ items, author: 2, status: "Draft" });
     page = "Requests";
     finish();
@@ -1371,10 +1681,12 @@ function submit(ev: React.FormEvent) {
         ? editing
         : range(+v.Weekly).map(() => null);
   if (role === 1 && sources.some((a) => a && !belongs(a)))
-    return modal("Group", t("Entire series") + " · " + t("Administrator"));
+    return fail(form, t("Series problem"));
   let items = sources.map((a, i) => {
     const common = {
-      cancelled: !!v.cancelled,
+      // An untouched box must not cancel or restore the other selected classes.
+      cancelled:
+        a && !!v.cancelled === !!e.cancelled ? !!a.cancelled : !!v.cancelled,
       place: multi && a && e.place === v.Location ? a.place : v.Location,
       teacher: multi && a && e.teacher === v.Lecturer ? a.teacher : v.Lecturer,
     };
@@ -1396,7 +1708,7 @@ function submit(ev: React.FormEvent) {
             unit: v.Unit,
             notes: v.Notes,
             url: v["Online link"],
-            name: v.Name.trim(),
+            name: storedName(v.Name.trim()),
             date: add(
               v.Date,
               a ? Math.round((+dt(a.date) - +dt(e.date)) / 86400000) : 7 * i,
@@ -1408,8 +1720,10 @@ function submit(ev: React.FormEvent) {
             group: v.Group,
             async: !!v.async,
             series: a ? a.series : +v.Weekly > 1 ? id : null,
-            done: a?.done || false,
+            done: false,
           };
+    // A completed class moved to a later time is no longer completed.
+    after.done = !!a?.done && after.date + "T" + after.end <= now();
     return { before: a, after, reason: v.Reason };
   });
   if (
@@ -1432,17 +1746,19 @@ function submit(ev: React.FormEvent) {
         ),
     )
   )
-    return modal("Schedule", t("No results"));
+    return fail(form, t("Nothing changed"));
   if (
     items.some(
       ({ after: x }) =>
         !x.async && (!validTime(x.date, x.start) || !validTime(x.date, x.end)),
     )
   )
-    return modal("Invalid time", t("Invalid time"));
+    return fail(form, t("Invalid time"));
   db.jobs.unshift({
     items,
     author: role,
+    ...(account && { by: account.id }),
+    who: person(),
     status: role === 1 ? "Pending" : "Draft",
   });
   selected = [];
@@ -1456,14 +1772,15 @@ const duration = (e: Lesson) =>
   (+instant(e.date, e.end) - +instant(e.date, e.start)) / 3600000;
 function Report() {
   let data = reports();
+  const [every, showEvery] = useState(false);
+  const rows = data.filter((e) => detail !== "Completed" || e.done);
   const totals = (label: string, key: (x: Lesson) => string) => (
     <>
       <h3>{t(label)}</h3>
       {nodes(
         [...new Set(data.map(key))].map((k) => (
           <p>
-            {k}
-            {" · "}
+            {tn(k)}:{" "}
             {data
               .filter((x) => key(x) === k)
               .reduce((a, e) => a + duration(e), 0)
@@ -1476,24 +1793,36 @@ function Report() {
   );
   const period = (e: Lesson) => e.date >= from && e.date <= to;
   return (
-    <article>
-      <div className="flex wrap">
+    <article className="panel report">
+      <div className="reportBar">
         {field("From", from, "date")}
         {field("To", to, "date")}
-        {btn("csv", "CSV", "primary")}
-        {btn("print", t("Print"))}
+        {btn("csv", t("Download CSV"), "primary")}
+        {btn("print", t("Print"), "outline")}
       </div>
       <div>
-        <h3>
-          {t("Schedule")} · {data.length} · {t("Elective")} ·{" "}
-          {data.filter((x) => x.type === "Elective").length}
-        </h3>
-        <p>
-          {t("Recent changes")} ·{" "}
-          {changes().filter((x) => period(x.after)).length} · {t("Cancelled")} ·{" "}
-          {events().filter((x) => period(x) && x.cancelled).length} ·{" "}
-          {t("Conflicts")} · {conflicts(data).length}
-        </p>
+        <dl className="figures">
+          {(
+            [
+              ["Classes", data.length],
+              [
+                "Elective courses",
+                data.filter((x) => x.type === "Elective").length,
+              ],
+              ["Changes", changes().filter((x) => period(x.after)).length],
+              [
+                "Cancelled",
+                events().filter((x) => period(x) && x.cancelled).length,
+              ],
+              ["Conflicts", conflicts(data).length],
+            ] as const
+          ).map(([k, n]) => (
+            <div key={k}>
+              <dt>{t(k)}</dt>
+              <dd>{n}</dd>
+            </div>
+          ))}
+        </dl>
         <details>
           <summary>{t("Hours by subject")}</summary>
           {totals("Name", (x) => x.name)}
@@ -1508,21 +1837,24 @@ function Report() {
           )}
         </details>
       </div>
-      <div className="compare">
+      <div className="metrics">
         {nodes(
           ["Planned", "Completed"].map((m, i) =>
             btn(
               "metric:" + m,
               <>
-                {t(m)} · {t("Hours")}
-                <h2>
+                {t(i ? "Completed hours" : "Planned hours")}
+                <strong>
                   {data
                     .reduce((s, e) => s + (!i || e.done ? duration(e) : 0), 0)
                     .toLocaleString(locale)}
-                </h2>
-                Σ ({t("To")} − {t("From")}) · {t(i ? "Completed" : "All")}
+                </strong>
+                <small>{t(i ? "Show completed" : "Show all")}</small>
               </>,
-              detail === m ? "on" : "outline",
+              "metric" +
+                (detail === m || (!i && detail !== "Completed")
+                  ? " chosen"
+                  : ""),
             ),
           ),
         )}
@@ -1539,70 +1871,341 @@ function Report() {
             </tr>
           </thead>
           <tbody>
-            {nodes(
-              data
-                .filter((e) => detail !== "Completed" || e.done)
-                .map((e) => (
-                  <tr>
-                    <td>{btn("event:" + e.id, e.name, "link")}</td>
-                    <td>{fmt(e.date)}</td>
-                    <td>{duration(e).toLocaleString(locale)}</td>
-                    <td>{e.done ? "✓" : "—"}</td>
-                  </tr>
-                )),
-            )}
+            {rows.map((e, i) => (
+              // Rows that are not shown still print.
+              <tr key={e.id} className={i > 9 && !every ? "extra" : ""}>
+                <td>{btn("event:" + e.id, tn(e.name), "link")}</td>
+                <td>
+                  {fmt(e.date, {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                  })}
+                </td>
+                <td>{duration(e).toLocaleString(locale)}</td>
+                <td>{e.done ? "✓" : "—"}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
+      {rows.length > 10 && (
+        <button
+          type="button"
+          className="outline showRows"
+          onClick={() => showEvery(!every)}
+        >
+          {every
+            ? t("Show fewer")
+            : t("Show all rows") + " (" + rows.length + ")"}
+        </button>
+      )}
     </article>
   );
 }
 function Campus() {
   const [query, setQuery] = useState("");
   const directory = loc();
-  return (
-    <article>
-      {role === 2 &&
-        btn("locationEdit:" + places.length, t("Location") + " +", "primary")}
-      <label>
-        {t("Search")}
-        <input
-          type="search"
-          value={query}
-          onChange={(ev) => setQuery(ev.currentTarget.value)}
-        />
-      </label>
-      <p>Demo · {t("Location")}</p>
-      {nodes(
-        places.map((_, i) =>
-          directory
-            .label(i)
-            .toLocaleLowerCase()
-            .includes(query.toLocaleLowerCase())
-            ? btn(
-                "place:" + i,
-                <>
-                  {icon("Building2")}
-                  {directory.label(i)}
-                  {arrow}
-                </>,
-                "row place",
-              )
-            : null,
-        ),
-      ) || empty()}
-    </article>
-  );
-}
-function Body() {
   const next = events().find(upcoming);
   const location = next
     ? db.locations?.[places.indexOf(next.place)]
     : undefined;
+  // What waits for you in each building, at a glance.
+  const ahead = events().filter(upcoming);
+  const wanted = query.trim().toLocaleLowerCase();
+  const found = places
+    .map((name, i) => ({ name: tn(name), i }))
+    .filter(({ i }) =>
+      [directory.label(i), ...bothNames(places[i])]
+        .join(" ")
+        .toLocaleLowerCase()
+        .includes(wanted),
+    );
+  return (
+    <div className="desk">
+      <article className="panel">
+        <div className="reportBar">
+          <label>
+            {t("Find a building or room")}
+            <input
+              type="search"
+              name="Search"
+              placeholder={t("Building or number")}
+              value={query}
+              onChange={(ev) => setQuery(ev.currentTarget.value)}
+            />
+          </label>
+          {role === 2 &&
+            btn(
+              "locationEdit:" + places.length,
+              <>
+                {icon("Plus")}
+                {t("Add location")}
+              </>,
+              "primary",
+            )}
+        </div>
+        <div className="doors">
+          {nodes(
+            found.map(({ name, i }) =>
+              btn(
+                "place:" + i,
+                <>
+                  <Plate
+                    big
+                    look={{
+                      number: directory.number(i),
+                      place: name,
+                      tone: tone(i),
+                    }}
+                  />
+                  <span>
+                    <strong>{name}</strong>
+                    <small>
+                      {t("Room")} {directory.number(i)}
+                      {directory.floor(i)
+                        ? ", " +
+                          t("Floor").toLowerCase() +
+                          " " +
+                          directory.floor(i)
+                        : ""}
+                    </small>
+                    {nodes(
+                      ahead
+                        .filter((e) => e.place === places[i])
+                        .slice(0, 1)
+                        .map((e) => (
+                          <small className="ahead">
+                            {shortWhen(e)}: {tn(e.name)}
+                          </small>
+                        )),
+                    )}
+                  </span>
+                </>,
+                "door",
+              ),
+            ),
+          )}
+        </div>
+        {found.length ? "" : empty()}
+      </article>
+      <Route
+        key={next?.id}
+        lang={lang}
+        address={location?.verified ? location.address || "" : ""}
+        label={
+          next
+            ? tn(next.name) + ", " + room(next).replace(" · ", ", ")
+            : t("No upcoming classes")
+        }
+      />
+    </div>
+  );
+}
+/** Who is signed in, above both parts of the profile. */
+function Person() {
+  return (
+    <article className="panel person">
+      <Avatar name={person()} photo={account?.photo} />
+      <div>
+        <h2>{person()}</h2>
+        <p>
+          {[
+            t(roles[role]),
+            role === 0
+              ? tn(programOf({ group: studentGroup() })) +
+                ", " +
+                t("Group").toLowerCase() +
+                " " +
+                studentGroup()
+              : role === 1 && account
+                ? tn(lecturer())
+                : "",
+            account ? account.email : t("Demo account"),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </div>
+      <div className="flex">
+        {account ? "" : btn("accounts", t("Change role"), "outline")}
+        {btn("logout", t("Logout"), "outline")}
+      </div>
+      <div className="switch">
+        {["Profile", "Settings"].map((p) => (
+          <button
+            type="button"
+            key={p}
+            data-a={p}
+            aria-pressed={page === p}
+            className={page === p ? "active" : ""}
+            onClick={() => dispatch(p)}
+          >
+            {t(p === "Profile" ? "Overview" : "Preferences")}
+          </button>
+        ))}
+      </div>
+    </article>
+  );
+}
+function Dashboard() {
+  const items = events().filter((e) => !e.cancelled);
+  const waiting = (status: string) =>
+    visibleJobs().filter((j) => j.status === status).length;
+  const news = {
+    action: "Notifications",
+    label: "Unread changes",
+    value: changes().filter(unread).length,
+  };
+  return (
+    <Overview
+      items={items}
+      campus={role === 2}
+      now={now()}
+      term={t("Semester") + " " + termName(term(today))}
+      termOf={term}
+      figures={
+        role === 2
+          ? [
+              {
+                action: "Requests",
+                label: "Requests to review",
+                value: waiting("Pending"),
+              },
+              {
+                action: "Requests",
+                label: "Drafts to publish",
+                value: waiting("Draft"),
+              },
+              news,
+            ]
+          : [
+              {
+                action: "Calendar",
+                label: "Classes left this week",
+                value: items.filter(
+                  (e) => upcoming(e) && monday(e.date) === monday(today),
+                ).length,
+              },
+              news,
+              role
+                ? {
+                    action: "Requests",
+                    label: "Requests waiting",
+                    value: waiting("Pending"),
+                  }
+                : {
+                    action: "electives",
+                    label: "Electives in your plan",
+                    value: items.filter((e) => e.type === "Elective").length,
+                  },
+            ]
+      }
+      t={t}
+      tn={tn}
+      locale={locale}
+      look={look}
+      open={dispatch}
+    >
+      <article className="panel">
+        <h2>{t("More")}</h2>
+        <div className="links">
+          {nodes(
+            (
+              [
+                ["electives", "GraduationCap", "Elective courses"],
+                ["Reports", "ChartColumn", "Reports"],
+                ...(role ? [["Campus", "MapPin", "Campus"]] : []),
+                ["Assistant", "Sparkles", "Assistant"],
+                ...(role === 2
+                  ? [
+                      ["resources", "Building2", "Resources"],
+                      ["History", "Clock3", "History"],
+                    ]
+                  : []),
+              ] as [string, string, string][]
+            ).map(([a, i, label]) =>
+              btn(
+                a,
+                <>
+                  {icon(i)}
+                  {t(label)}
+                  {arrow}
+                </>,
+                "wide",
+              ),
+            ),
+          )}
+        </div>
+      </article>
+    </Overview>
+  );
+}
+function Preferences() {
+  return (
+    <div className="settings">
+      <article className="panel">
+        <h2>{t("View")}</h2>
+        {role === 0 && !account
+          ? select("Group", groups, studentGroup(), "membership")
+          : ""}
+        {select("Appearance", ["System", "Light", "Dark"], theme)}
+        <label className="toggle">
+          <span>
+            {t("Notify")}
+            <small>{t("Notify hint")}</small>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            name="notify"
+            defaultChecked={!muted()}
+          />
+        </label>
+      </article>
+      {account ? (
+        <Settings
+          account={account}
+          groups={groups}
+          teachers={teachers}
+          t={t}
+          tn={tn}
+          changed={(next) => {
+            account = next;
+            render();
+          }}
+          removed={() => {
+            delete db.people?.[account!.id];
+            save();
+            dispatch("logout");
+          }}
+        />
+      ) : (
+        <article className="panel">
+          <h2>{t("Your own account")}</h2>
+          <p>{t("Own account hint")}</p>
+          {btn("register", t("Create an account"), "primary")}
+        </article>
+      )}
+      <article className="panel">
+        <h2>{t("Demo data")}</h2>
+        <p>{t("Demo data hint")}</p>
+        {btn("reset", t("Reset demo"), "outline")}
+      </article>
+    </div>
+  );
+}
+function Body() {
   const describe = (e: Lesson) =>
-    [e.name, fmt(e.date), hours(e), room(e), e.cancelled ? t("Cancelled") : ""]
+    [
+      tn(e.name),
+      fmt(e.date),
+      hours(e),
+      room(e).replace(" · ", ", "),
+      e.cancelled ? t("Cancelled") : "",
+    ]
       .filter(Boolean)
-      .join(" · ");
+      .join(", ");
 
   switch (page) {
     case "Home":
@@ -1614,87 +2217,39 @@ function Body() {
     case "Assistant":
       return (
         <Companion
+          key={lang}
           lang={lang}
           role={role}
           today={today}
           items={events()}
           describe={describe}
+          tn={tn}
           icon={icon}
           open={dispatch}
         />
       );
     case "Profile":
+    case "Settings":
       return (
-        <div className="person">
-          <aside>
-            <b className="avatar">
-              {names[role]
-                .split(" ")
-                .map((w) => w[0])
-                .join("")}
-            </b>
-            <h2>{names[role]}</h2>
-            <p>Demo · {t(roles[role])} · Europe/Warsaw</p>
-            {btn(
-              "Assistant",
-              <>
-                {icon("Sparkles")}
-                {t("Assistant")}
-              </>,
-              "outline",
-            )}
-            <a href="#walk">{t("Walking route")} ↓</a>
-          </aside>
-          <section>
-            <div className="views">
-              {btn("Calendar", t("Calendar"))}
-              {btn("Campus", t("Campus"))}
-              {btn("Notifications", t("Notifications"))}
-            </div>
-            <article>
-              {role === 2 ? btn("resources", t("Resources"), "primary") : ""}
-              {btn("electives", t("Elective courses"), "outline")}
-              <label>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  name="notify"
-                  defaultChecked={!db.muted?.[role]}
-                />
-                {t("Notify")}
-              </label>
-              {btn("Reports", t("Reports"), "outline")}
-              {role === 0
-                ? select("Group", groups, studentGroup(), "membership")
-                : ""}
-
-              {select("Appearance", ["System", "Light", "Dark"], theme)}
-              <p>
-                {btn("accounts", t("Select account"), "primary")}
-                {btn("logout", t("Logout"))}
-                {btn("reset", t("Reset demo"))}
-              </p>
-            </article>
-            <Route
-              key={next?.id}
-              lang={lang}
-              address={location?.verified ? location.address || "" : ""}
-              label={next ? describe(next) : t("No upcoming classes")}
-            />
-          </section>
-        </div>
+        <>
+          <Person />
+          {page === "Profile" ? <Dashboard /> : <Preferences />}
+        </>
       );
     case "History":
       return (
-        <article>
+        <article className="panel">
           {nodes(
             [...(db.audit || [])].reverse().map((x) => (
               <p>
-                {new Date(x.at).toLocaleString(locale)}
-                {" · "}
-                {x.action}
-                {" · "}
-                {x.user}
+                <strong>
+                  {x.detail === undefined
+                    ? x.action.replace(" · ", ": ")
+                    : t(x.action) + ": " + tn(x.detail)}
+                </strong>
+                <small>
+                  {x.user}, {moment(x.at)}
+                </small>
               </p>
             )),
           )}
@@ -1705,8 +2260,10 @@ function Body() {
       return <Report />;
     case "Requests":
       return (
-        <article>
-          {role === 1 ? link("electives", "Elective courses") : ""}
+        <article className="panel">
+          {role === 1
+            ? btn("electives", t("Propose an elective date"), "outline")
+            : ""}
           <section id="requests">
             <Requests
               jobs={visibleJobs()}
@@ -1714,7 +2271,28 @@ function Body() {
               t={t}
               locale={locale}
               merge={mergeDrafts}
+              tn={tn}
               open={(i) => dispatch("job:" + i)}
+              difference={(j) => {
+                const x = j.items[0],
+                  { kind, values } = difference(x);
+                return (
+                  <>
+                    <small>
+                      {kind} · {shortWhen(x.after)}
+                    </small>
+                    {values}
+                    <small>
+                      {[
+                        j.who || (j.author == null ? "" : names[j.author]),
+                        t("Reason").toLowerCase() + ": " + tn(x.reason),
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </small>
+                  </>
+                );
+              }}
             />
           </section>
         </article>
@@ -1729,17 +2307,17 @@ function dragStart(ev: React.DragEvent) {
   );
   if (a && role === 2) ev.dataTransfer.setData("text/plain", a.dataset.a!);
 }
+const dropDate = (target: EventTarget) => {
+  const el = (target as HTMLElement).closest<HTMLElement>(
+    '[data-drop],[data-a^="date:"]',
+  );
+  return el?.dataset.drop || el?.dataset.a?.slice(5);
+};
 function dragOver(ev: React.DragEvent) {
-  if (
-    role === 2 &&
-    (ev.target as HTMLElement).closest<HTMLElement>('[data-a^="date:"]')
-  )
-    ev.preventDefault();
+  if (role === 2 && dropDate(ev.target)) ev.preventDefault();
 }
 function drop(ev: React.DragEvent) {
-  const target = (ev.target as HTMLElement).closest<HTMLElement>(
-      '[data-a^="date:"]',
-    ),
+  const target = dropDate(ev.target),
     value = ev.dataTransfer.getData("text/plain");
   if (
     role === 2 &&
@@ -1748,31 +2326,53 @@ function drop(ev: React.DragEvent) {
     get(value.slice(6))
   ) {
     ev.preventDefault();
-    editor([+value.slice(6)], false, target.dataset.a!.slice(5));
+    editor([+value.slice(6)], false, target);
   }
 }
+// Every page has its own address, so Back, reload and bookmarks work.
+let routed = false;
+function route() {
+  const next = location.hash.slice(2);
+  if (allowed(next)) page = next;
+}
+window.addEventListener("popstate", () => {
+  if (!location.hash.startsWith("#/")) return;
+  route();
+  dialog.close();
+  render();
+});
 function render() {
   t = translate(lang);
-  locale = languages[lang].toLowerCase();
-  document.documentElement.lang = locale;
+  tn = translateName(lang);
+  locale = localeOf(lang);
+  document.documentElement.lang = languages[lang].toLowerCase();
+  document.title = t(page) + " | GUMed Schedule";
+  if (location.hash !== "#/" + page)
+    history[routed ? "pushState" : "replaceState"](null, "", "#/" + page);
+  routed = true;
   document.body.className =
+    (role ? "staff " : "") +
     (role === 2 ? "admin " : "") +
     (collapsed ? "mini " : "") +
     (theme === "Dark" ||
     (theme === "System" && matchMedia("(prefers-color-scheme:dark)").matches)
       ? "dark"
       : "");
+  const slide = shown && shown !== page ? menuMark() : null;
+  shown = page;
   flushSync(() => {
     revision++;
     notifyView?.();
   });
+  if (slide) arrive(slide());
 }
+let shown = "";
 function visibleJobs() {
   return role === 2
     ? db.jobs
     : db.jobs.filter(
         (j) =>
-          j.author === 1 ||
+          (j.author === 1 && (j.by || "") === (account?.id || "")) ||
           (j.author == null &&
             j.items.some((x) => x.before && belongs(x.before)) &&
             j.status !== "Draft"),
@@ -1793,8 +2393,7 @@ function Application() {
   return (
     <div
       key={page + role}
-      className={page === "Home" ? "workspace desk" : "workspace"}
-      style={{ display: "contents" }}
+      className="workspace"
       onChange={handleChange}
       onDragStart={dragStart}
       onDragOver={dragOver}
@@ -1807,27 +2406,18 @@ function Application() {
             {page === "Home"
               ? t(now().slice(11, 13) < "12" ? "Good morning" : "Welcome") +
                 ", " +
-                names[role].split(" ")[0]
-              : t(page)}
+                person().split(" ")[0]
+              : t(page === "Settings" ? "Profile" : page)}
           </h1>
-          <div>
-            {icon("CalendarDays")} {fmt(today)}
-          </div>
-        </div>
-        {["Calendar", "Reports"].includes(page) ? (
-          role === 2 ? (
-            <AdminBar />
+          {page === "Calendar" ? <Toolbar /> : ""}
+          {page === "Reports" ? (
+            <div className="toolbar">
+              <Filters />
+            </div>
           ) : (
-            <details>
-              <summary>{t("Search")}</summary>
-              <div className="flex wrap">
-                <CommonFilters />
-              </div>
-            </details>
-          )
-        ) : (
-          ""
-        )}
+            ""
+          )}
+        </div>
         <Body />
       </main>
     </div>
@@ -1843,14 +2433,49 @@ function finish() {
   clearTimeout(timer);
   timer = window.setTimeout(() => toastRoot.render(null), 2000);
 }
+function download(name: string, type: string, content: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+// Shows the problem inside the open form, so nothing typed so far is lost.
+function fail(form: HTMLFormElement, text: string) {
+  let box = form.querySelector<HTMLElement>(".formError");
+  if (!box) {
+    box = document.createElement("p");
+    box.className = "formError";
+    box.setAttribute("role", "alert");
+    form.append(box);
+  }
+  box.textContent = text;
+  box.scrollIntoView({ block: "nearest" });
+}
+// A click on the dimmed page closes the dialog, unless a form is open in it.
+dialog.addEventListener("mousedown", (ev) => {
+  if (ev.target === dialog && !dialog.querySelector("form")) {
+    const box = dialog.getBoundingClientRect();
+    if (
+      ev.clientX < box.left ||
+      ev.clientX > box.right ||
+      ev.clientY < box.top ||
+      ev.clientY > box.bottom
+    )
+      dialog.close();
+  }
+});
+document.addEventListener("click", (ev) => {
+  const menu = root.querySelector<HTMLDetailsElement>(".more[open]");
+  if (menu && !menu.contains(ev.target as Node)) menu.open = false;
+});
 let modalKey = 0;
 function modal(title: string, html: ReactNode) {
   flushSync(() =>
     modalRoot.render(
       <div
         key={++modalKey}
-        className={page === "Home" ? "workspace desk" : "workspace"}
-        style={{ display: "contents" }}
+        className="dialogBody"
         onChange={handleChange}
         onSubmit={submit}
       >
@@ -1862,7 +2487,7 @@ function modal(title: string, html: ReactNode) {
       </div>,
     ),
   );
-  dialog.classList.toggle("drawer", title === "Schedule");
+  dialog.classList.toggle("drawer", title === "View details");
   dialog.setAttribute("aria-labelledby", "title");
   dialog.showModal();
   dialog.querySelector("button")!.focus();
@@ -1872,13 +2497,22 @@ function dispatch(action: string) {
     e = get(v);
   switch (a) {
     case "logout":
-      sessionStorage.removeItem("demo");
-      location.reload();
+    case "register":
+      closeSession();
+      history.replaceState(
+        null,
+        "",
+        location.pathname +
+          location.search +
+          (a === "register" ? "#signup" : ""),
+      );
+      leave("#2b45e6", "GUMed Schedule");
       return;
     case "reset":
       return modal(
         "Reset demo",
         <>
+          <p>{t("Demo data hint")}</p>
           {btn("confirmReset", t("Reset demo"), "primary")}
           {btn("close", t("Cancel"))}
         </>,
@@ -1909,40 +2543,79 @@ function dispatch(action: string) {
       break;
     case "date":
       day = v;
+      if (page === "Calendar") mode = "Day";
+      break;
+    case "openDay":
+      day = v;
       mode = "Day";
+      filters = {};
+      page = "Calendar";
+      window.scrollTo(0, 0);
       break;
     case "mode":
       mode = v;
       break;
 
+    case "clearFilters":
+      filters = {};
+      filterKey++;
+      break;
     case "accounts":
+      if (account) return;
       return modal(
         "Select account",
         nodes(
           roles.map((r, i) =>
-            btn("role:" + i, "Demo · " + t(r) + " · " + names[i], "row"),
+            btn(
+              "role:" + i,
+              <>
+                <strong>{t(r)}</strong>
+                <small>{names[i]}</small>
+              </>,
+              "row pick",
+            ),
           ),
         ),
       );
-    case "role":
-      detail = "";
-      unreadOnly = false;
-      role = demoSession(v).role;
-      sessionStorage.demo = v;
-      page = role === 2 ? "Calendar" : "Home";
-      filters = {};
-      selected = [];
-      day = today;
-      mode = "Day";
-      break;
+    case "role": {
+      if (account) return;
+      const next = demoSession(v).role;
+      dialog.close();
+      void travel("#2b45e6", t(roles[next]), () => {
+        detail = "";
+        unreadOnly = false;
+        role = next;
+        sessionStorage.demo = v;
+        page = role === 2 ? "Calendar" : "Home";
+        filters = {};
+        selected = [];
+        day = today;
+        mode = "Week";
+        // The sheet already carries this change of page.
+        shown = page;
+        render();
+        window.scrollTo(0, 0);
+        arrive(1, 0.25);
+      });
+      return;
+    }
     case "export":
       return modal(
-        "ICS",
-        nodes(
-          ["Week", "Month", "Semester", "Schedule", "Elective courses"].map(
-            (k) => btn("ics:" + k, t(k), "row"),
-          ),
-        ),
+        "Export to calendar",
+        <>
+          <p>{t("Export hint")}</p>
+          {nodes(
+            (
+              [
+                ["Week", "This week"],
+                ["Month", "This month"],
+                ["Semester", "This semester"],
+                ["Schedule", "Whole schedule"],
+                ["Elective courses", "Elective courses"],
+              ] as const
+            ).map(([k, label]) => btn("ics:" + k, t(label), "row pick")),
+          )}
+        </>,
       );
     case "ics": {
       const items = e
@@ -1958,61 +2631,74 @@ function dispatch(action: string) {
                     ? term(x.date) === term(day)
                     : true,
           );
-      if (!items.length) return modal("ICS", empty());
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(
-        new Blob([calendarFile(items, room)], {
-          type: "text/calendar;charset=utf-8",
-        }),
+      if (!items.length)
+        return modal("Export to calendar", empty("No classes to export"));
+      return download(
+        "GUMed.ics",
+        "text/calendar;charset=utf-8",
+        calendarFile(items.map(localized), room),
       );
-      a.download = "GUMed.ics";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-      return;
     }
     case "history":
       return modal(
-        "History",
+        "Changes",
         nodes(
           changes()
             .filter((x) => x.after.id === +v)
             .map(compare),
-        ) || empty(),
+        ) || empty("No changes yet"),
       );
     case "event":
       if (!e) return;
       return modal(
-        "Schedule",
+        "View details",
         <>
+          <div className={"sign small " + look(e).tone}>
+            <div className="signRoom">
+              <span>{e.async ? "" : t("Room")}</span>
+              <b className={look(e).number.length > 4 ? "long" : ""}>
+                {look(e).number}
+              </b>
+              <span>{look(e).place}</span>
+            </div>
+          </div>
           {summary(e)}
-          {btn("history:" + v, t("History"))}
-          {btn("ics:" + v, "ICS", "outline")}
-          {e.async ? "" : link("place:" + places.indexOf(e.place), "Direction")}
-          {role
-            ? btn(
-                "edit:" + v,
-                t(role === 1 ? "Request change" : "Edit"),
-                "primary",
-              )
-            : ""}
-          {role === 2 ? btn("copy:" + v, t("Copy")) : ""}
-          {role === 2 &&
-          !e.done &&
-          !e.cancelled &&
-          e.date + "T" + e.end <= now()
-            ? btn("done:" + v, t("Mark completed"))
-            : ""}
+          <div className="actions">
+            {role
+              ? btn(
+                  "edit:" + v,
+                  t(role === 1 ? "Request change" : "Edit"),
+                  "primary",
+                )
+              : ""}
+            {e.async
+              ? ""
+              : btn(
+                  "place:" + places.indexOf(e.place),
+                  t("Directions"),
+                  role ? "outline" : "primary",
+                )}
+            {role === 2 &&
+            !e.done &&
+            !e.cancelled &&
+            e.date + "T" + e.end <= now()
+              ? btn("done:" + v, t("Mark completed"), "outline")
+              : ""}
+            {role === 2 ? btn("copy:" + v, t("Copy"), "outline") : ""}
+            {btn("ics:" + v, t("Export to calendar"), "outline")}
+            {btn("history:" + v, t("Changes"), "outline")}
+          </div>
         </>,
       );
     case "done":
       if (!e) return;
-      audit(t("Completed") + " · " + e.name);
+      audit("Completed", e.name);
       db.events = db.events.map((x) => (x === e ? { ...e, done: true } : x));
       return finish();
     case "place":
       return modal("Location", loc().details(+v));
     case "locationEdit":
-      return modal("Location", loc().form(+v));
+      return modal(places[+v] ? "Location" : "Add location", loc().form(+v));
     case "electives": {
       const items = db.events
         .filter(
@@ -2031,16 +2717,16 @@ function dispatch(action: string) {
           <p>{t("Not registered")}</p>
           {nodes(
             items.map((x) => (
-              <>
+              <section className="elective">
                 {summary(x)}
                 {role
-                  ? btn("copy:" + x.id, t("New event"), "outline")
+                  ? btn("copy:" + x.id, t("Propose a new date"), "outline")
                   : btn(
                       "join:" + x.id,
                       t(joined(x) ? "Remove from calendar" : "Add to calendar"),
-                      "primary",
+                      joined(x) ? "outline" : "primary",
                     )}
-              </>
+              </section>
             )),
           ) || empty()}
         </>,
@@ -2064,7 +2750,7 @@ function dispatch(action: string) {
             return modal(
               "Conflicts",
               <>
-                {nodes(clash.map(summary))}
+                {nodes(clash.map((x) => summary(x)))}
                 {btn("accept:" + v, t("Add to calendar"), "primary")}
                 {btn("close", t("Cancel"))}
               </>,
@@ -2087,7 +2773,7 @@ function dispatch(action: string) {
             (db.terms || []).map((x) => (
               <p>
                 {x.name}
-                {" · "}
+                {": "}
                 {x.from}
                 {" – "}
                 {x.to}
@@ -2111,7 +2797,7 @@ function dispatch(action: string) {
             Object.keys(catalogs).map((k, i) =>
               btn(
                 "resource:" + k,
-                t(catalogLabels[i]) + " · " + catalogs[k].length,
+                t(catalogLabels[i]) + " (" + catalogs[k].length + ")",
                 "row",
               ),
             ),
@@ -2127,17 +2813,13 @@ function dispatch(action: string) {
             {nodes(
               places.map((p, i) => btn("place:" + i, loc().label(i), "row")),
             )}
-            {btn(
-              "locationEdit:" + places.length,
-              t("Location") + " +",
-              "primary",
-            )}
+            {btn("locationEdit:" + places.length, t("Add location"), "primary")}
           </>,
         );
       return modal(
         catalogLabels[Object.keys(catalogs).indexOf(v)],
         <>
-          <p>{catalogs[v].join(" · ")}</p>
+          <p>{catalogs[v].map(tn).join(", ")}</p>
           <form id="catalog" data-key={v}>
             {field("Name", "")}
             <button className="primary">{t("Save")}</button>
@@ -2146,7 +2828,8 @@ function dispatch(action: string) {
       );
     }
     case "read":
-      db.read[role] = db.changes.length;
+      if (account) own()!.read = db.changes.length;
+      else db.read[role] = db.changes.length;
       return finish();
     case "unread":
     case "all":
@@ -2154,8 +2837,8 @@ function dispatch(action: string) {
       break;
     case "note": {
       const id = db.changes.length - Number(v);
-      db.seen ??= [[], [], []];
-      if (!db.seen[role].includes(id)) db.seen[role].push(id);
+      const seen = own()?.seen || (db.seen ??= [[], [], []])[role];
+      if (!seen.includes(id)) seen.push(id);
       save();
       dialog.onclose = () => {
         dialog.onclose = null;
@@ -2181,18 +2864,19 @@ function dispatch(action: string) {
     case "inspect":
       return modal(
         "Conflicts",
-        nodes(conflicts(db.events).map((x) => x.html)) || empty(),
+        nodes(conflicts(db.events).map((x) => x.html)) || empty("No conflicts"),
       );
     case "copy":
       if (!e) return;
       return editor([+v], true, add(e.date, 7));
     case "copyWeek":
       return modal(
-        "Copy",
+        "Copy week",
         <form id="copyWeek">
+          <p>{t("Copy week hint")}</p>
           {field("Date", add(monday(day), 7), "date")}
           {field("Reason", "", "text", { pattern: ".*\\S.*" })}
-          <button className="primary">{t("Draft")}</button>
+          <button className="primary">{t("Save draft")}</button>
         </form>,
       );
     case "edit":
@@ -2200,7 +2884,7 @@ function dispatch(action: string) {
     case "bulk":
       return selected.length
         ? editor(selected)
-        : modal("Select", t("No results"));
+        : modal("Edit selected", <p>{t("Bulk hint")}</p>);
     case "new":
       return editor([]);
     case "job": {
@@ -2208,12 +2892,15 @@ function dispatch(action: string) {
       return jobPanel(db.jobs.indexOf(jobs[+v]));
     }
     case "reject":
-      audit(t("Rejected") + " · " + db.jobs[+v].items[0].after.name);
+      if (role !== 2 || !["Draft", "Pending"].includes(db.jobs[+v]?.status))
+        return;
+      audit("Rejected", db.jobs[+v].items[0].after.name);
       db.jobs[+v].status = "Rejected";
       return finish();
     case "publish": {
       let j = db.jobs[+v];
-      if (role !== 2 || !["Draft", "Pending"].includes(j.status)) return;
+      if (role !== 2 || !["Draft", "Pending"].includes(j?.status)) return;
+      if (blocked(j)) return jobPanel(+v);
       for (let x of j.items) {
         if (JSON.stringify(x.before) === JSON.stringify(x.after)) continue;
         x.after = {
@@ -2226,7 +2913,7 @@ function dispatch(action: string) {
           .concat(x.after);
         db.changes.unshift({ ...x, stamp: Date.now(), actor: role });
       }
-      audit(t("Publish") + " · " + j.items[0].after.name);
+      audit("Published", j.items[0].after.name);
       j.version = (db.version || 0) + 1;
       db.version = j.version;
       j.published = Date.now();
@@ -2240,22 +2927,22 @@ function dispatch(action: string) {
       window.print();
       return;
     case "csv": {
-      let a = document.createElement("a");
-      a.download = "schedule.csv";
-      a.href =
-        "data:text/csv;charset=utf-8," +
-        encodeURIComponent(
+      // The byte order mark makes Excel read Polish letters correctly.
+      return download(
+        "schedule.csv",
+        "text/csv;charset=utf-8",
+        "\uFEFF" +
           [
             ["Name", "Date", "From", "To", "Hours", "Completed"].map(t),
             ...reports()
               .filter((e) => detail !== "Completed" || e.done)
               .map((e) => [
-                e.name,
+                tn(e.name),
                 e.date,
                 e.start,
                 e.end,
                 duration(e),
-                e.done,
+                e.done ? "✓" : "",
               ]),
           ]
             .map((r) =>
@@ -2264,15 +2951,14 @@ function dispatch(action: string) {
                   (x) =>
                     '"' +
                     String(x)
-                      .replace(/^([=+@-])/, "'$1")
+                      .replace(/^([=+@\t\r-])/, "'$1")
                       .replaceAll('"', '""') +
                     '"',
                 )
                 .join(","),
             )
-            .join("\n"),
-        );
-      return a.click();
+            .join("\r\n"),
+      );
     }
     default:
       page = a;
@@ -2301,7 +2987,13 @@ function SearchResults() {
         />
       </label>
       <section id="results">
-        {query && (lookup(items, places, loc(), query, t, btn) || empty())}
+        {!query.trim() ? (
+          <p className="empty">{t("Search hint")}</p>
+        ) : (
+          lookup(items, places, loc(), query, t, tn, btn, (d) =>
+            fmt(d, { weekday: "short", day: "numeric", month: "short" }),
+          ) || empty()
+        )}
       </section>
     </>
   );
@@ -2313,8 +3005,8 @@ function handleChange(ev: React.FormEvent) {
     n = f.name;
   if (!v && f.type === "date") return;
   if (n === "notify") {
-    db.muted ??= {};
-    db.muted[role] = !f.checked;
+    if (account) own()!.muted = !f.checked;
+    else (db.muted ??= {})[role] = !f.checked;
     save();
   } else if (n === "membership") {
     db.studentGroup = v;
@@ -2322,8 +3014,11 @@ function handleChange(ev: React.FormEvent) {
     save();
   } else if (n === "Appearance") localStorage.theme = theme = v;
   else if (dialog.open) return;
-  else if (n.startsWith("filter-")) filters[n.slice(7)] = v;
-  else if (n === "From") from = v;
+  else if (n.startsWith("filter-")) {
+    filters[n.slice(7)] = v;
+    // Classes hidden by a filter must not stay selected for a bulk edit.
+    selected = [];
+  } else if (n === "From") from = v;
   else if (n === "To") to = v;
   else if (f.dataset.id) {
     let id = +f.dataset.id;
@@ -2336,12 +3031,17 @@ function handleChange(ev: React.FormEvent) {
   render();
   document.getElementsByName(n)[0]?.focus();
 }
-window.onstorage = () => {
+window.onstorage = (ev) => {
+  // Language, theme and feedback also live in localStorage; ignore those.
+  if (ev.key !== null && ev.key !== "campus") return;
   db = store.read() || seed(today);
+  loadCatalogs();
+  selected = selected.filter((id) => get(id));
   dialog.close();
   render();
 };
 matchMedia("(prefers-color-scheme:dark)").onchange = render;
+route();
 render();
 appRoot.render(<Application />);
 
@@ -2349,10 +3049,11 @@ let tick = now();
 setInterval(() => {
   const stamp = now();
   if (stamp === tick || dialog.open) return;
+  const newDay = today !== stamp.slice(0, 10);
   if (day === today) day = stamp.slice(0, 10);
   today = stamp.slice(0, 10);
   tick = stamp;
-  if (page === "Home") {
+  if (page === "Home" || page === "Calendar" || newDay) {
     const focus = (document.activeElement as HTMLElement)?.dataset.a;
     render();
     if (focus)

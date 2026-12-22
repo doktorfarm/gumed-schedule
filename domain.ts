@@ -96,16 +96,26 @@ export function calendarFile(items: Lesson[], location: (e: Lesson) => string) {
 }
 export const store = {
   read(): CampusData | null {
-    return JSON.parse(localStorage.getItem("campus") || "null");
+    const raw = localStorage.getItem("campus");
+    if (!raw) return null;
+    try {
+      const data = JSON.parse(raw);
+      if (
+        ["events", "changes", "jobs", "joined", "read"].every((k) =>
+          Array.isArray(data?.[k]),
+        )
+      )
+        return data;
+    } catch {
+      // Unreadable data is handled below, together with data of the wrong shape.
+    }
+    localStorage.setItem("campus-damaged", raw);
+    return null;
   },
   write(data: CampusData) {
     localStorage.setItem("campus", JSON.stringify(data));
   },
 };
-export interface IdentityProvider {
-  signIn(): Promise<{ userId: string; roles: string[] }>;
-  signOut(): Promise<void>;
-}
 export type Change = {
   after: Lesson;
   before: Lesson | null;
@@ -118,6 +128,9 @@ export type Job = {
   items: Change[];
   status: string;
   author?: number;
+  /** The own account that sent it; empty for the demo employee. */
+  by?: string;
+  who?: string;
   version?: number;
   published?: number;
 };
@@ -129,11 +142,21 @@ export interface CampusData {
   joined: (string | number)[];
   read: number[];
   studentGroup?: string;
+  /** What each own account chose; the demo roles use the fields above. */
+  people?: Record<
+    string,
+    {
+      joined: (string | number)[];
+      read: number;
+      seen: number[];
+      muted?: boolean;
+    }
+  >;
   version?: number;
   catalogs?: Record<string, string[]>;
   muted?: Record<number, boolean>;
   seen?: number[][];
-  audit?: { action: string; user: string; at: number }[];
+  audit?: { action: string; detail?: string; user: string; at: number }[];
   terms?: { name: string; from: string; to: string }[];
   locations?: Record<
     number,

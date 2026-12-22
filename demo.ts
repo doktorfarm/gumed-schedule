@@ -46,7 +46,18 @@ export const types = [
   ],
   rooms = ["201", "104", "312", "208", "105"],
   teachers = ["Dr. Marek Nowak", "Dr. Julia Lis", "Prof. Adam Kowal"],
-  groups = ["M2", "M2/A", "M2/A/1", "M2/A/2", "M2/B"],
+  years = ["1", "2", "3", "4", "5", "6"],
+  groups = [
+    "M2",
+    "M2/A",
+    "M2/A/1",
+    "M2/A/2",
+    "M2/B",
+    ...years.flatMap((y) => [
+      "M" + y + "/EN",
+      ...(y === "2" ? [] : ["M" + y + "/PL"]),
+    ]),
+  ],
   roles = ["Student", "Employee", "Administrator"],
   names = ["Anna Kowalska", "Marek Nowak", "Ewa Lis"];
 export function seed(today: string): CampusData {
@@ -88,7 +99,10 @@ export function seed(today: string): CampusData {
       before:
         i === 1
           ? { ...e, start: "13:00", end: "14:30" }
-          : { ...e, place: places[i + 1] },
+          : {
+              ...e,
+              place: places[(places.indexOf(e.place) + 1) % places.length],
+            },
       reason: i === 1 ? "Staff meeting" : "Room maintenance",
       stamp: Date.now() - (i + 1) * 3600000,
     }));

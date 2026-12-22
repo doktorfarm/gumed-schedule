@@ -1,9 +1,6 @@
-import { chromium } from "playwright";
+import { launch } from "./browser.mjs";
 import assert from "node:assert/strict";
-const b = await chromium.launch({
-  executablePath: "/usr/bin/chromium",
-  args: ["--no-sandbox"],
-});
+const b = await launch();
 try {
   const p = await b.newPage();
   const url = process.env.TEST_URL || "http://localhost:5192";
@@ -22,31 +19,35 @@ try {
       (el) => new DOMMatrix(getComputedStyle(el).transform).a < 1,
     ),
   );
+  // Both backgrounds move, and stop with the pause button or reduced motion.
+  await p.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  const changes = async (name) => {
+    const picture = () =>
+      p
+        .locator(name)
+        .first()
+        .evaluate((el) => el.toDataURL());
+    const before = await picture();
+    await p.waitForTimeout(1200);
+    return before !== (await picture());
+  };
+  assert(await changes(".intro .flow"), "gradient moves");
+  assert(await changes(".intro .crosses"), "crosses move");
   await p.click(".motion");
   assert.equal(await transform(), "none");
+  assert(!(await changes(".intro .flow")), "gradient stops");
+  assert(!(await changes(".intro .crosses")), "crosses stop");
   await p.reload();
   assert.equal(await p.locator(".landing").getAttribute("data-paused"), "true");
   await p.click(".motion");
   await p.click('.pitch a[href="#plan"]');
-  await p
-    .locator("#how")
-    .evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
-  await p.waitForSelector(".step.in-view");
-  assert.equal(
-    await p
-      .locator(".step.in-view path")
-      .first()
-      .evaluate((el) => getComputedStyle(el).animationName),
-    "draw",
-  );
+  await p.waitForSelector(".day.moving");
   await p.emulateMedia({ reducedMotion: "reduce" });
-  assert.equal(await transform(), "none");
-  assert.equal(
-    await p
-      .locator(".step path")
-      .first()
-      .evaluate((el) => getComputedStyle(el).animationName),
-    "none",
+  // The page reacts to the preference change asynchronously.
+  await p.waitForFunction(
+    () =>
+      getComputedStyle(document.querySelector(".livePlan .orbit")).transform ===
+      "none",
   );
   await p.click('[data-login="0"]');
   await p.click(".white");
@@ -66,7 +67,7 @@ try {
     "slide",
   );
   console.log(
-    "Schedule preview, persistent pause, drawing, drawer and reduced motion OK",
+    "Schedule preview, persistent pause, drawer and reduced motion OK",
   );
 } finally {
   await b.close();

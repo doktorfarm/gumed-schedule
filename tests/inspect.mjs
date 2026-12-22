@@ -1,9 +1,6 @@
-import { chromium } from "playwright";
+import { launch } from "./browser.mjs";
 import assert from "node:assert/strict";
-const browser = await chromium.launch({
-  executablePath: "/usr/bin/chromium",
-  args: ["--no-sandbox"],
-});
+const browser = await launch();
 try {
   const p = await browser.newPage();
   const errors = [];
@@ -30,11 +27,15 @@ try {
   await p.click("[data-lang=PL]");
   await p.click('.pitch a[href="#plan"]');
   await p.waitForURL("**/#plan");
-  await p.click('#how a[href="#demo"]');
+  await p.goBack();
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await p.click('.mast a[href="#demo"]');
+  await p.waitForURL("**/#demo");
   await p.click('[data-login="0"]');
   await p.waitForSelector(".hero");
-  await p.getByRole("button", { name: "Tablica" }).click();
-  assert.equal(await p.locator(".board section").count(), 4);
+  await p.setViewportSize({ width: 390, height: 900 });
+  await p.locator("[data-a=Calendar]:visible").first().click();
+  assert.ok((await p.locator(".dayGroup").count()) > 0);
   await p.locator("[data-a=Assistant]").first().click();
   await p.getByRole("button", { name: "Następne", exact: true }).click();
   await p.waitForSelector("[role=log] button");
@@ -46,7 +47,7 @@ try {
       Object.keys(localStorage).some((k) => k.startsWith("campus-feedback-")),
     ),
   );
-  await p.locator("[data-a=Profile]:visible").first().click();
+  await p.locator("[data-a=Campus]:visible").first().click();
   await p.fill("#walk input", "Gdańsk");
   assert.match(
     await p.locator("#walk a").first().getAttribute("href"),

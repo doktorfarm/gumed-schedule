@@ -1,11 +1,12 @@
-import { chromium } from "playwright";
+import { launch } from "./browser.mjs";
 import assert from "node:assert/strict";
-const b = await chromium.launch({
-  executablePath: "/usr/bin/chromium",
-  args: ["--no-sandbox"],
-});
+const b = await launch();
+// These tests stop the clock, which would also stop the animations.
 try {
-  const p = await b.newPage({ timezoneId: "America/New_York" });
+  const p = await b.newPage({
+    reducedMotion: "reduce",
+    timezoneId: "America/New_York",
+  });
   p.setDefaultTimeout(10000);
   p.on("pageerror", console.error);
   await p.clock.setFixedTime(new Date("2026-12-21T07:15Z"));
@@ -35,13 +36,17 @@ try {
   await p.click("form button");
   await click("publish:0");
   await role(0);
-  assert.equal(await p.innerText(".hero h2"), "Biochemistry");
+  assert.equal(await p.innerText(".hero h2"), "Biochemia");
   await click("Profile");
+  await click("Settings");
   await p.selectOption("[name=membership]", "M6/EN");
+  await click("Profile");
   await click("Reports");
   assert.equal(await p.locator("tbody tr").count(), 0);
   await click("Profile");
+  await click("Settings");
   await p.selectOption("[name=membership]", "M2/A/1");
+  await click("Profile");
   await click("Reports");
   assert.ok((await p.locator("tbody tr").count()) > 0);
   await click("search");
@@ -55,6 +60,7 @@ try {
   await click("mode:Agenda");
   assert.equal(await p.locator(".event .tag.c4").count(), 1);
   await role(2);
+  await p.click(".more summary");
   await click("resources");
   await click("resource:places");
   await click("locationEdit:5");
