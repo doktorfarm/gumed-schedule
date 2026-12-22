@@ -1,0 +1,1147 @@
+import "./arrange.css";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { assigned, conflictsOf, matches } from "./conflicts";
+import type { Change, Course, Lesson, Needs } from "./domain";
+import {
+  against,
+  changed,
+  check,
+  clock,
+  left,
+  length,
+  mealFrom,
+  mealTo,
+  minutes,
+  people,
+  put,
+  record,
+  step,
+  suggest,
+  suits,
+  type Issue,
+  type World,
+} from "./arrange";
+import { lanes, type Look } from "./timetable";
+import type { Translate } from "./ui";
+
+type View = "groups" | "rooms" | "teachers";
+type Tab = "waiting" | "issues" | "needs";
+type Props = {
+  world: World;
+  /** The published timetable. */
+  plan: Lesson[];
+  /** Changes that nobody saved yet. */
+  work: Change[];
+  undoable: boolean;
+  dates: string[];
+  day: string;
+  now: string;
+  rows: Record<View, string[]>;
+  types: string[];
+  names: string[];
+  look: (e: Lesson) => Look;
+  room: (e: Lesson) => string;
+  date: (d: string, long?: boolean) => string;
+  /** Later classes of the same series. */
+  following: (e: Lesson) => Lesson[];
+  semester: (date: string) => string;
+  setDay: (d: string) => void;
+  change: (work: Change[]) => void;
+  undo: () => void;
+  discard: () => void;
+  save: () => void;
+  saveNeeds: (needs: Needs) => void;
+  details: (id: number) => void;
+  t: Translate;
+  tn: Translate;
+};
+/** A class on the board, or a course from the list that becomes one. */
+type Held = { e: Lesson; course?: Course };
+type Drag = Held & { x: number; y: number; hold: number; moving: boolean };
+const shift = (date: string, days: number) => {
+  const d = new Date(date + "T00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+const between = (a: string, b: string) =>
+  Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+const course = (e: Course): Lesson => ({
+  id: -e.id,
+  name: e.name,
+  type: e.type,
+  group: e.group,
+  teacher: e.teacher,
+  date: "",
+  start: "08:00",
+  end: clock(480 + e.length),
+  place: "",
+  async: false,
+  series: null,
+  done: false,
+});
+
+export function Arrange(props: Props) {
+  const { world, plan, work, dates, day, now, look, room, date, t, tn } = props;
+  const [view, setView] = useState<View>("groups"),
+    [tab, setTab] = useState<Tab>("waiting"),
+    [whole, setWhole] = useState(false),
+    [weekly, setWeekly] = useState(true),
+    [chosen, choose] = useState<number | null>(null),
+    [drag, setDrag] = useState<Drag | null>(null),
+    [width, setWidth] = useState(800);
+  const board = useRef<HTMLDivElement>(null),
+    scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const seen = new ResizeObserver(([x]) => setWidth(x.contentRect.width));
+    seen.observe(scroller.current!);
+    return () => seen.disconnect();
+  }, []);
+  const all = useMemo(() => changed(plan, work), [plan, work]);
+  // Besides this week, every day that the unsaved changes touch.
+  const checked = [
+    ...new Set([...dates, ...work.map((x) => x.after.date)]),
+  ].sort();
+  const issues = useMemo(
+      () => check(world, checked, all),
+      [world, checked.join(), all],
+    ),
+    hard = issues.filter((x) => x.hard),
+    blocking = useMemo(() => conflictsOf(work, plan).length, [work, plan]);
+  const term = useMemo(
+    () => all.filter((e) => props.semester(e.date) === props.semester(day)),
+    [all, props.semester(day)],
+  );
+  const courses = world.needs.courses.map((c) => ({
+      c,
+      ...left(world, c, term),
+    })),
+    waiting = courses.filter((x) => x.left);
+  const selected: Held | undefined =
+    chosen === null
+      ? undefined
+      : chosen < 0
+        ? waiting
+            .filter((x) => x.c.id === -chosen)
+            .map(({ c }) => ({ e: course(c), course: c }))[0]
+        : all.filter((e) => e.id === chosen).map((e) => ({ e }))[0];
+  const fixed = (e: Lesson) =>
+    !!e.date && (!!e.done || e.date + "T" + e.end <= now);
+
+  // The board, to scale in time: a row for each group, room or lecturer.
+  const shown = whole ? dates : [dates.includes(day) ? day : dates[0]],
+    inWeek = all.filter(
+      (e) => dates.includes(e.date) && !e.async && !e.cancelled,
+    ),
+    from = Math.min(8, ...inWeek.map((e) => Math.floor(minutes(e.start) / 60))),
+    until = Math.max(20, ...inWeek.map((e) => Math.ceil(minutes(e.end) / 60))),
+    span = until - from,
+    label = 104,
+    hour = Math.max(whole ? 15 : 56, (width - label) / shown.length / span),
+    dayWidth = hour * span,
+    tall = whole ? 40 : 58,
+    rows = props.rows[view];
+  const inRow = (e: Lesson, row: string) =>
+    view === "groups"
+      ? assigned(e).some((g) => matches(g, row))
+      : (view === "rooms" ? e.place : e.teacher) === row;
+  const x = (e: Lesson) =>
+    label +
+    shown.indexOf(e.date) * dayWidth +
+    ((minutes(e.start) - from * 60) / 60) * hour;
+  const wide = (e: Lesson) => (length(e) / 60) * hour - 4;
+
+  /** Where the held class would land, or null outside the board. */
+  const target = (d: Drag): Lesson | null => {
+    const box = board.current!.getBoundingClientRect(),
+      seen = scroller.current!.getBoundingClientRect();
+    if (
+      d.x < seen.left ||
+      d.x > seen.right ||
+      d.y < seen.top ||
+      d.y > seen.bottom
+    )
+      return null;
+    const along = d.x - box.left - label,
+      i = Math.min(shown.length - 1, Math.max(0, Math.floor(along / dayWidth))),
+      wanted =
+        from * 60 +
+        Math.round((((along - i * dayWidth) / hour) * 60 - d.hold) / step) *
+          step,
+      start = Math.min(until * 60 - length(d.e), Math.max(from * 60, wanted)),
+      row = rows[Math.floor((d.y - box.top) / tall)];
+    return put(
+      world,
+      all,
+      d.e,
+      shown[i],
+      start,
+      view === "rooms" && row ? row : d.e.place,
+    );
+  };
+  const why = (e: Lesson) => {
+    if (e.date + "T" + e.start <= now) return t("This time has passed");
+    const found = against(all, e)[0];
+    if (!found) return "";
+    const what = found.groups.length
+      ? found.groups[0]
+      : tn(found.teacher ? e.teacher : e.place);
+    return `${t("Busy then")}: ${what}, ${tn(found.b.name)} (${found.b.group})`;
+  };
+  const landing = drag?.moving ? target(drag) : null,
+    reason = landing ? why(landing) : "";
+  /** Times at which the held class would collide, shown before the drop. */
+  const taken = useMemo(() => {
+    if (!drag?.moving) return [];
+    return shown.flatMap((d, i) => {
+      const found: { x: number; w: number }[] = [],
+        there = all.filter((e) => e.date === d);
+      for (let n = from * 60; n < until * 60; n += step) {
+        const e = {
+          ...drag.e,
+          date: d,
+          place: drag.e.place || "?",
+          start: clock(n),
+          end: clock(n + step),
+        };
+        if (d + "T" + e.start > now && !against(there, e).length) continue;
+        const at = label + i * dayWidth + ((n - from * 60) / 60) * hour,
+          last = found[found.length - 1];
+        if (last && Math.abs(last.x + last.w - at) < 1)
+          last.w += (step / 60) * hour;
+        else found.push({ x: at, w: (step / 60) * hour });
+      }
+      return found;
+    });
+  }, [drag?.moving, drag?.e, all, hour, shown.join()]);
+
+  /** Puts a class or a new one on the board, with the following weeks. */
+  const place = ({ e, course: c }: Held, there: Lesson) => {
+    if (c) {
+      const first = Math.max(Date.now(), ...all.map((e) => e.id + 1)),
+        many = weekly ? left(world, c, term).left : 1,
+        added: Lesson[] = [];
+      for (let i = 0; i < many; i++) {
+        const d = shift(there.date, 7 * i);
+        if (props.semester(d) !== props.semester(there.date)) break;
+        added.push({
+          ...there,
+          id: first + i,
+          date: d,
+          series: many > 1 ? first : null,
+        });
+      }
+      props.change(record(work, plan, added));
+      choose(first);
+      return;
+    }
+    const days = between(e.date, there.date);
+    const rest = weekly ? later(e) : [];
+    props.change(
+      record(work, plan, [
+        there,
+        ...rest.map((a) => ({
+          ...a,
+          date: shift(a.date, days),
+          start: there.start,
+          end: there.end,
+          place: there.place,
+        })),
+      ]),
+    );
+    choose(there.id);
+  };
+  const later = (e: Lesson) =>
+    props
+      .following(e)
+      .map((a) => all.find((b) => b.id === a.id) || a)
+      .concat(
+        // Classes added here are not in the published timetable yet.
+        work
+          .filter(
+            (x) =>
+              !x.before &&
+              e.series &&
+              x.after.series === e.series &&
+              x.after.id !== e.id &&
+              x.after.date > e.date,
+          )
+          .map((x) => x.after),
+      )
+      .filter((a) => !a.cancelled && !fixed(a));
+  const remove = (e: Lesson) => {
+    props.change(
+      record(
+        work,
+        plan,
+        [e, ...(weekly ? later(e) : [])].map((a) => ({
+          ...a,
+          cancelled: true,
+        })),
+      ),
+    );
+    choose(null);
+  };
+
+  const grab = (ev: React.PointerEvent, held: Held) => {
+    if (ev.button || ev.pointerType === "touch" || fixed(held.e)) return;
+    const box = ev.currentTarget.getBoundingClientRect();
+    setDrag({
+      ...held,
+      x: ev.clientX,
+      y: ev.clientY,
+      hold: held.course ? 15 : ((ev.clientX - box.left) / hour) * 60,
+      moving: false,
+    });
+  };
+  const latest = useRef({ drag, target, place, undo: props.undo });
+  latest.current = { drag, target, place, undo: props.undo };
+  const dropped = useRef(false);
+  useEffect(() => {
+    if (!drag) return;
+    const move = (ev: PointerEvent) =>
+      setDrag(
+        (d) =>
+          d && {
+            ...d,
+            x: ev.clientX,
+            y: ev.clientY,
+            moving:
+              d.moving || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 3,
+          },
+      );
+    const up = (ev: PointerEvent) => {
+      const { drag: d, target, place } = latest.current;
+      setDrag(null);
+      if (!d?.moving) return;
+      dropped.current = true;
+      setTimeout(() => (dropped.current = false));
+      const there = target({ ...d, x: ev.clientX, y: ev.clientY });
+      if (
+        there &&
+        there.date + "T" + there.start > now &&
+        (there.date !== d.e.date ||
+          there.start !== d.e.start ||
+          there.place !== d.e.place)
+      )
+        place(d, there);
+    };
+    const stop = () => setDrag(null);
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+    addEventListener("pointercancel", stop);
+    return () => {
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", up);
+      removeEventListener("pointercancel", stop);
+    };
+  }, [!drag]);
+  useEffect(() => {
+    const key = (ev: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
+      const typing = (ev.target as HTMLElement).closest?.("input,select");
+      if (ev.key === "Escape") {
+        setDrag(null);
+        if (!latest.current.drag) choose(null);
+      }
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === "z" && !typing) {
+        ev.preventDefault();
+        latest.current.undo();
+      }
+    };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, []);
+  const details = useRef<HTMLDivElement>(null);
+  const pick = (id: number) => {
+    if (dropped.current) return;
+    choose(id === chosen ? null : id);
+  };
+  // On a phone the chosen class opens below the board, so bring it into view.
+  useEffect(() => {
+    if (chosen !== null && matchMedia("(max-width: 1050px)").matches)
+      details.current?.scrollIntoView({ block: "center" });
+  }, [chosen]);
+  const nudge = (ev: React.KeyboardEvent, e: Lesson) => {
+    const by = { ArrowLeft: -step, ArrowRight: step }[ev.key];
+    if (!by || fixed(e)) return;
+    ev.preventDefault();
+    const start = minutes(e.start) + by,
+      there = put(world, all, e, e.date, start);
+    if (start < from * 60 || start + length(e) > until * 60) return;
+    if (there.date + "T" + there.start > now) place({ e }, there);
+  };
+  const show = (x: Issue) => {
+    props.setDay(x.date);
+    choose(x.ids[x.ids.length - 1]);
+  };
+
+  // Overlapping classes share the height of their row. A class of many groups
+  // is one block across its rows as long as it overlaps nothing in any of them.
+  const onBoard = inWeek.filter((e) => shown.includes(e.date));
+  const cells = rows.map((row) =>
+    shown.flatMap((d) =>
+      lanes(onBoard.filter((e) => e.date === d && inRow(e, row))),
+    ),
+  );
+  const tiles = onBoard.flatMap((e) => {
+    const mine = cells.flatMap((cell, row) =>
+      cell.filter((x) => x.e.id === e.id).map((x) => ({ ...x, row })),
+    );
+    if (!mine.length) return [];
+    return mine.every((x, i) => x.of === 1 && x.row === mine[0].row + i)
+      ? [{ e, top: mine[0].row * tall, height: mine.length * tall, main: true }]
+      : mine.map((x, i) => ({
+          e,
+          top: x.row * tall + (x.lane * tall) / x.of,
+          height: tall / x.of,
+          main: !i,
+        }));
+  });
+  const state = (e: Lesson) => {
+    const mine = issues.filter((x) => x.ids.includes(e.id));
+    return mine.some((x) => x.hard) ? " clash" : mine.length ? " warn" : "";
+  };
+  /** Under the marked place, so the message never covers it. */
+  const bubbleTop = (y: number) => {
+    const last = landing
+      ? rows.map((r) => inRow(landing, r)).lastIndexOf(true) + 1
+      : 0;
+    const under =
+      last && board.current!.getBoundingClientRect().top + last * tall + 6;
+    return Math.min(Math.max(y + 20, under), innerHeight - 90);
+  };
+  const toggle = (
+    list: (readonly [string, ReactNode, boolean, () => void])[],
+    name: string,
+    style = "",
+  ) => (
+    <div className={"switch " + style} role="group" aria-label={t(name)}>
+      {list.map(([key, text, on, act]) => (
+        <button
+          type="button"
+          key={key}
+          aria-pressed={on}
+          className={on ? "active" : ""}
+          onClick={act}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+  const badge = (n: number, quiet = false) =>
+    n > 0 && <b className={"badge" + (quiet ? " quiet" : "")}>{n}</b>;
+
+  return (
+    <div
+      className={"arrange" + (drag?.moving ? " dragging" : "")}
+      // Its fields are not the filters of the calendar.
+      onChange={(ev) => ev.stopPropagation()}
+    >
+      <div className="between status">
+        <p>
+          {t("Unsaved changes")}: <b>{work.length}</b>
+        </p>
+        <button
+          type="button"
+          className="outline"
+          disabled={!props.undoable}
+          onClick={props.undo}
+        >
+          {t("Step back")}
+        </button>
+        {work.length > 0 && (
+          <button type="button" className="outline" onClick={props.discard}>
+            {t("Drop the changes")}
+          </button>
+        )}
+        <button
+          type="button"
+          className="primary"
+          disabled={!work.length}
+          onClick={() => (blocking ? setTab("issues") : props.save())}
+        >
+          {blocking
+            ? `${t("Solve the conflicts")} (${blocking})`
+            : t("Save and go to publishing")}
+        </button>
+      </div>
+      <div className="work">
+        <section aria-label={t("Whole timetable")}>
+          <div className="bar">
+            {toggle(
+              [
+                ["week", t("Week"), whole, () => setWhole(true)],
+                ...dates.map(
+                  (d) =>
+                    [
+                      d,
+                      <>
+                        {date(d)}
+                        {badge(hard.filter((x) => x.date === d).length)}
+                      </>,
+                      !whole && shown[0] === d,
+                      () => {
+                        setWhole(false);
+                        props.setDay(d);
+                      },
+                    ] as const,
+                ),
+              ],
+              "Day",
+            )}
+            {toggle(
+              (
+                [
+                  ["groups", "Groups"],
+                  ["rooms", "Rooms"],
+                  ["teachers", "Lecturers"],
+                ] as const
+              ).map(([id, text]) => [
+                id,
+                t(text),
+                view === id,
+                () => setView(id),
+              ]),
+              "Rows",
+            )}
+          </div>
+          <div className="scroller" ref={scroller}>
+            <div
+              className="clock"
+              style={{ width: label + dayWidth * shown.length }}
+              aria-hidden="true"
+            >
+              {shown.flatMap((d, i) =>
+                Array.from({ length: span }, (_, h) =>
+                  whole && h && h !== 8 ? null : (
+                    <span
+                      key={d + h}
+                      style={{ left: label + i * dayWidth + h * hour }}
+                    >
+                      {whole && !h ? date(d) : clock((from + h) * 60)}
+                    </span>
+                  ),
+                ),
+              )}
+            </div>
+            <div
+              className={"board" + (whole ? " whole" : "")}
+              ref={board}
+              style={
+                {
+                  width: label + dayWidth * shown.length,
+                  height: rows.length * tall,
+                  "--hour": hour + "px",
+                  "--label": label + "px",
+                } as React.CSSProperties
+              }
+            >
+              {rows.map((r, i) => (
+                <div
+                  key={r}
+                  className={
+                    "rowLine" +
+                    (view === "groups" &&
+                    i &&
+                    r.split("/")[0] !== rows[i - 1].split("/")[0]
+                      ? " year"
+                      : "")
+                  }
+                  style={{ top: i * tall, height: tall }}
+                >
+                  <strong>{tn(r)}</strong>
+                </div>
+              ))}
+              {shown.slice(1).map((d, i) => (
+                <i
+                  key={d}
+                  className="dayLine"
+                  style={{ left: label + (i + 1) * dayWidth }}
+                />
+              ))}
+              {taken.map((x) => (
+                <i
+                  key={x.x}
+                  className="taken"
+                  style={{ left: x.x, width: x.w }}
+                />
+              ))}
+              {tiles.map(({ e, top, height, main }) => (
+                <button
+                  type="button"
+                  key={e.id + "-" + top}
+                  data-item={e.id}
+                  tabIndex={main ? 0 : -1}
+                  aria-hidden={main ? undefined : true}
+                  aria-pressed={e.id === chosen}
+                  title={`${tn(e.name)}, ${t(e.type)}\n${e.group}, ${e.start}–${e.end}\n${tn(e.place)}, ${tn(e.teacher)}`}
+                  className={
+                    "tile " +
+                    look(e).tone +
+                    state(e) +
+                    (work.some((x) => x.after.id === e.id) ? " new" : "") +
+                    (fixed(e) ? " fixed" : "") +
+                    (height < 40 && !whole ? " low" : "") +
+                    (drag?.moving && drag.e.id === e.id ? " moved" : "")
+                  }
+                  style={{
+                    left: x(e),
+                    top,
+                    height: height - 4,
+                    width: wide(e),
+                  }}
+                  onPointerDown={(ev) => grab(ev, { e })}
+                  onClick={() => pick(e.id)}
+                  onKeyDown={(ev) => nudge(ev, e)}
+                >
+                  {!whole && <strong>{tn(e.name)}</strong>}
+                  <span>
+                    <b className="number">
+                      {view === "rooms" ? e.group : look(e).number}
+                    </b>
+                    {!whole && view !== "rooms" && (
+                      <small>{view === "groups" ? t(e.type) : e.group}</small>
+                    )}
+                  </span>
+                  <span className="sr">
+                    {`, ${tn(e.name)}, ${t(e.type)}, ${e.group}, ${date(e.date, true)} ${e.start}–${e.end}, ${tn(e.place)}, ${tn(e.teacher)}`}
+                    {state(e) &&
+                      ", " + t(state(e) === " clash" ? "Conflict" : "Warning")}
+                  </span>
+                </button>
+              ))}
+              {landing &&
+                rows.map(
+                  (r, i) =>
+                    inRow(landing, r) && (
+                      <i
+                        key={r}
+                        className={"landing" + (reason ? " bad" : "")}
+                        style={{
+                          left: x(landing),
+                          top: i * tall,
+                          height: tall - 4,
+                          width: wide(landing),
+                        }}
+                      />
+                    ),
+                )}
+            </div>
+          </div>
+        </section>
+        <aside className="tray" aria-label={t("Classes and requirements")}>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={weekly}
+              onChange={(ev) => setWeekly(ev.target.checked)}
+            />
+            {t("Also the following weeks")}
+          </label>
+          {selected && (
+            <div ref={details}>
+              <Details
+                key={selected.e.id}
+                {...props}
+                held={selected}
+                all={all}
+                fixed={fixed(selected.e)}
+                issues={issues.filter((x) => x.ids.includes(selected.e.id))}
+                place={(there) => {
+                  place(selected, there);
+                  props.setDay(there.date);
+                }}
+                remove={() => remove(selected.e)}
+                open={
+                  plan.some((e) => e.id === selected.e.id)
+                    ? () => props.details(selected.e.id)
+                    : undefined
+                }
+                close={() => choose(null)}
+              />
+            </div>
+          )}
+          {toggle(
+            [
+              [
+                "waiting",
+                <>
+                  {t("To arrange")}
+                  {badge(waiting.length, true)}
+                </>,
+                tab === "waiting",
+                () => setTab("waiting"),
+              ],
+              [
+                "issues",
+                <>
+                  {t("Problems")}
+                  {badge(issues.length, !hard.length)}
+                </>,
+                tab === "issues",
+                () => setTab("issues"),
+              ],
+              [
+                "needs",
+                t("Requirements"),
+                tab === "needs",
+                () => setTab("needs"),
+              ],
+            ],
+            "Classes and requirements",
+            "tabs",
+          )}
+          {tab === "waiting" && (
+            <div className="list">
+              <p>
+                {t(
+                  waiting.length
+                    ? "Drag a course"
+                    : courses.length
+                      ? "All courses arranged"
+                      : "No courses yet",
+                )}
+              </p>
+              {waiting.map(({ c, all, done }) => (
+                <button
+                  type="button"
+                  key={c.id}
+                  data-course={c.id}
+                  className="card"
+                  aria-pressed={-c.id === chosen}
+                  onPointerDown={(ev) => grab(ev, { e: course(c), course: c })}
+                  onClick={() => pick(-c.id)}
+                >
+                  <strong>{tn(c.name)}</strong>
+                  <small>
+                    {t(c.type)}, {c.group}, {c.length} min
+                  </small>
+                  <small>{tn(c.teacher)}</small>
+                  <small>
+                    {t("Arranged")}: {done} / {all}
+                  </small>
+                </button>
+              ))}
+              {!courses.length && (
+                <button
+                  type="button"
+                  className="outline"
+                  onClick={() => setTab("needs")}
+                >
+                  {t("Enter the requirements")}
+                </button>
+              )}
+            </div>
+          )}
+          {tab === "issues" && (
+            <div className="list">
+              {!issues.length && <p>{t("No problems")}</p>}
+              {issues.map((x) => (
+                <button
+                  type="button"
+                  key={x.key}
+                  className={"card " + (x.hard ? "clash" : "warn")}
+                  onClick={() => show(x)}
+                >
+                  <small>
+                    {t(x.hard ? "Conflict" : "Warning")}, {date(x.date, true)}
+                  </small>
+                  <strong>{t(x.title)}</strong>
+                  <small>{x.text}</small>
+                </button>
+              ))}
+            </div>
+          )}
+          {tab === "needs" && <Requirements {...props} courses={courses} />}
+        </aside>
+      </div>
+      {drag?.moving && (
+        <div
+          className={"bubble" + (reason ? " bad" : "")}
+          style={{
+            left: Math.min(drag.x + 16, innerWidth - 300),
+            top: bubbleTop(drag.y),
+          }}
+        >
+          <strong>
+            {landing
+              ? `${date(landing.date, true)}, ${landing.start}–${landing.end}`
+              : tn(drag.e.name)}
+          </strong>
+          <span>
+            {landing
+              ? reason || t("Free") + ": " + room(landing).replace(" · ", ", ")
+              : t("Drag onto the board")}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Details({
+  held: { e },
+  all,
+  world,
+  dates,
+  now,
+  fixed,
+  issues,
+  place,
+  remove,
+  open,
+  close,
+  date,
+  t,
+  tn,
+}: Props & {
+  held: Held;
+  all: Lesson[];
+  fixed: boolean;
+  issues: Issue[];
+  place: (e: Lesson) => void;
+  remove: () => void;
+  open?: () => void;
+  close: () => void;
+}) {
+  const free = useMemo(
+      () =>
+        fixed
+          ? []
+          : suggest(
+              world,
+              all,
+              e,
+              // Weekends stay possible, but only by choosing them on the board.
+              dates.filter((d) => new Date(d).getUTCDay() % 6),
+              now,
+            ),
+      [world, all, e.id, e.date, e.start, dates.join(), fixed],
+    ),
+    n = people(world, e);
+  return (
+    <section className="chosen" aria-label={t("View details")}>
+      <div className="between">
+        <h3>{tn(e.name)}</h3>
+        <button type="button" className="link" onClick={close}>
+          {t("Close")}
+        </button>
+      </div>
+      <p>
+        {t(e.type)}, {assigned(e).join(", ")}
+        {n > 0 && ` (${n})`}
+        <br />
+        {tn(e.teacher)}
+        <br />
+        {e.date
+          ? `${date(e.date, true)}, ${e.start}–${e.end}`
+          : t("No date yet")}
+      </p>
+      {issues.map((x) => (
+        <p key={x.key} className={"card " + (x.hard ? "clash" : "warn")}>
+          <strong>{t(x.title)}</strong>
+          <small>{x.text}</small>
+        </p>
+      ))}
+      {fixed ? (
+        <p>{t("Past classes stay")}</p>
+      ) : (
+        <>
+          {e.date && (
+            <label>
+              {t("Room")}
+              <select
+                value={e.place}
+                onChange={(ev) => place({ ...e, place: ev.target.value })}
+              >
+                {[...new Set([e.place, ...world.places])].map((p) => (
+                  <option key={p} value={p}>
+                    {tn(p)} (
+                    {t(
+                      against(all, { ...e, place: p }).some((x) => x.place)
+                        ? "Taken"
+                        : suits(world, e, p)
+                          ? "Free"
+                          : "Free but unsuitable",
+                    ).toLowerCase()}
+                    )
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <h4>{t("Free times without problems")}</h4>
+          <div className="free">
+            {free.map((x) => (
+              <button
+                type="button"
+                key={x.date}
+                className="outline"
+                onClick={() => place(x)}
+              >
+                {date(x.date)}, {x.start}, {tn(x.place)}
+              </button>
+            ))}
+            {!free.length && <p>{t("No free time this week")}</p>}
+          </div>
+        </>
+      )}
+      <div className="free">
+        {open && (
+          <button type="button" className="link" onClick={open}>
+            {t("View details")}
+          </button>
+        )}
+        {e.date && !fixed && (
+          <button type="button" className="link" onClick={remove}>
+            {t("Take off the timetable")}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Requirements({
+  world,
+  courses,
+  types,
+  names,
+  rows,
+  saveNeeds,
+  t,
+  tn,
+}: Props & { courses: { c: Course; all: number; done: number }[] }) {
+  const saved = world.needs,
+    [needs, set] = useState(saved),
+    dirty = JSON.stringify(needs) !== JSON.stringify(saved);
+  // Somebody else's newer requirements come in unless this form was touched.
+  const before = useRef(saved);
+  useEffect(() => {
+    if (JSON.stringify(needs) === JSON.stringify(before.current)) set(saved);
+    before.current = saved;
+  }, [saved]);
+  const number = (
+    key: string,
+    text: string,
+    value: number | null | undefined,
+    change: (n: number | null) => void,
+    max: number,
+    min = 1,
+  ) => (
+    <label className="num" key={key}>
+      <span>{text}</span>
+      <input
+        type="number"
+        min={min}
+        max={max}
+        value={value ?? ""}
+        placeholder="–"
+        onChange={(ev) => {
+          const n = Math.floor(Number(ev.target.value));
+          change(ev.target.value && n > 0 ? Math.min(n, max) : null);
+        }}
+      />
+    </label>
+  );
+  const setCourse = (id: number, x: Partial<Course>) =>
+    set({
+      ...needs,
+      courses: needs.courses.map((c) => (c.id === id ? { ...c, ...x } : c)),
+    });
+  const add = (ev: React.FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const v = Object.fromEntries(new FormData(ev.currentTarget)) as Record<
+      string,
+      string
+    >;
+    const next = {
+      ...needs,
+      courses: [
+        ...needs.courses,
+        {
+          id: Math.max(0, ...needs.courses.map((c) => c.id)) + 1,
+          name: v.course,
+          type: v.kind,
+          group: v.for,
+          teacher: v.by,
+          length: Number(v.minutes),
+          hours: Number(v.total),
+        },
+      ],
+    };
+    set(next);
+    saveNeeds(next);
+    ev.currentTarget.reset();
+  };
+  const choice = (name: string, text: string, list: string[], show = tn) => (
+    <label>
+      {t(text)}
+      <select name={name} required>
+        {list.map((x) => (
+          <option key={x} value={x}>
+            {show(x)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  return (
+    <div className="needs">
+      <p>
+        {t("Regulations hint")}{" "}
+        <a
+          href="https://old.gumed.edu.pl/attachment/attachment/113815/zal_nr_1_do_u3525_tekst_jednolity.pdf"
+          target="_blank"
+          rel="noopener"
+        >
+          {t("Study regulations")}
+        </a>
+      </p>
+      {number(
+        "meal",
+        `${t("Meal break")}, ${mealFrom}–${mealTo} (min)`,
+        needs.meal,
+        (meal) => set({ ...needs, meal }),
+        120,
+      )}
+      {number(
+        "unit",
+        t("Teaching hour") + " (min)",
+        needs.unit,
+        (unit) => set({ ...needs, unit: unit || saved.unit }),
+        120,
+      )}
+      <details open={!needs.courses.length || undefined}>
+        <summary>
+          {t("Hours in the semester")} ({needs.courses.length})
+        </summary>
+        {needs.courses.map((c) => {
+          const now = courses.find((x) => x.c.id === c.id);
+          return (
+            <div key={c.id} className="course">
+              {number(
+                "hours",
+                `${tn(c.name)}, ${t(c.type).toLowerCase()}, ${c.group}`,
+                c.hours,
+                (hours) => setCourse(c.id, { hours: hours || c.hours }),
+                2000,
+              )}
+              <div className="between">
+                <small>
+                  {now && `${t("Arranged")}: ${now.done} / ${now.all}`}
+                </small>
+                <button
+                  type="button"
+                  className="link"
+                  aria-label={`${t("Remove")}: ${tn(c.name)}, ${c.group}`}
+                  onClick={() =>
+                    set({
+                      ...needs,
+                      courses: needs.courses.filter((x) => x.id !== c.id),
+                    })
+                  }
+                >
+                  {t("Remove")}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+        <form className="addCourse" onSubmit={add}>
+          <h4>{t("Add a course")}</h4>
+          {choice("course", "Name", names)}
+          {choice("kind", "Type", types, t)}
+          {choice("for", "Group", rows.groups)}
+          {choice("by", "Lecturer", rows.teachers)}
+          <label>
+            {t("Length of one class")}
+            <input
+              name="minutes"
+              type="number"
+              min={15}
+              max={600}
+              step={15}
+              defaultValue={90}
+              required
+            />
+          </label>
+          <label>
+            {t("Hours in the semester")}
+            <input name="total" type="number" min={1} max={2000} required />
+          </label>
+          <button className="outline">{t("Add")}</button>
+        </form>
+      </details>
+      <details>
+        <summary>{t("People in groups")}</summary>
+        {world.leaves.map((g) =>
+          number(
+            g,
+            g,
+            needs.groups[g],
+            (n) => {
+              const { [g]: _, ...rest } = needs.groups;
+              set({ ...needs, groups: n ? { ...rest, [g]: n } : rest });
+            },
+            999,
+          ),
+        )}
+      </details>
+      <details>
+        <summary>{t("Seats and types of rooms")}</summary>
+        {world.places.map((p) => (
+          <div key={p} className="course">
+            {number(
+              p,
+              tn(p),
+              needs.seats[p]?.seats,
+              (n) =>
+                set({
+                  ...needs,
+                  seats: {
+                    ...needs.seats,
+                    [p]: { ...needs.seats[p], seats: n || undefined },
+                  },
+                }),
+              2000,
+            )}
+            <select
+              aria-label={`${t("Type")}: ${tn(p)}`}
+              value={needs.seats[p]?.type || ""}
+              onChange={(ev) =>
+                set({
+                  ...needs,
+                  seats: {
+                    ...needs.seats,
+                    [p]: {
+                      ...needs.seats[p],
+                      type: ev.target.value || undefined,
+                    },
+                  },
+                })
+              }
+            >
+              <option value="">{t("For any classes")}</option>
+              {types.map((x) => (
+                <option key={x} value={x}>
+                  {t(x)}
+                </option>
+              ))}
+            </select>
+          </div>
+        ))}
+      </details>
+      <button
+        type="button"
+        className="primary"
+        disabled={!dirty}
+        onClick={() => saveNeeds(needs)}
+      >
+        {t("Save the requirements")}
+      </button>
+    </div>
+  );
+}
