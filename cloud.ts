@@ -92,6 +92,24 @@ export const decide = (
   request: number,
   step: "publish" | "reject" | "withdraw" | "undo",
 ): Promise<number> => call("decide", { request, step });
+/** Sends the change once more with a free room or time and closes the old one. */
+export async function solve(
+  request: number,
+  items: Change[],
+  planner: boolean,
+) {
+  const next = await propose(items, planner);
+  if (planner)
+    try {
+      await decide(next, "publish");
+    } catch (error) {
+      await decide(next, "reject").catch(() => {});
+      throw error;
+    }
+  // It is in the plan already; the old one can also be closed by hand.
+  await decide(request, planner ? "reject" : "withdraw").catch(() => {});
+  return next;
+}
 export const merge = (requests: number[]): Promise<number> =>
   call("merge_drafts", { requests });
 export const complete = (lesson: number) => call("complete_class", { lesson });

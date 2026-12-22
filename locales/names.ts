@@ -21,6 +21,7 @@ export const polishNames: Record<string, string> = {
   "Change undone": "Cofnięto zmianę",
   "Staff meeting": "Zebranie pracowników",
   "Larger room needed": "Potrzebna większa sala",
+  "Extra class": "Zajęcia dodatkowe",
   "Lecturer unavailable": "Prowadzący niedostępny",
 };
 for (let year = 1; year <= 6; year++)

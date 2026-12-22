@@ -1014,7 +1014,19 @@ main.landing {
     margin: 0 0 0 -6px;
   }
 }
+.mastShort {
+  display: none;
+}
 @media (max-width: 640px) {
+  .mastLong {
+    display: none;
+  }
+  .mastShort {
+    display: inline;
+  }
+  .mast :is(.glow, .langSwitch) {
+    flex: none;
+  }
   .mast {
     gap: 4px;
     padding: 12px 0;
@@ -1108,5 +1120,18 @@ main.landing {
   }
   .home i {
     display: none;
+  }
+}
+@media (min-width: 391px) and (max-width: 430px) {
+  .home i {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .landing .home {
+    font-size: 0;
+  }
+  .home i {
+    display: grid;
   }
 }

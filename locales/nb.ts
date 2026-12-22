@@ -50,7 +50,6 @@ export const nb: Partial<Record<TextKey, string>> = {
   Approved: "Godkjent",
   Rejected: "Avvist",
   Publish: "Publiser",
-  Preview: "Forhåndsvisning",
   "New event": "Ny hendelse",
   Edit: "Rediger",
   "Request change": "Be om endring",

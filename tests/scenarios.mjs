@@ -24,6 +24,8 @@ try {
   await p.click('[data-login="2"]');
   await click("new");
   await p.fill("[name=Name]", "Overlap");
+  await p.fill("[name=From]", "09:00");
+  await p.fill("[name=To]", "10:30");
   await p.fill("[name=Reason]", "Check");
   await p.click("form .primary");
   assert.equal(await p.locator('[data-a^="publish:"]').count(), 0);

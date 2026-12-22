@@ -74,6 +74,7 @@ try {
   await click("Calendar");
   await p.locator(".event").first().click();
   assert.match(await p.innerText("dialog"), /Anatomia człowieka/);
+  await p.click("dialog .formal summary");
   assert.match(await p.innerText("dialog"), /Wydział Lekarski/);
   await p.locator('[data-a^="edit:"]').click();
   assert.equal(await p.inputValue("dialog [name=Name]"), "Anatomia człowieka");

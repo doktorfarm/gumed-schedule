@@ -50,7 +50,6 @@ export const it: Partial<Record<TextKey, string>> = {
   Approved: "Approvato",
   Rejected: "Respinto",
   Publish: "Pubblica",
-  Preview: "Anteprima",
   "New event": "Nuovo evento",
   Edit: "Modifica",
   "Request change": "Richiedi modifica",

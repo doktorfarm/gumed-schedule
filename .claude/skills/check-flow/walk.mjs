@@ -76,6 +76,17 @@ const flows = {
     ["change undone", (p) => click(p, "undo:0")],
     ["class back in the plan", (p) => goTo(p, "Calendar")],
     ["administrator", become(2)],
+    ["whole plan's changes", (p) => goTo(p, "Requests")],
+    ["free rooms and times", (p) => click(p, "next:solve:2")],
+    [
+      "conflict solved",
+      async (p) => {
+        await p.locator("#solve label").first().click();
+        await send(p);
+        await expect("Zmiana jest już w planie")(p);
+      },
+    ],
+    ["close solved", (p) => click(p, "close")],
     ["administrator's history", (p) => goTo(p, "History")],
   ],
   // The three short changes, from the class itself and from the assistant.

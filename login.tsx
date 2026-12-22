@@ -257,8 +257,13 @@ function Front() {
       <LanguageSwitch value={lang} change={setLang} />
       {!sign &&
         (signedIn() ? (
-          <button className="glow" onClick={() => goBack()}>
-            {t("Open dashboard")}
+          <button
+            className="glow"
+            aria-label={t("Open dashboard")}
+            onClick={() => goBack()}
+          >
+            <span className="mastLong">{t("Open dashboard")}</span>
+            <span className="mastShort">{t("Open dashboard short")}</span>
           </button>
         ) : (
           <a className="glow" href="#signin">

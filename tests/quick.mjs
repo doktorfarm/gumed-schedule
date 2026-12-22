@@ -72,7 +72,7 @@ try {
   await set("From", "10:00");
   assert.equal(await value("To"), "11:30");
   await p.locator(".conflictCheck .danger").first().waitFor();
-  assert.match(await p.innerText("dialog[open] form .primary"), /planisty/);
+  assert.match(await p.innerText("dialog[open] form .primary"), /uzgodnienia/);
   await p.locator(".free").last().locator("button").first().click();
   await p.locator(".conflictCheck").getByText("Brak konfliktów").waitFor();
   const [date, from, to] = [

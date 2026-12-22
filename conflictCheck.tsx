@@ -1,16 +1,22 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+type Result = { note: ReactNode; short: string; action: string };
 /**
  * Checks the form it stands in when it opens and after every change. The button
- * says what sending will do, so it depends on the result.
+ * says what sending will do, so it depends on the result. The explanation is a
+ * part of the form, above the children; only one line stays with the button, so
+ * a phone with an open keyboard still shows the fields.
  */
 export function ConflictCheck({
   check,
+  children,
 }: {
-  check: (form: HTMLFormElement) => { note: ReactNode; action: string };
+  check: (form: HTMLFormElement) => Result;
+  children?: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null),
-    [{ note, action }, show] = useState<{ note: ReactNode; action: string }>({
+    [{ note, short, action }, show] = useState<Result>({
       note: null,
+      short: "",
       action: "",
     });
   useLayoutEffect(() => {
@@ -26,13 +32,27 @@ export function ConflictCheck({
       form.removeEventListener("change", later);
     };
   }, []);
-  // It can scroll on its own, so the keyboard must be able to reach it.
   return (
-    <div className="send">
-      <div className="conflictCheck" tabIndex={note ? 0 : -1} ref={box}>
+    <>
+      <div className="conflictCheck full" tabIndex={-1} ref={box}>
         <div role="status">{note}</div>
       </div>
-      <button className="primary">{action}</button>
-    </div>
+      {children}
+      <div className="send">
+        {short && (
+          <button
+            type="button"
+            className="verdict"
+            onClick={() => {
+              box.current!.scrollIntoView({ block: "center" });
+              box.current!.focus({ preventScroll: true });
+            }}
+          >
+            {short}
+          </button>
+        )}
+        <button className="primary">{action}</button>
+      </div>
+    </>
   );
 }

@@ -25,7 +25,7 @@ export const en = {
   changed: "Changed",
   Student: "Student",
   Employee: "Employee",
-  Administrator: "Administrator",
+  Administrator: "Employee, whole timetable",
   Demo: "Demo",
   Requests: "Changes",
   Reports: "Reports",
@@ -46,10 +46,9 @@ export const en = {
   Group: "Group",
   Draft: "Draft",
   Pending: "Pending",
-  Approved: "Published",
+  Approved: "In the schedule",
   Rejected: "Rejected",
   Publish: "Publish",
-  Preview: "Preview",
   "New event": "New event",
   Edit: "Edit",
   "Request change": "Change class",
@@ -65,7 +64,7 @@ export const en = {
   Entrance: "Entrance",
   Access: "Access",
   Unknown: "Unknown",
-  Weekly: "Number of weeks",
+  Weekly: "Weeks in a row",
   "Entire series": "Entire series",
   Completed: "Completed",
   Planned: "Planned",
@@ -190,38 +189,35 @@ export const en = {
   "Whole schedule": "Whole schedule",
   "No classes to export": "There are no classes to export in this period.",
   Links: "Links",
-  "Has conflict": "Conflict in the schedule",
+  "Has conflict": "This time or room is already taken. Choose another one.",
   "More conflicts": "Other conflicts",
   "Conflict sent":
-    "Choose a free room or time and the change goes into the schedule at once. If you cannot, send the conflict to a planner.",
+    "Choose a free room or time and the change goes into the schedule at once. If nothing fits, send it to be agreed. Until then the schedule stays as it is.",
   "Conflict draft":
     "You can save the draft, but not publish it until the conflict is gone.",
   "Conflicts with requests":
     "Another change waiting for a decision needs the same time:",
   "Same class twice":
     "The chosen drafts change the same class. Publish them one by one.",
-  Shared: "Shared",
-  "Staff code": "Staff or planner code",
+  "Staff code": "Your code",
   "Staff code hint":
-    "Everybody shares this timetable, so only staff change classes. Enter the staff code once. A planner code also lets you arrange and publish the whole timetable.",
+    "Everybody shares this timetable, so only staff with a code change classes. Enter it once. The code decides whether you change your own classes or the whole timetable.",
   "Staff code needed": "Only staff with a confirmed code change classes.",
   "Wrong staff code": "This code is not correct.",
   Confirm: "Confirm",
   "Not saved": "Not saved",
   "Invalid change": "The server did not accept these details. Check the form.",
-  Planner: "Planner",
   "My classes": "My classes",
   "Whole timetable": "Whole timetable",
   "Enter a code": "Enter a code",
-  "Planner code needed": "Only a planner arranges the whole timetable.",
-  "Send to administrator": "Send to planner",
+  "Planner code needed": "This account has no access to the whole timetable.",
+  "Send to administrator": "Send to be agreed",
   "Publish change": "Publish change",
   "Free rooms": "Free rooms",
   "Free times": "Free times",
   "Nothing free":
     "There is no free room or time for this class within two weeks.",
   "In the plan": "The change is in the schedule and in the notifications.",
-  "Conflict gone": "The conflict is gone. You can publish this change.",
   "Undo change": "Undo change",
   "Undo blocked":
     "This change cannot be undone, because other classes now take the previous slot:",
@@ -258,7 +254,7 @@ export const en = {
   "Name problem": 'This name is empty, already used, or contains < > & " \\.',
   "Empty week": "There are no classes to copy in this week.",
   "Series problem":
-    "This series includes classes of another lecturer. Ask a planner to change it.",
+    "This series includes classes of another person, so you cannot change all of it. Change single classes.",
   "Nothing changed": "Change at least one field before saving.",
   "Scroll through a day": "Scroll through a day",
   "Start in the right room": "Start in the right room",
@@ -280,9 +276,11 @@ export const en = {
   "This is a demo with sample data. Choose a role, no password needed. Your changes stay in this browser.":
     "This is a demo with sample data. Choose a role, no password needed. Your changes stay in this browser.",
   "Timetable, room changes and electives":
-    "Timetable, room changes and electives",
-  "Your classes and change requests": "Your classes and their changes",
-  "Planning, conflicts and publishing": "Planning, conflicts and publishing",
+    "You see your timetable, its changes and electives",
+  "Your classes and change requests":
+    "You change the room and time of your classes",
+  "Planning, conflicts and publishing":
+    "You arrange and publish everybody's timetable",
   "Open student dashboard": "Open student dashboard",
   "Open dashboard": "Open dashboard",
   "Open Home": "Open Home",
@@ -356,8 +354,6 @@ export const en = {
   "Search hint": "Type a class, a lecturer, a building or a room number.",
   "Campus this week": "Campus this week",
   "Building use": "Building use",
-  "Waiting for approval":
-    "This change is not in the schedule yet, because it overlaps with another class. Once the conflict is gone, you can publish it here. You can also withdraw it and choose another room or time.",
   "Commands are for staff":
     "Only staff can create and change classes. You can add electives to your own plan under Elective courses.",
   "Command hint":
@@ -390,7 +386,7 @@ export const en = {
   "Session ended": "Your session has ended. Sign in again.",
   "Move hint":
     "Do you have an account from this browser? Sign in with the same e-mail and password and it will move to the server.",
-  "More details": "More details",
+  "More details": "More details (optional)",
   "All details after the change": "All details after the change",
   Status: "Status",
   "Then at": "Then at",
@@ -398,11 +394,11 @@ export const en = {
   "Discard?": "Close and lose what you typed?",
   "Keep editing": "Keep editing",
   Discard: "Discard",
-  "Request sent": "Request sent",
+  "Request sent": "Sent to be agreed",
   "Draft saved": "Draft saved",
   "Drafts merged": "Drafts merged",
-  "Request withdrawn": "Request withdrawn",
-  "Request rejected": "Request rejected",
+  "Request withdrawn": "Change withdrawn",
+  "Request rejected": "Change rejected",
   "Now in the timetable": "Published in the timetable",
   "Added to your plan": "Added to your plan",
   "Removed from your plan": "Removed from your plan",
@@ -418,5 +414,44 @@ export const en = {
   "Later classes too": "Later classes in this series too",
   "Cancel hint":
     "The class stays in the timetable marked as cancelled, and the change appears in notifications.",
+  "Open dashboard short": "Dashboard",
+  "To do": "To do",
+  "Settled changes": "Finished",
+  "Collides with": "Collides with",
+  "Same room": "Same room",
+  "Same lecturer": "Same lecturer",
+  "Same group": "Same group",
+  "Conflicts in the plan": "Conflicts in the current schedule",
+  "Details of the change": "Details of the change",
+  "Out of date": "Out of date",
+  "Class changed meanwhile":
+    "This class has changed in the meantime, so this change can no longer be published.",
+  "Ready to publish": "Ready to publish",
+  "Nothing collides":
+    "Nothing collides. Everybody sees the change once you publish it.",
+  "Needs your decision": "Needs your decision",
+  "Not in the plan yet": "Not in the schedule yet",
+  "Conflict in a set":
+    "Some of these classes collide with the schedule. See which, move them in the calendar or reject the whole set.",
+  "Conflict in a draft":
+    "You cannot publish this draft while it collides. Choose a free room or time.",
+  "Conflict from an employee":
+    "The employee found no free place. Choose a free room or time, or reject the change.",
+  "Conflict of my own":
+    "Choose a free room or time and the change goes into the schedule at once. You can also wait until it is agreed.",
+  "Find a free room or time": "Find a free room or time",
+  "See what collides": "See what collides",
+  "Same time, free room": "Same time, free room",
+  "Same room, free time": "Same room, free time",
+  "Publish with this choice": "Publish with this choice",
+  "Reason hint": "Students will see it",
+  "Agreed differently": "Agreed differently",
+  "Another one was chosen":
+    "The change is in the schedule, but in another room or at another time. Check the calendar.",
+  "Changes of my classes":
+    "A change without a conflict goes into the schedule at once. One with a conflict waits here.",
+  "Changes in the whole plan":
+    "Drafts and changes that collide with something wait here.",
+  "Formal details": "Programme, semester, unit",
 };
 export type TextKey = keyof typeof en;
