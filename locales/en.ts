@@ -353,5 +353,22 @@ export const en = {
   "Session ended": "Your session has ended. Sign in again.",
   "Move hint":
     "Do you have an account from this browser? Sign in with the same e-mail and password and it will move to the server.",
+  "More details": "More details",
+  "All details after the change": "All details after the change",
+  Status: "Status",
+  "Then at": "Then at",
+  "Past classes": "Past classes",
+  "Discard?": "Close and lose what you typed?",
+  "Keep editing": "Keep editing",
+  Discard: "Discard",
+  "Request sent": "Request sent",
+  "Draft saved": "Draft saved",
+  "Drafts merged": "Drafts merged",
+  "Request rejected": "Request rejected",
+  "Now in the timetable": "Published in the timetable",
+  "Added to your plan": "Added to your plan",
+  "Removed from your plan": "Removed from your plan",
+  "Marked as read": "All marked as read",
+  "Skip the day": "Skip to accounts",
 };
 export type TextKey = keyof typeof en;

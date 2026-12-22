@@ -24,7 +24,7 @@ import { closeSession, current, refresh } from "./auth";
 import { Avatar, Overview, Settings } from "./profile";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
-import { arrive, leave, menuMark, travel } from "./transitions";
+import { arrive, leave, menuMark, travel, turn } from "./transitions";
 import React, { useState, type ReactNode } from "react";
 import { nodes, type Translate, type Button, type Field } from "./ui";
 import type { CampusData, Lesson, Notice, Change, Job } from "./domain";
@@ -373,7 +373,7 @@ function toggle(e: Lesson) {
   mine.joined = joined(e)
     ? mine.joined.filter((k) => k !== e.id)
     : mine.joined.concat(e.id);
-  finish();
+  finish(joined(e) ? "Added to your plan" : "Removed from your plan");
 }
 const belongs = (e: Lesson) =>
   role === 2 ||
@@ -538,7 +538,7 @@ const whereabouts = (e: Lesson) =>
 function EventCard({ e }: { e: Lesson }) {
   return (
     <div className="row">
-      {role === 2 ? (
+      {role === 2 && page === "Calendar" && mode === "Agenda" ? (
         <input
           aria-label={`${t("Select")} ${tn(e.name)}`}
           type="checkbox"
@@ -745,6 +745,11 @@ function NextClass() {
     );
   }
   const l = look(e);
+  // During a class the next question is where to go after it.
+  const after =
+    e.date + "T" + e.start <= stamp
+      ? list.find((x) => upcoming(x) && x.date === e.date)
+      : undefined;
   const dayList = list.filter(
       (x) => x.date === e.date && !x.async && !x.cancelled,
     ),
@@ -806,6 +811,23 @@ function NextClass() {
               .at(-1)!,
           )}
         </div>
+      )}
+      {after && (
+        <button
+          type="button"
+          data-a={"event:" + after.id}
+          className="afterThis"
+          onClick={() => dispatch("event:" + after.id)}
+        >
+          <span>
+            {t("Then at")} {time(after.start)}
+          </span>
+          <b>{look(after).number}</b>
+          <span>
+            <strong>{tn(after.name)}</strong> {look(after).place}
+          </span>
+          {arrow}
+        </button>
       )}
     </section>
   );
@@ -1212,9 +1234,19 @@ function Filters() {
   );
 }
 function Toolbar() {
+  // On a phone staff keep one row of buttons, so the plan starts higher.
+  const folded = useNarrow() && role > 0;
+  const minor = (style = "") => (
+    <>
+      {role === 2
+        ? btn("inspect", t("Conflicts"), style)
+        : btn("electives", t("Elective courses"), style)}
+      {btn("export", t("Export"), style)}
+    </>
+  );
   return (
     <div className="toolbar">
-      {role === 2 ? (
+      {role ? (
         <>
           {btn(
             "new",
@@ -1224,26 +1256,13 @@ function Toolbar() {
             </>,
             "primary",
           )}
-          {btn("inspect", t("Conflicts"), "outline")}
         </>
       ) : (
-        <>
-          {role === 1
-            ? btn(
-                "new",
-                <>
-                  {icon("Plus")}
-                  {t("New event")}
-                </>,
-                "primary",
-              )
-            : ""}
-          {btn("electives", t("Elective courses"), "outline")}
-        </>
+        ""
       )}
-      {btn("export", t("Export"), "outline")}
+      {folded ? "" : minor("outline")}
       <Filters />
-      {role === 2 ? (
+      {role === 2 || folded ? (
         <details
           className="more"
           onClick={(ev) => {
@@ -1253,8 +1272,15 @@ function Toolbar() {
         >
           <summary>{t("More")}</summary>
           <div>
-            {btn("copyWeek", t("Copy week"))}
-            {btn("resources", t("Resources"))}
+            {folded ? minor() : ""}
+            {role === 2 ? (
+              <>
+                {btn("copyWeek", t("Copy week"))}
+                {btn("resources", t("Resources"))}
+              </>
+            ) : (
+              ""
+            )}
           </div>
         </details>
       ) : (
@@ -1295,55 +1321,79 @@ function factRows(e: Lesson): [string, ReactNode][] {
     ],
   ];
 }
-/** Lists the details of a class and marks those that differ from another one. */
-function facts(e: Lesson, other?: Lesson | null) {
-  const rest = other ? new Map(factRows(other)) : null;
+function facts(e: Lesson) {
   return (
     <dl>
       {factRows(e)
-        .filter(([k, v]) => v || rest?.get(k))
+        .filter(([, v]) => v)
         .map(([k, v]) => (
-          <div
-            key={k}
-            className={
-              rest && k !== "Links" && (rest.get(k) || "") !== (v || "")
-                ? "differs"
-                : ""
-            }
-          >
+          <div key={k}>
             <dt>{t(k)}</dt>
-            <dd>{v || "–"}</dd>
+            <dd>{v}</dd>
           </div>
         ))}
     </dl>
   );
 }
-function summary(e: Lesson | null, other?: Lesson | null) {
-  return e ? (
+function summary(e: Lesson) {
+  return (
     <div className="summary">
       <h3>{tn(e.name)}</h3>
       <div className="labels">
         <Badges e={e} />
       </div>
-      {facts(e, other)}
+      {facts(e)}
     </div>
-  ) : (
-    t("New event")
   );
 }
+/** Only what differs, the old value beside the new one. */
+function changedRows(before: Lesson, after: Lesson) {
+  const rows = (e: Lesson): [string, ReactNode][] => [
+    ["Name", tn(e.name)],
+    ["Type", t(e.type)],
+    ["Status", t(e.cancelled ? "Cancelled" : "Scheduled")],
+    ...factRows(e).filter(([k]) => k !== "Links"),
+    ["Registration link", e.registration],
+    ["Online link", e.url],
+  ];
+  const old = new Map(rows(before));
+  return rows(after)
+    .map(([k, v]) => [k, old.get(k) || "–", v || "–"] as const)
+    .filter(([, a, b]) => a !== b);
+}
 function compare(x: Change) {
+  const { before, after } = x;
   return (
     <>
-      <div className="compare">
-        <section>
-          <span className="when">{t("Previous")}</span>
-          {summary(x.before, x.after)}
+      {before ? (
+        <section className="compare">
+          <h3>{tn(after.name)}</h3>
+          <p>
+            {shortWhen(before)}, {look(before).place},{" "}
+            {assigned(before).join(", ")}
+          </p>
+          <dl>
+            {changedRows(before, after).map(([k, a, b]) => (
+              <div key={k}>
+                <dt>{t(k)}</dt>
+                <dd>
+                  <span className="sr">{t("Previous")}: </span>
+                  <s>{a}</s>
+                  {icon("ArrowRight")}
+                  <span className="sr">{t("Updated")}: </span>
+                  <strong>{b}</strong>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <details>
+            <summary>{t("All details after the change")}</summary>
+            {facts(after)}
+          </details>
         </section>
-        <section>
-          <span className="when">{t("Updated")}</span>
-          {summary(x.after, x.before)}
-        </section>
-      </div>
+      ) : (
+        summary(after)
+      )}
       <p>
         {t("Reason")}: {tn(x.reason)}
       </p>
@@ -1400,7 +1450,7 @@ function mergeDrafts(ids: number[]) {
   db.jobs = db.jobs.filter((_, i) => !ids.includes(i));
   db.jobs.unshift({ author: 2, status: "Draft", items });
   audit("Merge drafts", items.length);
-  finish();
+  finish("Drafts merged");
   jobPanel(0);
 }
 function review(j: Job) {
@@ -1441,10 +1491,13 @@ function jobPanel(i: number) {
       <h3>{t(j.status)}</h3>
       {role === 2 && ["Pending", "Draft"].includes(j.status) ? (
         <>
-          {stale
-            ? t("Outdated")
-            : errors || btn("publish:" + i, t("Publish"), "primary")}
-          {btn("reject:" + i, t("Reject"))}
+          {stale ? t("Outdated") : errors}
+          <div className="send">
+            {stale || errors
+              ? ""
+              : btn("publish:" + i, t("Publish"), "primary")}
+            {btn("reject:" + i, t("Reject"), "outline")}
+          </div>
         </>
       ) : j.status === "Pending" ? (
         <>
@@ -1528,57 +1581,20 @@ function editor(
           ""
         ) : (
           <>
-            {field("Name", tn(e.name), "text", {
-              list: "subjects",
-              disabled: copy && role === 1,
-              pattern: ".*\\S.*",
-            })}
+            <div className="full">
+              {field("Name", tn(e.name), "text", {
+                list: "subjects",
+                disabled: copy && role === 1,
+                pattern: ".*\\S.*",
+              })}
+            </div>
             {select("Type", types, e.type, "Type", copy && role === 1)}
-            {field("Date", target || e.date, "date")}
-            {field("From", e.start, "time")}
-            {field("To", e.end, "time")}
             {select("Group", groups, e.group)}
-            <details>
-              <summary>{t("Additional groups")}</summary>
-              {nodes(
-                groups.map((g) => (
-                  <label>
-                    <input
-                      name="extra"
-                      type="checkbox"
-                      value={g}
-                      defaultChecked={e.extra?.includes(g)}
-                    />
-                    {g}
-                  </label>
-                )),
-              )}
-            </details>
-            {field("Rotation", e.rotation || "", "text", { required: false })}
-            {field("Registration link", e.registration || "", "url", {
-              pattern: "https?://.+",
-              required: false,
-            })}
-            {select(
-              "Program",
-              programs,
-              e.group ? programOf({ ...e, group: e.group }) : programs[0],
-            )}
-            {select(
-              "Year",
-              years,
-              e.group ? yearOf({ ...e, group: e.group }) : "2",
-            )}
-            {select("Unit", units, e.unit)}
-            {field("Notes", e.notes || "", "text", { required: false })}
-            {field("Online link", e.url || "", "url", {
-              pattern: "https?://.+",
-              required: false,
-            })}
-            <label>
-              <input name="async" type="checkbox" defaultChecked={e.async} />
-              {t("Asynchronous")}
-            </label>
+            {field("Date", target || e.date, "date")}
+            <div className="pair">
+              {field("From", e.start, "time")}
+              {field("To", e.end, "time")}
+            </div>
           </>
         )}
         {select("Location", places, e.place)}
@@ -1611,10 +1627,79 @@ function editor(
         ) : (
           ""
         )}
-        {field("Reason", "", "text", { pattern: ".*\\S.*" })}
-        <button className="primary">
-          {t(role === 1 ? "Send request" : "Save draft")}
-        </button>
+        <div className="full">
+          {field("Reason", "", "text", { pattern: ".*\\S.*" })}
+        </div>
+        {/* Rarely needed; open at once when the class already uses them. */}
+        {multi ? (
+          ""
+        ) : (
+          <details
+            className="rest"
+            open={
+              !!(
+                e.extra?.length ||
+                e.rotation ||
+                e.registration ||
+                e.notes ||
+                e.url ||
+                e.async
+              )
+            }
+          >
+            <summary>{t("More details")}</summary>
+            <div className="form">
+              {select(
+                "Program",
+                programs,
+                e.group ? programOf({ ...e, group: e.group }) : programs[0],
+              )}
+              {select(
+                "Year",
+                years,
+                e.group ? yearOf({ ...e, group: e.group }) : "2",
+              )}
+              {select("Unit", units, e.unit)}
+              {field("Rotation", e.rotation || "", "text", { required: false })}
+              {field("Registration link", e.registration || "", "url", {
+                pattern: "https?://.+",
+                required: false,
+              })}
+              {field("Online link", e.url || "", "url", {
+                pattern: "https?://.+",
+                required: false,
+              })}
+              <div className="full">
+                {field("Notes", e.notes || "", "text", { required: false })}
+              </div>
+              <label className="full">
+                <input name="async" type="checkbox" defaultChecked={e.async} />
+                {t("Asynchronous")}
+              </label>
+              <fieldset className="full extraGroups">
+                <legend>{t("Additional groups")}</legend>
+                {nodes(
+                  groups.map((g) => (
+                    <label>
+                      <input
+                        name="extra"
+                        type="checkbox"
+                        value={g}
+                        defaultChecked={e.extra?.includes(g)}
+                      />
+                      {g}
+                    </label>
+                  )),
+                )}
+              </fieldset>
+            </div>
+          </details>
+        )}
+        <div className="send">
+          <button className="primary">
+            {t(role === 1 ? "Send request" : "Save draft")}
+          </button>
+        </div>
       </form>
     </>,
   );
@@ -1694,7 +1779,7 @@ function submit(ev: React.FormEvent) {
     if (!items.length) return fail(form, t("Empty week"));
     db.jobs.unshift({ items, author: 2, status: "Draft" });
     page = "Requests";
-    finish();
+    finish("Draft saved");
     return jobPanel(0);
   }
   if (copying && role === 1) {
@@ -1803,7 +1888,7 @@ function submit(ev: React.FormEvent) {
   });
   selected = [];
   page = "Requests";
-  finish();
+  finish(role === 1 ? "Request sent" : "Draft saved");
   jobPanel(0);
 }
 const reports = () =>
@@ -2489,13 +2574,24 @@ function Application() {
 }
 const toastRoot = createRoot($("#toast"));
 let timer: number;
-function finish() {
+function finish(message = "Saved") {
   save();
   dialog.close();
   render();
-  toastRoot.render(t("Saved"));
+  const toast = $("#toast");
+  toastRoot.render(t(message));
+  // Shown last, so it lies above a dialog that opens in the same step.
+  const floats = "showPopover" in toast;
+  if (floats)
+    queueMicrotask(() => {
+      if (toast.matches(":popover-open")) toast.hidePopover();
+      toast.showPopover();
+    });
   clearTimeout(timer);
-  timer = window.setTimeout(() => toastRoot.render(null), 2000);
+  timer = window.setTimeout(
+    () => (floats ? toast.hidePopover() : toastRoot.render(null)),
+    3500,
+  );
 }
 function download(name: string, type: string, content: string) {
   const a = document.createElement("a");
@@ -2533,6 +2629,30 @@ document.addEventListener("click", (ev) => {
   const menu = root.querySelector<HTMLDetailsElement>(".more[open]");
   if (menu && !menu.contains(ev.target as Node)) menu.open = false;
 });
+// Typed data must not vanish with Escape or the close button.
+let typed = false;
+dialog.addEventListener("input", (ev) => {
+  if ((ev.target as HTMLElement).closest("form")) typed = true;
+});
+function mayClose() {
+  const ask = dialog.querySelector<HTMLElement>(".discard");
+  if (!typed || !ask || !ask.hidden) return true;
+  ask.hidden = false;
+  ask.querySelector("button")!.focus();
+  return false;
+}
+dialog.addEventListener("cancel", (ev) => {
+  if (ev.target === dialog && !mayClose()) ev.preventDefault();
+});
+// The browser cannot point at a wrong field in a closed section.
+dialog.addEventListener(
+  "invalid",
+  (ev) => {
+    const part = (ev.target as HTMLElement).closest("details");
+    if (part) part.open = true;
+  },
+  true,
+);
 let modalKey = 0;
 function modal(title: string, html: ReactNode) {
   flushSync(() =>
@@ -2548,9 +2668,20 @@ function modal(title: string, html: ReactNode) {
           {btn("close", icon("X"), "", "Close")}
         </div>
         {html}
+        <div
+          className="discard"
+          role="alertdialog"
+          aria-label={t("Discard?")}
+          hidden
+        >
+          <p>{t("Discard?")}</p>
+          {btn("keep", t("Keep editing"), "primary")}
+          {btn("discard", t("Discard"), "outline")}
+        </div>
       </div>,
     ),
   );
+  typed = false;
   dialog.classList.toggle("drawer", title === "View details");
   dialog.setAttribute("aria-labelledby", "title");
   dialog.showModal();
@@ -2559,6 +2690,7 @@ function modal(title: string, html: ReactNode) {
 function dispatch(action: string) {
   let [a, v] = action.split(":"),
     e = get(v);
+  const seen = { page, day, mode };
   switch (a) {
     case "landing":
       // The session stays, so the landing page offers the way back.
@@ -2596,7 +2728,14 @@ function dispatch(action: string) {
       location.reload();
       return;
     case "close":
+      if (mayClose()) dialog.close();
+      return;
+    case "discard":
       return dialog.close();
+    case "keep":
+      dialog.querySelector<HTMLElement>(".discard")!.hidden = true;
+      dialog.querySelector<HTMLElement>("form input")?.focus();
+      return;
     case "collapse":
       collapsed = !collapsed;
       break;
@@ -2903,7 +3042,7 @@ function dispatch(action: string) {
     case "read":
       if (account) own()!.read = db.changes.length;
       else db.read[role] = db.changes.length;
-      return finish();
+      return finish("Marked as read");
     case "unread":
     case "all":
       unreadOnly = a === "unread";
@@ -2970,7 +3109,7 @@ function dispatch(action: string) {
         return;
       audit("Rejected", db.jobs[+v].items[0].after.name);
       db.jobs[+v].status = "Rejected";
-      return finish();
+      return finish("Request rejected");
     case "publish": {
       let j = db.jobs[+v];
       if (role !== 2 || !["Draft", "Pending"].includes(j?.status)) return;
@@ -2992,7 +3131,7 @@ function dispatch(action: string) {
       db.version = j.version;
       j.published = Date.now();
       j.status = "Approved";
-      return finish();
+      return finish("Now in the timetable");
     }
     case "metric":
       detail = v;
@@ -3040,6 +3179,9 @@ function dispatch(action: string) {
   }
   dialog.close();
   render();
+  // Weeks look alike, so the move shows whether time went on or back.
+  if (page === seen.page && (day !== seen.day || mode !== seen.mode))
+    turn(day < seen.day ? -1 : 1);
   Array.from(document.querySelectorAll<HTMLElement>("[data-a]"))
     .find((x) => x.dataset.a === action)
     ?.focus({ preventScroll: true });
@@ -3053,9 +3195,10 @@ function SearchResults() {
   return (
     <>
       <label>
-        {t("Search")}
+        <span className="sr">{t("Search")}</span>
         <input
           type="search"
+          placeholder={t("Search classes, people and rooms")}
           value={query}
           onChange={(e) => setQuery(e.currentTarget.value)}
         />
@@ -3064,8 +3207,16 @@ function SearchResults() {
         {!query.trim() ? (
           <p className="empty">{t("Search hint")}</p>
         ) : (
-          lookup(items, places, loc(), query, t, tn, btn, (d) =>
-            fmt(d, { weekday: "short", day: "numeric", month: "short" }),
+          lookup(
+            items,
+            places,
+            loc(),
+            query,
+            t,
+            tn,
+            btn,
+            (d) => fmt(d, { weekday: "short", day: "numeric", month: "short" }),
+            now(),
           ) || empty()
         )}
       </section>

@@ -10,7 +10,19 @@
     rel="manifest"
     href="./app.webmanifest"
   /><title>GUMed Schedule</title
-  ><link rel="stylesheet" href="/style.css" />
+  ><link rel="stylesheet" href="/style.css" /><link
+    rel="preload"
+    as="font"
+    type="font/woff2"
+    crossorigin
+    href="./node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-wdth-normal.woff2"
+  /><link
+    rel="preload"
+    as="font"
+    type="font/woff2"
+    crossorigin
+    href="./node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-ext-wdth-normal.woff2"
+  />
   <script>
     // Coming back from the app: no light flash before the blue sheet returns.
     try {
@@ -19,6 +31,6 @@
   </script>
   <div id="app"><progress aria-label="Loading"></progress></div>
   <dialog></dialog>
-  <div role="status" id="toast"></div>
+  <div role="status" id="toast" popover="manual"></div>
   <script type="module" src="/login.tsx"></script>
 </html>

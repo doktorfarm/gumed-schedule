@@ -261,6 +261,15 @@ button:disabled {
   stroke: currentColor;
   stroke-width: 5;
 }
+/* Until the first screen is ready */
+#app > progress {
+  position: fixed;
+  inset: 0;
+  width: 160px;
+  height: 6px;
+  margin: auto;
+  accent-color: var(--brand);
+}
 [hidden] {
   display: none !important;
 }

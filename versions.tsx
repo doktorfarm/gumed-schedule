@@ -21,9 +21,12 @@ export function Requests({
   difference,
 }: Props) {
   const [chosen, setChosen] = React.useState<number[]>([]);
+  // One draft has nothing to be merged with, so there is nothing to tick.
+  const mergeable =
+    admin && jobs.filter((j) => j.status === "Draft").length > 1;
   return (
     <>
-      {admin && jobs.filter((j) => j.status === "Draft").length > 1 && (
+      {mergeable && (
         <button
           className="outline"
           disabled={chosen.length < 2}
@@ -35,7 +38,7 @@ export function Requests({
       {!jobs.length && <p className="empty">{t("No requests yet")}</p>}
       {jobs.map((j, i) => (
         <div className="row" key={i}>
-          {admin && j.status === "Draft" && (
+          {mergeable && j.status === "Draft" && (
             <input
               type="checkbox"
               aria-label={t("Select") + " " + tn(j.items[0].after.name)}
