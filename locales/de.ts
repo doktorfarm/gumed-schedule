@@ -128,7 +128,6 @@ export const de: Partial<Record<TextKey, string>> = {
   "all in one place.": "an einem Ort.",
   "Check your schedule, see room changes and find your next class.":
     "Prüfe Zeiten, Raumänderungen und den Weg zum nächsten Kurs.",
-  "Open demo": "Demo öffnen",
   Assistant: "Assistent",
   "Ask about your schedule": "Frag nach deinem Stundenplan",
   Tomorrow: "Morgen",

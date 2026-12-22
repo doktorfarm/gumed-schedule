@@ -127,7 +127,6 @@ export const en = {
   "all in one place.": "all in one place.",
   "Check your schedule, see room changes and find your next class.":
     "Check your schedule, see room changes and find your next class.",
-  "Open demo": "Open demo",
   Assistant: "Assistant",
   "Ask about your schedule": "Ask about your schedule",
   Tomorrow: "Tomorrow",
@@ -247,5 +246,11 @@ export const en = {
     "Timetable, room changes and electives",
   "Your classes and change requests": "Your classes and change requests",
   "Planning, conflicts and publishing": "Planning, conflicts and publishing",
+  "Open student dashboard": "Open student dashboard",
+  "Open dashboard": "Open dashboard",
+  "Open Home": "Open Home",
+  "Open notifications": "Open notifications",
+  "Open Campus": "Open Campus",
+  "See the next days in the calendar": "See the next days in the calendar",
 };
 export type TextKey = keyof typeof en;

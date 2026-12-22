@@ -128,7 +128,6 @@ export const nb: Partial<Record<TextKey, string>> = {
   "all in one place.": "på ett sted.",
   "Check your schedule, see room changes and find your next class.":
     "Se tider, romendringer og veien til neste time.",
-  "Open demo": "Åpne demo",
   Assistant: "Assistent",
   "Ask about your schedule": "Spør om timeplanen",
   Tomorrow: "I morgen",

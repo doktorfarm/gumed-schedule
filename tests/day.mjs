@@ -54,6 +54,14 @@ try {
         const axis = box(document.querySelector(".axis"));
         return {
           top: Math.abs(box(scene).top) < 1,
+          link: (() => {
+            const link = box(scene.querySelector(".sceneLink"));
+            return (
+              link.bottom <= innerHeight &&
+              link.top >= last.bottom &&
+              (link.top >= card.bottom || link.right <= card.left)
+            );
+          })(),
           card: card.bottom <= innerHeight && card.top >= 0,
           text: last.bottom <= innerHeight,
           clock: clock.bottom <= text.top,

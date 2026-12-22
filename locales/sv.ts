@@ -128,7 +128,6 @@ export const sv: Partial<Record<TextKey, string>> = {
   "all in one place.": "på ett ställe.",
   "Check your schedule, see room changes and find your next class.":
     "Se tider, salbyten och vägen till nästa lektion.",
-  "Open demo": "Öppna demo",
   Assistant: "Assistent",
   "Ask about your schedule": "Fråga om schemat",
   Tomorrow: "I morgon",

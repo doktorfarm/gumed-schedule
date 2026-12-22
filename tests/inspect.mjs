@@ -28,10 +28,12 @@ try {
   await p.click('.pitch a[href="#plan"]');
   await p.waitForURL("**/#plan");
   await p.goBack();
-  await p.click('.pitch a[href="#demo"]');
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await p.click('.mast a[href="#demo"]');
   await p.waitForURL("**/#demo");
   await p.click('[data-login="0"]');
   await p.waitForSelector(".hero");
+  await p.setViewportSize({ width: 390, height: 900 });
   await p.locator("[data-a=Calendar]:visible").first().click();
   assert.ok((await p.locator(".dayGroup").count()) > 0);
   await p.locator("[data-a=Assistant]").first().click();

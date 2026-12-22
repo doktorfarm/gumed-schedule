@@ -170,8 +170,9 @@ main.landing {
   flex-wrap: wrap;
   gap: 12px;
 }
-.pitch .actions a {
+.pitch .actions > * {
   min-height: 52px;
+  border-radius: 99px;
   padding: 14px 22px;
   border: 1px solid #ffffff8c;
   font-size: 16px;
@@ -363,6 +364,19 @@ main.landing {
 }
 .moving .sceneText h2 {
   margin-top: 0;
+}
+/* The way into the app: under the text, on a phone under the card. */
+.sceneLink {
+  justify-self: start;
+  margin-top: 24px;
+  padding-inline: 20px;
+  border-radius: 99px;
+  background: #fff;
+  color: #0f1a3a;
+  font-weight: 600;
+}
+.sceneLink:hover {
+  background: #e5eaff;
 }
 .dayAxis {
   position: absolute;
@@ -599,8 +613,18 @@ main.landing {
   font-size: 20px;
   letter-spacing: -0.02em;
 }
-.roles .can {
+.roles :is(.can, .go) {
   grid-column: 1 / -1;
+}
+.roles .go {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--primary);
+  font-weight: 600;
+}
+.roles button:hover .go {
+  color: inherit;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -682,8 +706,8 @@ main.landing {
   }
   .moving .dayInner {
     align-content: start;
-    gap: 20px;
-    padding: 204px 0 0;
+    gap: 16px;
+    padding: 180px 0 0;
   }
   .dayAxis .dayInner {
     padding: 0;
@@ -694,17 +718,30 @@ main.landing {
   .sceneText h2 {
     max-width: none;
   }
+  .sceneText {
+    display: contents;
+  }
+  .sceneLink {
+    order: 1;
+    margin-top: -4px;
+  }
+  .route svg {
+    height: 108px;
+  }
+  .sceneText h2 {
+    margin-top: 0;
+  }
   .sceneText p {
-    margin-top: 8px;
+    margin-top: -8px;
   }
   .dayAxis .dayClock {
-    inset: 18px auto auto 50%;
+    inset: 14px auto auto 50%;
     width: min(100%, 560px);
     translate: -50% 0;
-    font-size: 64px;
+    font-size: 56px;
   }
   .axis {
-    inset: 108px auto auto 50%;
+    inset: 90px auto auto 50%;
     width: min(100%, 560px);
     height: 72px;
     translate: -50% 0;
@@ -747,7 +784,7 @@ main.landing {
   .mast .glow {
     display: none;
   }
-  .pitch .actions a {
+  .pitch .actions > * {
     min-height: 48px;
     padding: 12px 14px;
     font-size: 14px;
@@ -785,6 +822,9 @@ main.landing {
   }
   .sceneCard dl div {
     padding: 3px 0;
+  }
+  .sceneCard dl div:last-child {
+    display: none;
   }
   .sceneStatus {
     margin-top: 14px;

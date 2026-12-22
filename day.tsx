@@ -35,7 +35,7 @@ function timeAt(screens: number) {
   return Math.round(Math.min(end, Math.max(start, time)));
 }
 
-const roomy = () => innerHeight >= (innerWidth > 900 ? 600 : 640);
+const roomy = () => innerHeight >= (innerWidth > 900 ? 600 : 660);
 
 /** Whether the visitor's system allows animations; follows changes. */
 export function useWelcomeMotion() {
@@ -75,11 +75,13 @@ export function DayStory({
   today,
   data,
   lively,
+  open,
 }: {
   lang: number;
   today: string;
   data: CampusData;
   lively: boolean;
+  open: (page: string) => void;
 }) {
   const t = translate(lang);
   const tn = translateName(lang);
@@ -246,7 +248,12 @@ export function DayStory({
         return (
           <>
             <div className="route">
-              <svg viewBox="0 0 400 190" fill="none" aria-hidden="true">
+              <svg
+                viewBox="0 0 400 190"
+                preserveAspectRatio="none"
+                fill="none"
+                aria-hidden="true"
+              >
                 <path
                   className="streets"
                   d="M0 52H400M0 138H400M92 0V190M214 0V190M322 0V190"
@@ -300,6 +307,14 @@ export function DayStory({
         </>
       ),
     ],
+  ];
+
+  const links = [
+    ["Home", t("Open Home")],
+    ["Calendar", t("Open calendar")],
+    ["Notifications", t("Open notifications")],
+    ["Campus", t("Open Campus")],
+    ["Calendar", t("See the next days in the calendar")],
   ];
 
   return (
@@ -372,6 +387,9 @@ export function DayStory({
                 </time>
                 <h2>{title}</h2>
                 <p>{text}</p>
+                <button className="sceneLink" onClick={() => open(links[i][0])}>
+                  {links[i][1]}
+                </button>
               </div>
               <div className="sceneCard">{card(at)}</div>
             </div>

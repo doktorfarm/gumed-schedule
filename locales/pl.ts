@@ -128,7 +128,6 @@ export const pl: Record<TextKey, string> = {
   "all in one place.": "w jednym miejscu.",
   "Check your schedule, see room changes and find your next class.":
     "Sprawdź godziny zajęć, zmiany sal i drogę na kolejne zajęcia.",
-  "Open demo": "Otwórz demo",
   Assistant: "Asystent",
   "Ask about your schedule": "Zapytaj o plan zajęć",
   Tomorrow: "Jutro",
@@ -248,4 +247,10 @@ export const pl: Record<TextKey, string> = {
   "Your classes and change requests": "Twoje zajęcia i wnioski o zmianę",
   "Planning, conflicts and publishing":
     "Układanie planu, konflikty i publikacja",
+  "Open student dashboard": "Otwórz pulpit studenta",
+  "Open dashboard": "Otwórz pulpit",
+  "Open Home": "Otwórz Start",
+  "Open notifications": "Otwórz powiadomienia",
+  "Open Campus": "Otwórz Kampus",
+  "See the next days in the calendar": "Zobacz kolejne dni w kalendarzu",
 };

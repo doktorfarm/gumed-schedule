@@ -2,7 +2,7 @@ import { initialLanguage, LanguageSwitch } from "./LanguageSwitch";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import React from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 import { languages, localeOf, translate, translateName } from "./lang";
 import { seed, rooms, places, names, add, monday, dt, range } from "./demo";
 import { Plate } from "./timetable";
@@ -112,6 +112,19 @@ function SchedulePreview({
 }
 gsap.registerPlugin(ScrollTrigger);
 const anchors = ["#plan", "#demo", "#start"];
+let root: Root | undefined;
+/** Opens the dashboard of a demo account, or one of its pages. */
+function enter(role: number, page?: string) {
+  sessionStorage.demo = String(role);
+  history.replaceState(
+    null,
+    "",
+    location.pathname + location.search + (page ? "#/" + page : ""),
+  );
+  root?.unmount();
+  scrollTo({ top: 0, behavior: "instant" });
+  import("./main").catch(() => location.reload());
+}
 function Login() {
   const [theme, setTheme] = React.useState(localStorage.theme || "System");
   const [lang, setLang] = React.useState(initialLanguage);
@@ -234,7 +247,7 @@ function Login() {
           <LanguageSwitch value={lang} change={setLang} />
 
           <a className="glow" href="#demo">
-            {t("Open demo")}
+            {t("Select account")}
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
@@ -268,16 +281,22 @@ function Login() {
               )}
             </p>
             <div className="actions">
-              <a href="#demo" className="glow">
-                {t("Open demo")}
-              </a>
+              <button className="glow" onClick={() => enter(0)}>
+                {t("Open student dashboard")}
+              </button>
               <a href="#plan">{t("Scroll through a day")}</a>
             </div>
           </div>
           <SchedulePreview lang={lang} today={today} data={data} />
         </div>
       </div>
-      <DayStory lang={lang} today={today} data={data} lively={lively} />
+      <DayStory
+        lang={lang}
+        today={today}
+        data={data}
+        lively={lively}
+        open={(page) => enter(0, page)}
+      />
       <section className="accounts" id="demo">
         <h2>{t("Open your own day")}</h2>
         <p>
@@ -287,20 +306,7 @@ function Login() {
         </p>
         <div className="roles">
           {["Student", "Employee", "Administrator"].map((role, i) => (
-            <button
-              key={role}
-              data-login={i}
-              onClick={() => {
-                localStorage.language = String(lang);
-                sessionStorage.demo = String(i);
-                history.replaceState(
-                  null,
-                  "",
-                  location.pathname + location.search,
-                );
-                location.reload();
-              }}
-            >
+            <button key={role} data-login={i} onClick={() => enter(i)}>
               <b className="avatar">{["AK", "MN", "EL"][i]}</b>
               <span>
                 <strong>{t(role)}</strong>
@@ -315,6 +321,17 @@ function Login() {
                   ][i],
                 )}
               </span>
+              <span className="go">
+                {t("Open dashboard")}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                >
+                  <path d="M4 12H20M13 5L20 12L13 19" />
+                </svg>
+              </span>
             </button>
           ))}
         </div>
@@ -327,4 +344,7 @@ if (
   ["0", "1", "2"].includes(sessionStorage.demo)
 )
   import("./main");
-else createRoot(document.getElementById("app")!).render(<Login />);
+else {
+  root = createRoot(document.getElementById("app")!);
+  root.render(<Login />);
+}
