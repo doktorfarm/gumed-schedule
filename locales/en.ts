@@ -477,6 +477,7 @@ export const en = {
     "The map did not load. The addresses and directions still work.",
   "Zoom in": "Zoom in",
   "Zoom out": "Zoom out",
+  "Next classes": "Next classes",
   "Next class here": "Next class here",
   "No classes here": "You have no classes here",
   "From the class before": "From the class before",
