@@ -10,7 +10,7 @@
 }
 .workspace > main {
   width: 100%;
-  max-width: 1360px;
+  max-width: 1680px;
   padding: 20px clamp(16px, 3vw, 44px) 64px 20px;
 }
 /* The timetable takes the whole width of a big screen, like the top bar. */
@@ -33,7 +33,7 @@
   justify-content: flex-start;
   gap: 10px;
   padding: 4px 6px;
-  font-size: 17px;
+  font-size: calc(17px * var(--fit, 1));
   color: var(--text);
   white-space: nowrap;
 }
@@ -261,7 +261,7 @@ summary {
   justify-content: center;
   min-width: min(300px, 34vw);
   padding: 30px 24px 26px 36px;
-  font-size: 18px;
+  font-size: calc(18px * var(--fit, 1));
   font-weight: 600;
 }
 .signRoom b {
@@ -278,7 +278,7 @@ summary {
   justify-content: center;
   gap: 4px;
   padding: 30px 36px 28px 24px;
-  font-size: 17px;
+  font-size: calc(17px * var(--fit, 1));
 }
 .signText:only-child {
   grid-column: 1 / 3;
@@ -291,7 +291,7 @@ summary {
   background: #fff;
   color: var(--tone);
   font-weight: 700;
-  font-size: 15px;
+  font-size: calc(15px * var(--fit, 1));
 }
 .signText h2 {
   font-size: clamp(28px, 3.4vw, 44px);
@@ -327,13 +327,13 @@ summary {
 .sign.small .signRoom {
   background: none;
   padding: 14px 20px 16px;
-  font-size: 16px;
+  font-size: calc(16px * var(--fit, 1));
 }
 .sign.small b {
-  font-size: 76px;
+  font-size: calc(76px * var(--fit, 1));
 }
 .sign.small b.long {
-  font-size: 36px;
+  font-size: calc(36px * var(--fit, 1));
 }
 
 /* The whole day as one line: where this class sits and what is still ahead. */
@@ -343,7 +343,7 @@ summary {
   align-items: center;
   gap: 14px;
   padding: 0 36px 26px;
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
   font-weight: 600;
 }
 .dayRail > span {
@@ -396,7 +396,7 @@ summary {
   border-radius: 10px;
   background: #fff;
   color: #0f1a3a;
-  font: 750 condensed 20px/1.1 var(--font);
+  font: 750 condensed calc(20px * var(--fit, 1))/1.1 var(--font);
 }
 .afterThis svg {
   margin-left: auto;
@@ -421,7 +421,7 @@ summary {
   text-align: left;
 }
 .count b {
-  font: 750 semi-expanded 34px/1 var(--font);
+  font: 750 semi-expanded calc(34px * var(--fit, 1))/1 var(--font);
   color: var(--muted);
 }
 .count.busy b {
@@ -441,11 +441,11 @@ summary {
   gap: 0;
   min-width: 0;
   padding: 6px 0 8px;
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
   color: var(--muted);
 }
 .week b {
-  font-size: 20px;
+  font-size: calc(20px * var(--fit, 1));
   font-weight: 600;
   color: var(--text);
 }
@@ -490,7 +490,7 @@ summary {
   left: 0;
   right: 0;
   height: 0;
-  font-size: 15px;
+  font-size: 13px;
   line-height: 0;
   color: var(--muted);
 }
@@ -539,7 +539,7 @@ summary {
 .block strong {
   display: block;
   font-weight: 600;
-  font-size: 17px;
+  font-size: calc(17px * var(--fit, 1));
   line-height: 1.2;
 }
 .block small {
@@ -614,7 +614,7 @@ summary {
   font-weight: 500;
 }
 .timetableHead b {
-  font-size: 24px;
+  font-size: calc(20px * var(--fit, 1));
   font-weight: 600;
 }
 .timetableHead .today {
@@ -625,7 +625,7 @@ summary {
   margin-bottom: 4px;
 }
 .compact {
-  --hour: 88px;
+  --hour: 78px;
 }
 .compact .block {
   border-radius: 14px;
@@ -638,15 +638,15 @@ summary {
   width: 100%;
 }
 .compact .block strong {
-  font-size: 17px;
+  font-size: calc(16px * var(--fit, 1));
 }
 .compact .block small {
-  font-size: 15px;
+  font-size: max(13px, calc(15px * var(--fit, 1)));
 }
 .compact .plate {
   min-width: 0;
-  height: 28px;
-  font-size: 19px;
+  height: calc(26px * var(--fit, 1));
+  font-size: calc(18px * var(--fit, 1));
   padding: 0 6px;
 }
 .compact .type {
@@ -659,7 +659,7 @@ summary {
   margin-top: 12px;
 }
 .legend button {
-  font-size: 16px;
+  font-size: calc(15px * var(--fit, 1));
   color: var(--muted);
 }
 .legend button:before {
@@ -684,7 +684,7 @@ summary {
 .monthDay {
   padding: 8px;
   background: var(--surface);
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
   color: var(--muted);
 }
 .month button {
@@ -792,7 +792,7 @@ summary {
 }
 .pause {
   padding: 5px 8px;
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
   color: var(--muted);
 }
 .bulk {
@@ -918,7 +918,7 @@ summary {
 .diff .plate {
   min-width: 42px;
   height: 27px;
-  font-size: 17px;
+  font-size: calc(17px * var(--fit, 1));
 }
 .oneChange {
   flex: 1;
@@ -937,7 +937,7 @@ summary {
   margin-bottom: 8px;
 }
 .request strong {
-  font-size: 17px;
+  font-size: calc(17px * var(--fit, 1));
   font-weight: 600;
 }
 .request small {
@@ -991,7 +991,7 @@ summary {
   text-align: left;
 }
 .door strong {
-  font-size: 18px;
+  font-size: calc(18px * var(--fit, 1));
   font-weight: 600;
 }
 #walk {
@@ -1024,7 +1024,7 @@ summary {
   text-align: center;
 }
 .mapSide h3 {
-  font-size: 20px;
+  font-size: calc(20px * var(--fit, 1));
 }
 .mapSide > .between {
   flex-wrap: nowrap;
@@ -1213,10 +1213,10 @@ dialog.wholeMap {
 .person .avatar {
   width: 76px;
   height: 76px;
-  font-size: 27px;
+  font-size: calc(27px * var(--fit, 1));
 }
 .person h2 {
-  font-size: 26px;
+  font-size: calc(26px * var(--fit, 1));
 }
 .person p {
   color: var(--muted);
@@ -1254,7 +1254,7 @@ dialog.wholeMap {
   height: 210px;
   padding: 8px 4px;
   border-radius: 18px;
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
 }
 .load span {
   color: var(--muted);
@@ -1316,7 +1316,7 @@ dialog.wholeMap {
   grid-column: 1 / -1;
   justify-self: start;
   padding-inline: 0;
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
   text-align: left;
 }
 .progress small {
@@ -1352,7 +1352,7 @@ dialog.wholeMap {
 .photo .avatar {
   width: 64px;
   height: 64px;
-  font-size: 23px;
+  font-size: calc(23px * var(--fit, 1));
 }
 .photo label {
   position: relative;
@@ -1474,11 +1474,11 @@ input[role="switch"]:checked:before {
   margin: 22px 0 12px;
 }
 .figures dt {
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
   color: var(--muted);
 }
 .figures dd {
-  font: 750 semi-expanded 28px/1.1 var(--font);
+  font: 750 semi-expanded calc(28px * var(--fit, 1))/1.1 var(--font);
 }
 .report details p {
   margin: 4px 0;
@@ -1502,7 +1502,7 @@ input[role="switch"]:checked:before {
   text-align: left;
 }
 .metric strong {
-  font: 750 semi-expanded 34px/1.1 var(--font);
+  font: 750 semi-expanded calc(34px * var(--fit, 1))/1.1 var(--font);
 }
 .metric.chosen {
   border-color: var(--primary);
@@ -1514,7 +1514,7 @@ table {
 }
 th {
   font-weight: 500;
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
   color: var(--muted);
 }
 th,
@@ -1548,7 +1548,7 @@ td {
   max-width: 720px;
 }
 .companion h2 {
-  font-size: 28px;
+  font-size: calc(28px * var(--fit, 1));
 }
 .companion [role="log"] {
   max-height: 44vh;
@@ -1585,7 +1585,7 @@ td {
 }
 .answer h3 {
   margin: 12px 0 6px;
-  font-size: 15px;
+  font-size: calc(15px * var(--fit, 1));
 }
 .answer h3::first-letter {
   text-transform: uppercase;
@@ -1618,7 +1618,7 @@ td {
 .feedback {
   display: flex;
   align-items: center;
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
   color: var(--muted);
 }
 
@@ -1806,7 +1806,7 @@ dd {
 }
 .summary h3 {
   margin-bottom: 8px;
-  font-size: 22px;
+  font-size: calc(22px * var(--fit, 1));
 }
 .summary dl {
   margin-top: 8px;
@@ -1816,7 +1816,7 @@ dd {
   margin: 4px 0 14px;
 }
 .compare h3 {
-  font-size: 22px;
+  font-size: calc(22px * var(--fit, 1));
 }
 .compare > p {
   color: var(--muted);
@@ -1833,14 +1833,14 @@ dd {
   background: var(--bg);
 }
 .compare > dl dt {
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
 }
 .compare > dl dd {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
-  font-size: 17px;
+  font-size: calc(17px * var(--fit, 1));
 }
 .compare > dl s {
   color: var(--muted);
@@ -1988,7 +1988,7 @@ dd {
   padding: 18px 8px 6px;
   border-top: 1px solid var(--border);
   color: var(--muted);
-  font-size: 14px;
+  font-size: max(13px, calc(14px * var(--fit, 1)));
   font-weight: 500;
 }
 #toast:not(:empty) {
@@ -2071,6 +2071,70 @@ dd {
 }
 
 /* Tablet: the side bar becomes a bottom bar */
+/* The computer: one step smaller and tighter than the phone, as in the
+   calendars people already use. Text is 14px, titles 24, details 13. */
+@media (min-width: 1051px) {
+  :root:has(.workspace) {
+    --fit: 0.875;
+  }
+  :root:has(.workspace) h1 {
+    font-size: 24px;
+    letter-spacing: -0.02em;
+  }
+  :root:has(.workspace)
+    :is(button:not(.locate), input, select, textarea, summary) {
+    min-height: 38px;
+  }
+  .workspace > main {
+    padding-top: 12px;
+  }
+  .heading {
+    margin-bottom: 14px;
+  }
+  :root:has(.workspace) :is(.primary, .outline, .filters summary) {
+    padding-inline: 16px;
+  }
+  /* Arrows, the date they change, then the views. */
+  .calendar > .between > h2 {
+    order: 1;
+    margin-right: auto;
+  }
+  .calendar > .between > .switch {
+    order: 2;
+  }
+  .calendar > .between > .flex {
+    margin-left: -12px;
+  }
+  .compact {
+    --hour: 66px;
+  }
+  /* The name first, its room in the corner, the time under the name. */
+  .compact .block {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    gap: 4px 6px;
+    padding: 7px 8px 7px 10px;
+  }
+  .compact .blockText {
+    order: -1;
+  }
+  /* Next to another class there is no room for both in one line. */
+  .compact .block.shared {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 2px;
+  }
+  .compact .shared .blockText {
+    order: 0;
+  }
+  .compact .shared small {
+    white-space: nowrap;
+  }
+  .compact .labels {
+    grid-column: 1 / -1;
+  }
+}
 @media (max-width: 1050px) {
   .workspace {
     display: block;

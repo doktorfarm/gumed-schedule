@@ -10,7 +10,7 @@ const rules = (scripts) =>
     "style-src 'self'",
     "font-src 'self'",
     "img-src 'self' data: https://tile.openstreetmap.org",
-    "connect-src https://wjvopvryjdkxgvmpujig.supabase.co",
+    "connect-src 'self' https://wjvopvryjdkxgvmpujig.supabase.co",
     "manifest-src 'self'",
     "base-uri 'none'",
     "form-action 'none'",

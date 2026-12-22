@@ -1239,7 +1239,7 @@ function Calendar() {
   // On a narrow screen the week is a list, with nothing to drag onto.
   const small = useNarrow(),
     moving =
-      role === 2 && (mode === "Day" || (mode === "Week" && !small))
+      role && (mode === "Day" || (mode === "Week" && !small))
         ? movingHere()
         : undefined,
     list = events(moving?.all);
@@ -1273,7 +1273,12 @@ function Calendar() {
           ))}
         </div>
       </div>
-      {moving && <Moves />}
+      {moving && role === 2 && <Moves />}
+      {moving && role === 1 && (
+        <div className="arrange moves">
+          <p className="hint">{t("Drag to move")}</p>
+        </div>
+      )}
       {mode === "Arrange" ? (
         <Arranging />
       ) : mode === "Month" ? (
@@ -1431,6 +1436,18 @@ const longDay = (d: string) =>
   fmt(d, { weekday: "long", day: "numeric", month: "long" });
 /** Moving classes straight in the day and the week. */
 function movingHere(): Moving {
+  // Own classes go through the usual form, with the new time filled in.
+  if (role === 1)
+    return {
+      all: db.events,
+      now: now(),
+      why: (there) => whyNot(db.events, there, now(), t, tn),
+      room,
+      date: longDay,
+      changed: new Map(),
+      place: ({ id, date, start, end }) =>
+        editor([id], false, date, { start, end }),
+    };
   const { items: saved, past } = mineWork(),
     items = arranging.current(saved, db.events),
     all = arranging.changed(db.events, items);
@@ -4599,6 +4616,30 @@ if (account) {
   document.addEventListener("visibilitychange", newest);
   window.addEventListener("online", newest);
 }
+
+/** A tab left open keeps running the version it was opened with. Coming back
+    to it opens the published one, unless something is being written. */
+const running = (html: Document | Element) =>
+  html
+    .querySelector('script[type="module"][src]')
+    ?.getAttribute("src")
+    ?.split("/")
+    .pop();
+const version = running(document);
+async function renew() {
+  if (document.hidden || dialog.open || !version) return;
+  const page = await fetch(location.pathname, { cache: "no-store" })
+    .then((r) => (r.ok ? r.text() : ""))
+    .catch(() => "");
+  const next = running(new DOMParser().parseFromString(page, "text/html"));
+  // Asked once for each version, so a slow server cannot cause a loop.
+  if (!next || next === version || sessionStorage.version === next) return;
+  if (dialog.open || document.activeElement?.matches("input, textarea")) return;
+  sessionStorage.version = next;
+  location.reload();
+}
+document.addEventListener("visibilitychange", () => void renew());
+window.addEventListener("focus", () => void renew());
 
 let tick = now();
 setInterval(() => {
