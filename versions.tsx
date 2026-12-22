@@ -70,7 +70,7 @@ export function Requests({
             <span
               className={
                 "tag " +
-                (j.status === "Rejected"
+                (["Rejected", "Withdrawn", "Undone"].includes(j.status)
                   ? "red"
                   : j.status === "Approved"
                     ? "green"

@@ -124,7 +124,7 @@ export function seed(today: string): CampusData {
         teacher: teachers[2],
       });
     }
-  const sample = events.find((e) => e.date === today)!;
+  const [sample, busy] = events.filter((e) => e.date === today);
   const jobs = [
     {
       status: "Pending",
@@ -132,7 +132,13 @@ export function seed(today: string): CampusData {
       items: [
         {
           before: sample,
-          after: { ...sample, place: places[4] },
+          // The room is taken then, so this one waits for a decision.
+          after: {
+            ...sample,
+            start: busy.start,
+            end: busy.end,
+            place: busy.place,
+          },
           reason: "Demo",
         },
       ],

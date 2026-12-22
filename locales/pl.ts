@@ -28,7 +28,7 @@ export const pl: Record<TextKey, string> = {
   Employee: "Pracownik",
   Administrator: "Administrator",
   Demo: "Demo",
-  Requests: "Wnioski",
+  Requests: "Zmiany",
   Reports: "Raporty",
   Day: "Dzień",
   Week: "Tydzień",
@@ -47,13 +47,13 @@ export const pl: Record<TextKey, string> = {
   Group: "Grupa",
   Draft: "Szkic",
   Pending: "Oczekuje",
-  Approved: "Zatwierdzono",
+  Approved: "Opublikowano",
   Rejected: "Odrzucono",
   Publish: "Opublikuj",
   Preview: "Podgląd",
   "New event": "Nowe zajęcia",
   Edit: "Edytuj",
-  "Request change": "Zgłoś zmianę",
+  "Request change": "Zmień zajęcia",
   Reject: "Odrzuć",
   Conflicts: "Konflikty",
   "No results": "Brak wyników",
@@ -161,7 +161,7 @@ export const pl: Record<TextKey, string> = {
   "Check another date": "Sprawdź inne terminy w kalendarzu.",
   "Open calendar": "Otwórz kalendarz",
   Directions: "Jak dojść",
-  "Requests to review": "Wnioski do sprawdzenia",
+  "Requests to review": "Konflikty do rozstrzygnięcia",
   "Drafts to publish": "Szkice do publikacji",
   "You are up to date": "Wszystkie powiadomienia są przeczytane.",
   "No changes yet": "Nie ma jeszcze zmian.",
@@ -191,8 +191,32 @@ export const pl: Record<TextKey, string> = {
   "Whole schedule": "Cały plan",
   "No classes to export": "W tym okresie nie ma zajęć do eksportu.",
   Links: "Linki",
+  "Has conflict": "Konflikt w planie",
+  "More conflicts": "Pozostałe konflikty",
+  "Conflict sent":
+    "Wybierz wolną salę lub termin, a zmiana wejdzie do planu od razu. Jeśli nie możesz, wyślij konflikt do administratora.",
+  "Conflict draft":
+    "Szkic zapiszesz, ale nie opublikujesz go, dopóki konflikt nie zniknie.",
+  "Conflicts with requests":
+    "Ten sam termin jest też w innej zmianie, która czeka na decyzję:",
+  "Same class twice":
+    "Wybrane szkice zmieniają te same zajęcia. Opublikuj je osobno.",
   Shared: "Wspólne",
-  "Send request": "Wyślij wniosek",
+  "Send to administrator": "Wyślij do administratora",
+  "Publish change": "Opublikuj zmianę",
+  "Free rooms": "Wolne sale",
+  "Free times": "Wolne terminy",
+  "Nothing free":
+    "W ciągu dwóch tygodni nie ma wolnej sali ani terminu dla tych zajęć.",
+  "In the plan": "Zmiana jest już w planie i w powiadomieniach.",
+  "Conflict gone": "Konflikt zniknął. Możesz opublikować tę zmianę.",
+  "Undo change": "Cofnij zmianę",
+  "Undo blocked":
+    "Nie można cofnąć tej zmiany, bo w poprzednim terminie są już inne zajęcia:",
+  "Change undone": "Cofnięto zmianę",
+  Undone: "Cofnięto",
+  Withdraw: "Wycofaj",
+  Withdrawn: "Wycofano",
   "Save draft": "Zapisz szkic",
   "Download CSV": "Pobierz CSV",
   Classes: "Zajęcia",
@@ -214,7 +238,7 @@ export const pl: Record<TextKey, string> = {
   "Propose a new date": "Zaproponuj termin",
   "No conflicts":
     "Brak konfliktów. Sale, prowadzący i grupy nie nakładają się.",
-  "No requests yet": "Nie ma jeszcze wniosków.",
+  "No requests yet": "Nie ma jeszcze zmian.",
   "Find rooms on campus":
     "Podaj cel na stronie Kampus, aby porównać trasy piesze.",
   "Term problem":
@@ -244,7 +268,7 @@ export const pl: Record<TextKey, string> = {
   "This is a demo with sample data. Choose a role, no password needed. Your changes stay in this browser.":
     "To demo z przykładowymi danymi. Wybierz rolę, hasło nie jest potrzebne. Zmiany zostają w tej przeglądarce.",
   "Timetable, room changes and electives": "Plan, zmiany sal i fakultety",
-  "Your classes and change requests": "Twoje zajęcia i wnioski o zmianę",
+  "Your classes and change requests": "Twoje zajęcia i ich zmiany",
   "Planning, conflicts and publishing":
     "Układanie planu, konflikty i publikacja",
   "Open student dashboard": "Otwórz pulpit studenta",
@@ -267,7 +291,7 @@ export const pl: Record<TextKey, string> = {
   "Stay signed in": "Nie wylogowuj mnie",
   "One moment": "Chwileczkę…",
   "Account hint":
-    "Konto działa na każdym urządzeniu. Imię, e-mail, grupę i zdjęcie zapisujemy na serwerze Supabase we Frankfurcie. Plan, wnioski i fakultety zostają w tej przeglądarce. Zapomnianego hasła na razie nie da się odzyskać.",
+    "Konto działa na każdym urządzeniu. Imię, e-mail, grupę i zdjęcie zapisujemy na serwerze Supabase we Frankfurcie. Plan, zmiany i fakultety zostają w tej przeglądarce. Zapomnianego hasła na razie nie da się odzyskać.",
   "Or look around first": "Albo najpierw się rozejrzyj",
   "Email taken": "Konto z tym adresem już istnieje. Zaloguj się.",
   "Wrong sign in": "Zły e-mail lub hasło.",
@@ -293,7 +317,7 @@ export const pl: Record<TextKey, string> = {
   "Hours this semester": "Godziny w tym semestrze",
   "Unread changes": "Nieprzeczytane zmiany",
   "Classes left this week": "Zajęcia do końca tygodnia",
-  "Requests waiting": "Wnioski oczekujące",
+  "Requests waiting": "Zmiany z konfliktem",
   "Electives in your plan": "Fakultety w planie",
   "Your details": "Twoje dane",
   "Add picture": "Dodaj zdjęcie",
@@ -320,18 +344,19 @@ export const pl: Record<TextKey, string> = {
   "Campus this week": "Kampus w tym tygodniu",
   "Building use": "Wykorzystanie budynków",
   "Waiting for approval":
-    "Administrator sprawdzi ten wniosek. Plan zmieni się po publikacji.",
+    "Tej zmiany nie ma jeszcze w planie, bo koliduje z innymi zajęciami. Gdy konflikt zniknie, opublikujesz ją tutaj. Możesz też ją wycofać i wybrać inną salę lub termin.",
   "Commands are for staff":
     "Zajęcia tworzą i zmieniają pracownicy. Do swojego planu możesz dodać fakultety w zakładce Fakultety.",
   "Command hint":
-    "Możesz też napisać, co zmienić. Wypełnię formularz, a ty go sprawdzisz i wyślesz.",
+    "Możesz też napisać, co zmienić. Wypełnię formularz, a ty go sprawdzisz i zapiszesz.",
   "Command help":
     "Napisz, co zrobić, na przykład: „Dodaj biochemię jutro 10:00–11:30, sala 104”, „Przenieś fizjologię na piątek 12:00”, „Zmień salę anatomii na 208” albo „Odwołaj histologię w czwartek”.",
   "Command which":
     "Nie widzę takich nadchodzących zajęć. Podaj przedmiot i w razie potrzeby dzień.",
   "Command what":
     "Co mam zmienić? Po słowie „na” podaj nowy dzień, godzinę albo salę.",
-  "Request form ready": "Wypełniłem wniosek. Sprawdź go, podaj powód i wyślij.",
+  "Request form ready":
+    "Wypełniłem formularz. Sprawdź go, podaj powód i opublikuj.",
   "Draft form ready":
     "Wypełniłem formularz. Sprawdź go, podaj powód i zapisz szkic.",
   "Subject missing": "Nie rozpoznałem przedmiotu, więc wpisz go w formularzu.",

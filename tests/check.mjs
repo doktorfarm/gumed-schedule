@@ -58,10 +58,6 @@ await p.fill("[name=Name]", "Changed");
 await p.fill("[name=Reason]", "Correction");
 await p.click("form button");
 await click("close");
-await role(2);
-await click("Requests");
-await click("job:0");
-await click("publish:0");
 for (let i of [1, 0]) {
   await role(i);
   console.log(await p.innerText(".hero h2"));

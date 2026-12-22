@@ -155,7 +155,7 @@ try {
   await p.getByRole("button", { name: "Otwórz formularz" }).click();
   await p.fill("dialog[open] [name=Reason]", "Zajęcia dodatkowe");
   await p.click("dialog[open] form .primary");
-  assert.match(await p.innerText("dialog[open]"), /Administrator sprawdzi/);
+  assert.match(await p.innerText("dialog[open]"), /Zmiana jest już w planie/);
   assert.equal(await jobs(), count + 1);
   await click("close");
   // Every example offered to staff opens a form.
@@ -173,12 +173,7 @@ try {
     "Dr. Marek Nowak",
   );
   await click("close");
-  // The administrator publishes it and the employee sees it.
-  await start("2");
-  await click("Requests");
-  await click("job:0");
-  await click("publish:0");
-  await start("1");
+  // It is in the plan without anybody's approval.
   await click("Calendar");
   assert.match(await p.innerText(".timetable"), /18:00 – 19:30/);
   // Changing it by a command keeps its length.
@@ -192,7 +187,7 @@ try {
   assert.match(await p.innerText("[role=log]"), /pracownicy/);
   assert.equal(await p.locator('[data-a="new"]').count(), 0);
   assert.deepEqual(errors, []);
-  console.log("Commands, employee's new class, approval and limits OK");
+  console.log("Commands, employee's new class and limits OK");
 } finally {
   await b.close();
 }
