@@ -124,15 +124,10 @@ export const sv: Partial<Record<TextKey, string>> = {
   "Additional groups": "Fler grupper",
   "Registration link": "Anmälningslänk",
   Rotation: "Rotation",
-  "How it works": "Så fungerar det",
   "Your classes,": "Ditt schema",
   "all in one place.": "på ett ställe.",
   "Check your schedule, see room changes and find your next class.":
     "Se tider, salbyten och vägen till nästa lektion.",
-  "Open demo": "Öppna demo",
-  "Choose your role": "Välj roll",
-  "Check your day": "Se din dag",
-  "Find the room": "Hitta salen",
   Assistant: "Assistent",
   "Ask about your schedule": "Fråga om schemat",
   Tomorrow: "I morgon",
@@ -145,8 +140,6 @@ export const sv: Partial<Record<TextKey, string>> = {
   "Voice unavailable": "Röst saknas",
   "New conversation": "Nytt samtal",
   "Type a question": "Skriv en fråga",
-  "Choose a demo account to see your own view.":
-    "Välj ett demokonto för att se din vy.",
   "Open a class to see its time, group and latest changes.":
     "Öppna en lektion för tid, grupp och ändringar.",
   Send: "Skicka",
@@ -154,10 +147,5 @@ export const sv: Partial<Record<TextKey, string>> = {
   "Try one of the suggestions": "Prova ett förslag",
   "Pause animation": "Pausa animationen",
   "Play animation": "Spela animationen",
-  "Previous class": "Föregående lektion",
-  "Next class slide": "Nästa lektion",
-  "Compare the old and new times before you leave.":
-    "Jämför den gamla och nya tiden innan du går.",
-  "Day by day, class by class.": "Se dagens schema.",
   "No classes today": "Inga lektioner i dag",
 };

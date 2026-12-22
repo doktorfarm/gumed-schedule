@@ -1,6 +1,7 @@
+// This test stops the clock, which would also stop the animations.
 import { launch } from "./browser.mjs";
 let browser = await launch();
-let p = await browser.newPage();
+let p = await browser.newPage({ reducedMotion: "reduce" });
 p.setDefaultTimeout(8000);
 p.on("pageerror", console.error);
 await p.clock.setFixedTime(new Date("2026-12-21T07:15:00Z"));

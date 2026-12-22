@@ -116,10 +116,6 @@ export const store = {
     localStorage.setItem("campus", JSON.stringify(data));
   },
 };
-export interface IdentityProvider {
-  signIn(): Promise<{ userId: string; roles: string[] }>;
-  signOut(): Promise<void>;
-}
 export type Change = {
   after: Lesson;
   before: Lesson | null;
@@ -132,6 +128,9 @@ export type Job = {
   items: Change[];
   status: string;
   author?: number;
+  /** The own account that sent it; empty for the demo employee. */
+  by?: string;
+  who?: string;
   version?: number;
   published?: number;
 };
@@ -143,6 +142,16 @@ export interface CampusData {
   joined: (string | number)[];
   read: number[];
   studentGroup?: string;
+  /** What each own account chose; the demo roles use the fields above. */
+  people?: Record<
+    string,
+    {
+      joined: (string | number)[];
+      read: number;
+      seen: number[];
+      muted?: boolean;
+    }
+  >;
   version?: number;
   catalogs?: Record<string, string[]>;
   muted?: Record<number, boolean>;

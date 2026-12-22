@@ -1,0 +1,1079 @@
+/* Landing page: first screen, the scrolled day, and the demo accounts. */
+main.landing {
+  width: 100%;
+  overflow: clip;
+  background: var(--bg);
+}
+.landing h1,
+.landing h2 {
+  font-weight: 800;
+  font-stretch: expanded;
+  letter-spacing: -0.04em;
+  word-spacing: 0.1em;
+  line-height: 1.04;
+}
+.landing a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 99px;
+  color: #fff;
+  font-weight: 600;
+  font-size: 15px;
+  text-decoration: none;
+}
+.landing a:not(.home) svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* First screen: one field of colour with the campus drawn along its foot. */
+.intro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: max(100svh, 540px);
+  padding-bottom: 56px;
+  isolation: isolate;
+  background: var(--brand);
+  color: #fff;
+}
+.intro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("./campus.svg") right -40px bottom / 860px auto no-repeat;
+  transform: translateY(var(--campus, 0%));
+}
+/* Moving backgrounds. The first screen and the first scene fade into the same
+   blue where they meet, so no edge shows between them. */
+.flow,
+.crosses {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.intro .flow {
+  mask-image: linear-gradient(#000 62%, transparent);
+}
+.scene:first-of-type .flow {
+  mask-image: linear-gradient(transparent, #000 45%);
+}
+.dark .intro .flow,
+.dark .scene .flow {
+  opacity: 0.8;
+}
+.intro :focus-visible,
+.dayAxis :focus-visible {
+  outline-color: #fff;
+}
+.mast,
+.welcome {
+  width: min(90%, 1300px);
+  margin: 0 auto;
+}
+.mast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 0;
+}
+.landing .home {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-start;
+  margin-right: auto;
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.home i {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #fff;
+  color: #2b45e6;
+}
+.home svg {
+  width: 24px;
+  height: 24px;
+}
+.intro .jump {
+  padding-inline: 14px;
+  font-size: 14px;
+}
+.intro .langSwitch,
+.intro .langSwitch button:hover,
+.intro :is(.jump, .themePick, .motion):hover,
+.pitch .actions a:not(.glow):hover {
+  background: #ffffff24;
+}
+.intro .langSwitch button {
+  color: #fff;
+}
+.intro .langSwitch button[aria-pressed="true"] {
+  background: #fff;
+  color: #2b45e6;
+}
+.intro .glow {
+  padding: 10px 20px;
+  background: #fff;
+  color: #2136bd;
+}
+.intro .glow:hover {
+  background: #e5eaff;
+}
+.welcome {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4%;
+  align-items: center;
+  margin-block: auto;
+  padding-top: 48px;
+}
+.pitch {
+  min-width: 0;
+}
+.signature {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+  font-weight: 600;
+}
+.signature svg {
+  width: 38px;
+  height: 24px;
+}
+.pitch h1 {
+  font-size: clamp(40px, 4.7vw, 72px);
+}
+.pitch h1 span {
+  display: block;
+}
+.pitch p {
+  max-width: 38ch;
+  margin: 24px 0 32px;
+  color: #e5eaff;
+  font-size: clamp(17px, 1.4vw, 21px);
+  line-height: 1.55;
+}
+.pitch .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.pitch .actions > * {
+  min-height: 52px;
+  border-radius: 99px;
+  padding: 14px 22px;
+  border: 1px solid #ffffff8c;
+  font-size: 16px;
+}
+.pitch .cue {
+  margin-top: 18px;
+}
+.pitch .cue:hover {
+  text-decoration: underline;
+}
+.motion {
+  display: none;
+  position: absolute;
+  bottom: 8px;
+  left: 5%;
+  z-index: 3;
+  width: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+/* The live plan on the first screen */
+.livePlan {
+  min-width: 0;
+  padding-bottom: clamp(56px, 7vw, 100px);
+}
+.orbit {
+  padding: 24px;
+  border-radius: 32px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 60px #0b166638;
+}
+.orbit :focus-visible {
+  outline-color: var(--accent);
+}
+.calendarHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.calendarHead strong {
+  font-size: 19px;
+  letter-spacing: -0.01em;
+}
+.calendarHead strong:first-letter,
+.nextDay:first-letter {
+  text-transform: uppercase;
+}
+.calendarHead span {
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--soft);
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 12px;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 18px 0 8px;
+}
+.days button {
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 0;
+  border-radius: 18px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.days b {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 16px;
+}
+.days [aria-pressed="true"],
+.days [aria-pressed="true"] b {
+  background: var(--text);
+  color: var(--surface);
+}
+.lessonList button {
+  display: grid;
+  grid-template-columns: 48px 52px minmax(0, 1fr) 18px;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 4px;
+  text-align: left;
+}
+.lessonList button + button {
+  box-shadow: 0 -1px var(--border);
+}
+.lessonList strong {
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+.lessonList button > svg {
+  width: 17px;
+}
+.lessonList [aria-expanded="true"] {
+  background: var(--soft);
+}
+.lessonList [aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+.dayOff {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 20px;
+  min-height: 200px;
+}
+.lessonList .dayOff button {
+  display: inline-flex;
+  width: auto;
+  padding-inline: 20px;
+}
+
+/* The day. Scenes stick to the top, so scrolling brings the next one up over
+   the previous one while the clock and the axis stay in place. */
+.day {
+  position: relative;
+  color: #fff;
+}
+.day.moving {
+  display: flex;
+  flex-direction: column;
+  gap: 60vh;
+  background: #0f1a3a;
+}
+/* Room to read the last scene before the day scrolls away. */
+.day.moving::after {
+  content: "";
+}
+.scene {
+  position: relative;
+  isolation: isolate;
+  background: var(--tone);
+}
+.dark .scene.tone0 {
+  --tone: var(--brand);
+}
+.evening {
+  --tone: #0f1a3a;
+}
+.dayInner {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 480px);
+  gap: 0 6%;
+  align-items: center;
+  width: min(90%, 1300px);
+  margin: 0 auto;
+  padding-block: 72px;
+}
+.moving .dayInner {
+  position: relative;
+  height: 100vh;
+  padding: 0 0 0 150px;
+}
+.moving .scene {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: clip;
+}
+.dayClock {
+  display: block;
+  font-weight: 800;
+  font-stretch: expanded;
+  font-size: clamp(64px, 9.6vw, 148px);
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+/* Equal digits, so the running clock does not shake. */
+.dayClock b {
+  display: inline-block;
+  width: 0.76em;
+  font-weight: inherit;
+  text-align: center;
+}
+.sceneText h2 {
+  max-width: 15ch;
+  margin-top: 20px;
+  font-size: clamp(28px, 3vw, 46px);
+}
+.sceneText p {
+  max-width: 40ch;
+  margin-top: 16px;
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: 1.5;
+}
+.moving .sceneText {
+  align-self: start;
+  padding-top: 48vh;
+}
+.moving .sceneText h2 {
+  margin-top: 0;
+}
+/* The way into the app: under the text, on a phone under the card. */
+.sceneLink {
+  justify-self: start;
+  margin-top: 24px;
+  padding-inline: 20px;
+  border-radius: 99px;
+  background: #fff;
+  color: #0f1a3a;
+  font-weight: 600;
+}
+.sceneLink:hover {
+  background: #e5eaff;
+}
+.dayAxis {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.dayAxis .dayInner {
+  position: sticky;
+  top: 0;
+}
+.dayAxis .dayClock {
+  position: absolute;
+  left: 150px;
+  bottom: calc(52vh + 28px);
+}
+.axis {
+  position: absolute;
+  inset: 12vh auto 12vh 0;
+  width: 96px;
+}
+.axis > * {
+  position: absolute;
+  top: var(--at);
+}
+.axis small {
+  left: 0;
+  translate: 0 -50%;
+  color: #fff;
+  font-weight: 500;
+}
+.axis button {
+  left: 32px;
+  width: 64px;
+  height: var(--long);
+  min-height: 0;
+  padding: 0;
+  border: 1px solid #ffffff80;
+  border-radius: 14px;
+  color: #fff;
+  font: 750 condensed 22px/1 var(--font);
+  pointer-events: auto;
+}
+.axis button:hover {
+  background: #ffffff24;
+}
+.axis button[aria-current] {
+  transition: none;
+  background: #fff;
+  color: #0f1a3a;
+}
+.axis i {
+  left: 104px;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+/* Cards of the day: the door sign and what follows from it */
+.sceneCard {
+  min-width: 0;
+  padding: 28px;
+  border-radius: 32px;
+  background: var(--surface);
+  color: var(--text);
+}
+.doorTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+.doorRoom {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin: 16px 0 20px;
+  padding: 20px 24px;
+  border-radius: 20px;
+  background: var(--tone);
+  color: #fff;
+  font-weight: 600;
+}
+.doorRoom strong {
+  font: 800 condensed clamp(110px, 12vw, 176px) / 0.78 var(--font);
+  letter-spacing: -0.03em;
+}
+.sceneCard h3 {
+  font-weight: 750;
+  font-stretch: semi-expanded;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+.doorTop + h3 {
+  margin-top: 12px;
+}
+.sceneCard p {
+  margin-top: 4px;
+  color: var(--muted);
+}
+.sceneCard dl {
+  margin-top: 12px;
+}
+.sceneCard dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+}
+.sceneCard dt {
+  color: var(--muted);
+}
+.sceneCard dd {
+  font-weight: 600;
+}
+.sceneStatus {
+  margin-top: 20px;
+}
+.sceneStatus i {
+  display: block;
+  height: 8px;
+  margin-top: 10px;
+  border-radius: 8px;
+  background: linear-gradient(var(--tone) 0 0) 0 / calc(var(--done) * 100%)
+    no-repeat var(--border);
+}
+.timeChange {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 28px 0;
+}
+.timeChange s {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 34px;
+  line-height: 1;
+}
+.timeChange strong {
+  font-weight: 800;
+  font-stretch: expanded;
+  font-size: clamp(48px, 5.4vw, 76px);
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+}
+.route {
+  position: relative;
+  margin-bottom: 16px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--bg);
+}
+.route svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.route .streets {
+  stroke: var(--surface);
+  stroke-width: 16;
+}
+.route .walk {
+  stroke: var(--text);
+  stroke-width: 6;
+  stroke-dasharray: 1;
+}
+.route .plate {
+  position: absolute;
+  left: 12%;
+  top: 72.6%;
+  translate: -50% -50%;
+}
+.route .plate:last-child {
+  left: 88%;
+  top: 27.4%;
+}
+.sceneCard ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sceneCard li {
+  display: grid;
+  grid-template-columns: 48px 52px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 14px 0;
+}
+.sceneCard li + li {
+  border-top: 1px solid var(--border);
+}
+
+/* Demo accounts */
+.accounts {
+  width: min(90%, 1300px);
+  margin: 0 auto;
+  padding: 120px 0;
+}
+.accounts h2 {
+  font-size: clamp(34px, 4.7vw, 72px);
+}
+.join {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 40px 0 56px;
+  padding: 32px;
+  border-radius: 32px;
+  background: var(--brand);
+  color: #fff;
+}
+.join > div {
+  flex: 1 1 320px;
+}
+.landing h3 {
+  font-weight: 750;
+  font-stretch: semi-expanded;
+  font-size: 26px;
+  letter-spacing: -0.03em;
+}
+.join p {
+  max-width: 46ch;
+  margin-top: 8px;
+  font-size: 17px;
+}
+.join a {
+  min-height: 52px;
+  padding-inline: 24px;
+  border: 1px solid #ffffff8c;
+}
+.join .glow {
+  border-color: #fff;
+  background: #fff;
+  color: #2136bd;
+}
+.join .glow:hover {
+  background: #e5eaff;
+}
+.join a:not(.glow):hover {
+  background: #ffffff24;
+}
+.join :focus-visible {
+  outline-color: #fff;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  width: min(90%, 1300px);
+  margin: 0 auto;
+  padding: 20px 0 32px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 14px;
+}
+.foot span:first-child {
+  color: var(--text);
+  font-weight: 700;
+}
+.landing .foot a {
+  margin-left: auto;
+  color: var(--accent);
+}
+
+.entry .mast {
+  margin-bottom: 20px;
+}
+
+/* Sign-in card, on the same field of colour as the first screen */
+.entryCard {
+  width: min(92%, 480px);
+  margin: auto;
+  padding: 36px;
+  border-radius: 32px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 60px #0b166638;
+}
+.entryCard :focus-visible {
+  outline-color: #7d8fff;
+}
+.landing .entryCard h1 {
+  margin-bottom: 8px;
+  font-size: 34px;
+}
+.landing .entryCard a {
+  min-height: 0;
+  color: var(--accent);
+  font-size: inherit;
+  text-decoration: underline;
+}
+.entryCard form {
+  display: grid;
+  gap: 14px;
+  margin: 22px 0 16px;
+}
+.entryCard :is(label, legend) {
+  font-weight: 600;
+  font-size: 15px;
+}
+.entryCard :is(input:not([type="radio"], [type="checkbox"]), select) {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+  font-weight: 400;
+}
+.entryCard [aria-invalid] {
+  border-color: var(--danger);
+}
+.entryCard fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.entryCard legend {
+  padding: 0 0 4px;
+}
+.entryCard fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.entryCard fieldset label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.entryCard :is([type="radio"], [type="checkbox"]) {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--primary);
+}
+.secret {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+}
+.secret button {
+  min-height: 32px;
+  padding: 2px 8px;
+  color: var(--accent);
+  font-size: 14px;
+}
+.secret :is(input, small) {
+  grid-column: 1 / -1;
+}
+.secret small {
+  margin-top: 6px;
+}
+.stay {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+.problem {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  color: var(--danger);
+  font-weight: 500;
+}
+.entryCard .enter {
+  min-height: 52px;
+  border-radius: 99px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+}
+.entryCard .enter:hover {
+  background: color-mix(in srgb, var(--primary) 86%, var(--text));
+}
+.try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+.try span {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+.try button {
+  flex: 1;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.accounts > p {
+  max-width: 52ch;
+  margin: 10px 0 28px;
+  color: var(--muted);
+  font-size: 18px;
+}
+.roles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.roles button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 24px 14px;
+  padding: 24px;
+  border-radius: 24px;
+  background: var(--surface);
+  text-align: left;
+}
+.roles button:hover {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.roles button:hover small {
+  color: inherit;
+}
+.roles strong {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.roles :is(.can, .go) {
+  grid-column: 1 / -1;
+}
+.roles .go {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--primary);
+  font-weight: 600;
+}
+.roles button:hover .go {
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion {
+    display: flex;
+  }
+  html:has(.landing[data-paused="false"]) {
+    scroll-behavior: smooth;
+  }
+  [data-paused="false"] .lessonList {
+    animation: rise 0.2s ease-out;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(22px);
+    }
+  }
+}
+@media (max-width: 1050px) {
+  .intro .jump {
+    display: none;
+  }
+  .orbit {
+    padding: 16px;
+  }
+  .lessonList button {
+    grid-template-columns: 44px 50px minmax(0, 1fr) 16px;
+    gap: 10px;
+  }
+  .moving .dayInner {
+    padding-left: 124px;
+  }
+  .dayAxis .dayClock {
+    left: 124px;
+  }
+}
+@media (max-width: 900px) {
+  .intro::before {
+    background-position: center bottom;
+    background-size: 620px auto;
+  }
+  .welcome {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+    max-width: 610px;
+  }
+  .livePlan {
+    width: 100%;
+  }
+  .pitch {
+    text-align: center;
+  }
+  .pitch p {
+    margin: 18px auto 24px;
+  }
+  .signature,
+  .pitch .actions {
+    justify-content: center;
+  }
+  .pitch h1 {
+    font-size: clamp(34px, 9.4vw, 60px);
+  }
+  .roles {
+    grid-template-columns: 1fr;
+  }
+  .roles button {
+    gap: 12px 14px;
+  }
+  .accounts {
+    padding: 80px 0;
+  }
+  /* The axis lies down above the scene. */
+  .dayInner {
+    grid-template-columns: minmax(0, 560px);
+    justify-content: center;
+    gap: 28px;
+  }
+  .moving .dayInner {
+    align-content: start;
+    gap: 16px;
+    padding: 180px 0 0;
+  }
+  .dayAxis .dayInner {
+    padding: 0;
+  }
+  .moving .sceneText {
+    padding: 0;
+  }
+  .sceneText h2 {
+    max-width: none;
+  }
+  .sceneText {
+    display: contents;
+  }
+  .sceneLink {
+    order: 1;
+    margin-top: -4px;
+  }
+  .route svg {
+    height: 108px;
+  }
+  .sceneText h2 {
+    margin-top: 0;
+  }
+  .sceneText p {
+    margin-top: -8px;
+  }
+  .dayAxis .dayClock {
+    inset: 14px auto auto 50%;
+    width: min(100%, 560px);
+    translate: -50% 0;
+    font-size: 56px;
+  }
+  .axis {
+    inset: 90px auto auto 50%;
+    width: min(100%, 560px);
+    height: 72px;
+    translate: -50% 0;
+  }
+  .axis > * {
+    top: 0;
+    left: var(--at);
+  }
+  .axis small {
+    top: 50px;
+    left: var(--at);
+    translate: 0 0;
+  }
+  .axis button {
+    left: var(--at);
+    width: var(--long);
+    height: 44px;
+    border-radius: 12px;
+    font-size: 19px;
+  }
+  .axis i {
+    top: -16px;
+    left: var(--at);
+    margin: 0 0 0 -6px;
+  }
+}
+@media (max-width: 640px) {
+  .mast {
+    gap: 4px;
+    padding: 12px 0;
+  }
+  .landing .home {
+    gap: 6px;
+    font-size: 17px;
+  }
+  .home i {
+    width: 32px;
+    height: 32px;
+  }
+  .landing .mast .glow {
+    padding-inline: 14px;
+    font-size: 14px;
+  }
+  .mast:has(.glow) .themePick {
+    display: none;
+  }
+  .join {
+    margin: 28px 0 44px;
+    padding: 24px 20px;
+    border-radius: 26px;
+  }
+  .join > div {
+    flex-basis: 100%;
+  }
+  .join a {
+    flex: 1;
+  }
+  .entryCard {
+    padding: 26px 20px;
+    border-radius: 26px;
+  }
+  .pitch .actions > * {
+    min-height: 48px;
+    padding: 12px 14px;
+    font-size: 14px;
+  }
+  .signature {
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+  .welcome {
+    padding-top: 36px;
+  }
+  .orbit {
+    padding: 18px 14px;
+    border-radius: 26px;
+  }
+  .calendarHead strong {
+    font-size: 16px;
+  }
+  .sceneCard {
+    padding: 18px;
+    border-radius: 26px;
+  }
+  .doorRoom {
+    margin: 10px 0 14px;
+    padding: 16px 18px;
+  }
+  .doorRoom strong {
+    font-size: clamp(76px, calc(34svh - 150px), 190px);
+  }
+  .sceneCard h3 {
+    font-size: 20px;
+  }
+  .sceneCard dl {
+    margin-top: 6px;
+  }
+  .sceneCard dl div {
+    padding: 3px 0;
+  }
+  .sceneCard dl div:last-child {
+    display: none;
+  }
+  .sceneStatus {
+    margin-top: 14px;
+  }
+  .timeChange {
+    margin: 18px 0;
+  }
+  .sceneCard li {
+    padding: 9px 0;
+  }
+}
+@media (max-width: 390px) {
+  .landing .home {
+    font-size: 15px;
+  }
+  .home i {
+    display: none;
+  }
+}

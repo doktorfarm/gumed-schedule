@@ -27,8 +27,9 @@ const missing = readdirSync(root)
 assert.deepEqual(missing, [], "texts used in the code but not translated");
 
 const browser = await launch();
+// These tests stop the clock, which would also stop the animations.
 try {
-  const p = await browser.newPage();
+  const p = await browser.newPage({ reducedMotion: "reduce" });
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   p.setDefaultTimeout(12000);
@@ -88,7 +89,6 @@ try {
 
   // History written in one language is readable in the other.
   await click("Profile");
-  await click("resources");
   await click("History");
   assert.match(await p.innerText("main"), /Odrzucono: Anatomia człowieka/);
   await language("EN");
