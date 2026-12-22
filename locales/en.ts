@@ -483,6 +483,8 @@ export const en = {
   "Busy then": "Busy",
   Arrange: "Arrange",
   "Unsaved changes": "Unsaved changes",
+  "Unsaved change": "Unsaved change",
+  "Drag to move": "To move a class, drag it to another time or day.",
   "Step back": "Undo",
   "Drop the changes": "Discard changes",
   "Solve the conflicts": "Solve conflicts",

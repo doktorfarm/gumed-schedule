@@ -22,7 +22,7 @@ try {
   const saved = () => p.evaluate(() => JSON.parse(localStorage.campus));
   const tab = (name) => p.locator(".tabs button", { hasText: name }).click();
   const unsaved = async () =>
-    +(await p.locator(".arrange .status b").innerText());
+    +(await p.locator(".arrange .status p").innerText()).replace(/\D/g, "");
   const axe = async (name) => {
     if (!(await p.evaluate(() => "axe" in window)))
       await p.addScriptTag({
@@ -124,6 +124,87 @@ try {
   await p.locator(".addCourse button").click();
   await tab("Do ułożenia");
   assert.equal((await saved()).needs.courses.length, 6);
+
+  // In the week and the day a class goes where the mouse drops it.
+  await click("mode:Week");
+  const block = (id) => p.locator(`.timetable [data-a="event:${id}"]`);
+  const drag = async (id, by, drop = true) => {
+    await block(id).scrollIntoViewIfNeeded();
+    const at = await block(id).boundingBox();
+    await p.mouse.move(at.x + 20, at.y + 10);
+    await p.mouse.down();
+    await p.mouse.move(at.x + 25, at.y + 15);
+    await p.mouse.move(at.x + 20 + by.x, at.y + 10 + by.y);
+    const text = await p.locator(".bubble").innerText();
+    if (drop) await p.mouse.up();
+    return text;
+  };
+  const shown = async (id) =>
+    (await block(id).locator("small").innerText()).split("\n")[0];
+  const one = (await saved()).events.find((e) => e.id === id),
+    hour = 88;
+  await p.getByLabel("Także kolejne tygodnie").uncheck();
+  assert.match(await drag(id, { x: 0, y: hour / 2 }), /\d\d:\d\d/);
+  assert.equal(await unsaved(), 1);
+  assert.notEqual(await shown(id), one.start + " – " + one.end);
+  assert.equal((await p.locator("dialog[open]").count()) > 0, false);
+  await axe("week");
+  // The details say what is not saved yet, and the published class stays.
+  await block(id).click();
+  await p.locator("dialog").getByText("Niezapisana zmiana").waitFor();
+  await p.keyboard.press("Escape");
+  assert.equal(
+    (await saved()).events.find((e) => e.id === id).start,
+    one.start,
+  );
+  // The same change waits in the arranging view, and can be taken back.
+  await click("mode:Arrange");
+  assert.equal(await unsaved(), 1);
+  await click("mode:Week");
+  await p.getByRole("button", { name: "Cofnij", exact: true }).click();
+  assert.equal(await unsaved(), 0);
+  assert.equal(await shown(id), one.start + " – " + one.end);
+  // Escape lets go; the whole series moves along when it is chosen.
+  await drag(id, { x: 0, y: hour }, false);
+  await p.keyboard.press("Escape");
+  await p.mouse.up();
+  assert.equal(await unsaved(), 0);
+  await p.getByLabel("Także kolejne tygodnie").check();
+  await p.keyboard.press("Escape");
+  await drag(id, { x: 0, y: hour / 2 });
+  assert.ok((await unsaved()) > 1);
+  await p.getByRole("button", { name: "Odrzuć zmiany" }).click();
+  // A time at which the class collides is refused by name.
+  const other = (await saved()).events.find(
+    (e) =>
+      e.id !== id &&
+      e.date > "2026-12-28" &&
+      e.date < "2027-01-02" &&
+      !e.async &&
+      !e.cancelled &&
+      (e.teacher === one.teacher || e.group === one.group),
+  );
+  if (other) {
+    const from = await block(id).boundingBox(),
+      to = await block(other.id).boundingBox();
+    const said = await drag(id, { x: to.x - from.x, y: to.y - from.y }, false);
+    assert.match(said, /Zajęte/);
+    await p.keyboard.press("Escape");
+    await p.mouse.up();
+  } else console.log("no class to collide with");
+  await p.locator(`[data-a="date:${one.date}"]`).click();
+  await drag(id, { x: 0, y: 40 });
+  assert.ok((await unsaved()) > 0, "day");
+  await p.getByRole("button", { name: "Odrzuć zmiany" }).click();
+  // A class that is over says why it stays.
+  await p.clock.setFixedTime(new Date("2026-12-29T21:00Z"));
+  await p.reload();
+  await click("mode:Week");
+  assert.match(await drag(id, { x: 0, y: 60 }), /Minione/);
+  assert.equal(await unsaved(), 0);
+  // Late in the day the arranging view opens on classes that can be moved.
+  await click("mode:Arrange");
+  assert.ok(await p.locator(".tile:not(.fixed)").count());
 
   // Every view, the dark theme, and a phone.
   for (const name of ["Sale", "Prowadzący", "Grupy", "Tydzień"]) {

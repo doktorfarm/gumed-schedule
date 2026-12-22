@@ -219,6 +219,88 @@ export const check = (w: World, dates: string[], plan: Lesson[]) =>
 
 export const against = (plan: Lesson[], e: Lesson) =>
   plan.flatMap((x) => conflict(e, x) ?? []);
+/** A class that is over stays where it was. */
+export const fixed = (e: Lesson, now: string) =>
+  !!e.date && (!!e.done || e.date + "T" + e.end <= now);
+/** The times of one day, in minutes, at which the class would collide. */
+export function taken(
+  plan: Lesson[],
+  e: Lesson,
+  date: string,
+  from: number,
+  until: number,
+  now: string,
+) {
+  const found: { start: number; end: number }[] = [],
+    there = plan.filter((x) => x.date === date);
+  for (let n = from; n < until; n += step) {
+    const at = {
+      ...e,
+      date,
+      place: e.place || "?",
+      start: clock(n),
+      end: clock(n + step),
+    };
+    if (date + "T" + at.start > now && !against(there, at).length) continue;
+    const last = found[found.length - 1];
+    if (last?.end === n) last.end += step;
+    else found.push({ start: n, end: n + step });
+  }
+  return found;
+}
+/** Later classes of the series as they stand now, with the unsaved changes. */
+export const later = (
+  plan: Lesson[],
+  work: Change[],
+  e: Lesson,
+  following: Lesson[],
+  now: string,
+) => {
+  const all = changed(plan, work);
+  return following
+    .map((a) => all.find((b) => b.id === a.id) || a)
+    .concat(
+      // Classes added here are not in the published timetable yet.
+      work
+        .filter(
+          (x) =>
+            !x.before &&
+            e.series &&
+            x.after.series === e.series &&
+            x.after.id !== e.id &&
+            x.after.date > e.date,
+        )
+        .map((x) => x.after),
+    )
+    .filter((a) => !a.cancelled && !fixed(a, now));
+};
+export const shift = (date: string, days: number) => {
+  const d = new Date(date + "T00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+/** The changes after a class went from one place to another, with the rest. */
+export function move(
+  plan: Lesson[],
+  work: Change[],
+  e: Lesson,
+  there: Lesson,
+  rest: Lesson[],
+) {
+  const days = Math.round(
+    (Date.parse(there.date) - Date.parse(e.date)) / 86400000,
+  );
+  return record(work, plan, [
+    there,
+    ...rest.map((a) => ({
+      ...a,
+      date: shift(a.date, days),
+      start: there.start,
+      end: there.end,
+      place: there.place,
+    })),
+  ]);
+}
 /** The first suitable room that is free then, or the best there is. */
 export function roomFor(w: World, plan: Lesson[], e: Lesson) {
   const seats = (p: string) => w.needs.seats[p]?.seats || 9999,

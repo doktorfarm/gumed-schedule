@@ -479,6 +479,9 @@ export const pl: Record<TextKey, string> = {
   "Busy then": "Zajęte",
   Arrange: "Układanie",
   "Unsaved changes": "Niezapisane zmiany",
+  "Unsaved change": "Niezapisana zmiana",
+  "Drag to move":
+    "Żeby przesunąć zajęcia, przeciągnij je na inną godzinę lub dzień.",
   "Step back": "Cofnij",
   "Drop the changes": "Odrzuć zmiany",
   "Solve the conflicts": "Rozwiąż konflikty",

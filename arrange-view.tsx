@@ -7,25 +7,31 @@ import {
   changed,
   check,
   clock,
+  fixed as over,
+  later as laterOf,
   left,
   length,
   mealFrom,
   mealTo,
   minutes,
+  move,
   people,
   put,
   record,
+  shift,
   step,
   suggest,
   suits,
+  taken as takenTimes,
   type Issue,
   type World,
 } from "./arrange";
+import { Bubble, useDrag, type Drag as Dragged } from "./drag";
 import { lanes, type Look } from "./timetable";
 import type { Translate } from "./ui";
 
 type View = "groups" | "rooms" | "teachers";
-type Tab = "waiting" | "issues" | "needs";
+export type Tab = "waiting" | "issues" | "needs";
 type Props = {
   world: World;
   /** The published timetable. */
@@ -33,6 +39,10 @@ type Props = {
   /** Changes that nobody saved yet. */
   work: Change[];
   undoable: boolean;
+  /** Whether the later classes of a series move along. */
+  weekly: boolean;
+  setWeekly: (on: boolean) => void;
+  opening?: Tab;
   dates: string[];
   day: string;
   now: string;
@@ -57,14 +67,7 @@ type Props = {
 };
 /** A class on the board, or a course from the list that becomes one. */
 type Held = { e: Lesson; course?: Course };
-type Drag = Held & { x: number; y: number; hold: number; moving: boolean };
-const shift = (date: string, days: number) => {
-  const d = new Date(date + "T00:00Z");
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
-const between = (a: string, b: string) =>
-  Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+type Drag = Dragged<Held>;
 const course = (e: Course): Lesson => ({
   id: -e.id,
   name: e.name,
@@ -80,14 +83,92 @@ const course = (e: Course): Lesson => ({
   done: false,
 });
 
+/** What stops a class from standing there, or nothing. */
+export function whyNot(
+  all: Lesson[],
+  e: Lesson,
+  now: string,
+  t: Translate,
+  tn: Translate,
+) {
+  if (e.date + "T" + e.start <= now) return t("This time has passed");
+  const found = against(all, e)[0];
+  if (!found) return "";
+  const what = found.groups.length
+    ? found.groups[0]
+    : tn(found.teacher ? e.teacher : e.place);
+  return `${t("Busy then")}: ${what}, ${tn(found.b.name)} (${found.b.group})`;
+}
+
+/** The unsaved changes: how many, and what can be done with them. */
+export const Status = ({
+  count,
+  blocking,
+  undoable,
+  undo,
+  discard,
+  save,
+  solve,
+  t,
+  children,
+}: {
+  count: number;
+  blocking: number;
+  undoable: boolean;
+  undo: () => void;
+  discard: () => void;
+  save: () => void;
+  solve: () => void;
+  t: Translate;
+  children?: ReactNode;
+}) => (
+  <div className="between status">
+    <p className={count ? "" : "hint"}>
+      {count ? (
+        <>
+          {t("Unsaved changes")}: <b>{count}</b>
+        </>
+      ) : (
+        t("Drag to move")
+      )}
+    </p>
+    {children}
+    {(count > 0 || undoable) && (
+      <button
+        type="button"
+        className="outline"
+        disabled={!undoable}
+        onClick={undo}
+      >
+        {t("Step back")}
+      </button>
+    )}
+    {count > 0 && (
+      <>
+        <button type="button" className="outline" onClick={discard}>
+          {t("Drop the changes")}
+        </button>
+        <button
+          type="button"
+          className="primary"
+          onClick={blocking ? solve : save}
+        >
+          {blocking
+            ? `${t("Solve the conflicts")} (${blocking})`
+            : t("Save and go to publishing")}
+        </button>
+      </>
+    )}
+  </div>
+);
+
 export function Arrange(props: Props) {
-  const { world, plan, work, dates, day, now, look, room, date, t, tn } = props;
+  const { world, plan, work, dates, day, now, look, room, date, t, tn } = props,
+    { weekly, setWeekly } = props;
   const [view, setView] = useState<View>("groups"),
-    [tab, setTab] = useState<Tab>("waiting"),
+    [tab, setTab] = useState<Tab>(props.opening || "waiting"),
     [whole, setWhole] = useState(false),
-    [weekly, setWeekly] = useState(true),
     [chosen, choose] = useState<number | null>(null),
-    [drag, setDrag] = useState<Drag | null>(null),
     [width, setWidth] = useState(800);
   const board = useRef<HTMLDivElement>(null),
     scroller = useRef<HTMLDivElement>(null);
@@ -124,8 +205,7 @@ export function Arrange(props: Props) {
             .filter((x) => x.c.id === -chosen)
             .map(({ c }) => ({ e: course(c), course: c }))[0]
         : all.filter((e) => e.id === chosen).map((e) => ({ e }))[0];
-  const fixed = (e: Lesson) =>
-    !!e.date && (!!e.done || e.date + "T" + e.end <= now);
+  const fixed = (e: Lesson) => over(e, now);
 
   // The board, to scale in time: a row for each group, room or lecturer.
   const shown = whole ? dates : [dates.includes(day) ? day : dates[0]],
@@ -135,10 +215,10 @@ export function Arrange(props: Props) {
     from = Math.min(8, ...inWeek.map((e) => Math.floor(minutes(e.start) / 60))),
     until = Math.max(20, ...inWeek.map((e) => Math.ceil(minutes(e.end) / 60))),
     span = until - from,
-    label = 104,
+    label = 112,
     hour = Math.max(whole ? 15 : 56, (width - label) / shown.length / span),
     dayWidth = hour * span,
-    tall = whole ? 40 : 58,
+    tall = whole ? 42 : 64,
     rows = props.rows[view];
   const inRow = (e: Lesson, row: string) =>
     view === "groups"
@@ -178,41 +258,34 @@ export function Arrange(props: Props) {
       view === "rooms" && row ? row : d.e.place,
     );
   };
-  const why = (e: Lesson) => {
-    if (e.date + "T" + e.start <= now) return t("This time has passed");
-    const found = against(all, e)[0];
-    if (!found) return "";
-    const what = found.groups.length
-      ? found.groups[0]
-      : tn(found.teacher ? e.teacher : e.place);
-    return `${t("Busy then")}: ${what}, ${tn(found.b.name)} (${found.b.group})`;
-  };
-  const landing = drag?.moving ? target(drag) : null,
-    reason = landing ? why(landing) : "";
+  const why = (e: Lesson) => whyNot(all, e, now, t, tn);
+  const { drag, grab, dropped } = useDrag<Held>((d) => {
+    const there = fixed(d.e) ? null : target(d);
+    if (
+      there &&
+      there.date + "T" + there.start > now &&
+      (there.date !== d.e.date ||
+        there.start !== d.e.start ||
+        there.place !== d.e.place)
+    )
+      place(d, there);
+  });
+  const stuck = !!drag?.moving && fixed(drag.e),
+    landing = drag?.moving && !stuck ? target(drag) : null,
+    reason = stuck ? t("Past classes stay") : landing ? why(landing) : "";
   /** Times at which the held class would collide, shown before the drop. */
-  const taken = useMemo(() => {
-    if (!drag?.moving) return [];
-    return shown.flatMap((d, i) => {
-      const found: { x: number; w: number }[] = [],
-        there = all.filter((e) => e.date === d);
-      for (let n = from * 60; n < until * 60; n += step) {
-        const e = {
-          ...drag.e,
-          date: d,
-          place: drag.e.place || "?",
-          start: clock(n),
-          end: clock(n + step),
-        };
-        if (d + "T" + e.start > now && !against(there, e).length) continue;
-        const at = label + i * dayWidth + ((n - from * 60) / 60) * hour,
-          last = found[found.length - 1];
-        if (last && Math.abs(last.x + last.w - at) < 1)
-          last.w += (step / 60) * hour;
-        else found.push({ x: at, w: (step / 60) * hour });
-      }
-      return found;
-    });
-  }, [drag?.moving, drag?.e, all, hour, shown.join()]);
+  const taken = useMemo(
+    () =>
+      !drag?.moving || stuck
+        ? []
+        : shown.flatMap((d, i) =>
+            takenTimes(all, drag.e, d, from * 60, until * 60, now).map((x) => ({
+              x: label + i * dayWidth + (x.start / 60 - from) * hour,
+              w: ((x.end - x.start) / 60) * hour,
+            })),
+          ),
+    [drag?.moving, drag?.e, all, hour, shown.join()],
+  );
 
   /** Puts a class or a new one on the board, with the following weeks. */
   const place = ({ e, course: c }: Held, there: Lesson) => {
@@ -234,40 +307,10 @@ export function Arrange(props: Props) {
       choose(first);
       return;
     }
-    const days = between(e.date, there.date);
-    const rest = weekly ? later(e) : [];
-    props.change(
-      record(work, plan, [
-        there,
-        ...rest.map((a) => ({
-          ...a,
-          date: shift(a.date, days),
-          start: there.start,
-          end: there.end,
-          place: there.place,
-        })),
-      ]),
-    );
+    props.change(move(plan, work, e, there, weekly ? later(e) : []));
     choose(there.id);
   };
-  const later = (e: Lesson) =>
-    props
-      .following(e)
-      .map((a) => all.find((b) => b.id === a.id) || a)
-      .concat(
-        // Classes added here are not in the published timetable yet.
-        work
-          .filter(
-            (x) =>
-              !x.before &&
-              e.series &&
-              x.after.series === e.series &&
-              x.after.id !== e.id &&
-              x.after.date > e.date,
-          )
-          .map((x) => x.after),
-      )
-      .filter((a) => !a.cancelled && !fixed(a));
+  const later = (e: Lesson) => laterOf(plan, work, e, props.following(e), now);
   const remove = (e: Lesson) => {
     props.change(
       record(
@@ -282,67 +325,16 @@ export function Arrange(props: Props) {
     choose(null);
   };
 
-  const grab = (ev: React.PointerEvent, held: Held) => {
-    if (ev.button || ev.pointerType === "touch" || fixed(held.e)) return;
-    const box = ev.currentTarget.getBoundingClientRect();
-    setDrag({
-      ...held,
-      x: ev.clientX,
-      y: ev.clientY,
-      hold: held.course ? 15 : ((ev.clientX - box.left) / hour) * 60,
-      moving: false,
-    });
-  };
-  const latest = useRef({ drag, target, place, undo: props.undo });
-  latest.current = { drag, target, place, undo: props.undo };
-  const dropped = useRef(false);
-  useEffect(() => {
-    if (!drag) return;
-    const move = (ev: PointerEvent) =>
-      setDrag(
-        (d) =>
-          d && {
-            ...d,
-            x: ev.clientX,
-            y: ev.clientY,
-            moving:
-              d.moving || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 3,
-          },
-      );
-    const up = (ev: PointerEvent) => {
-      const { drag: d, target, place } = latest.current;
-      setDrag(null);
-      if (!d?.moving) return;
-      dropped.current = true;
-      setTimeout(() => (dropped.current = false));
-      const there = target({ ...d, x: ev.clientX, y: ev.clientY });
-      if (
-        there &&
-        there.date + "T" + there.start > now &&
-        (there.date !== d.e.date ||
-          there.start !== d.e.start ||
-          there.place !== d.e.place)
-      )
-        place(d, there);
-    };
-    const stop = () => setDrag(null);
-    addEventListener("pointermove", move);
-    addEventListener("pointerup", up);
-    addEventListener("pointercancel", stop);
-    return () => {
-      removeEventListener("pointermove", move);
-      removeEventListener("pointerup", up);
-      removeEventListener("pointercancel", stop);
-    };
-  }, [!drag]);
+  /** Minutes from the start of a tile to the hand. */
+  const hold = (ev: React.PointerEvent) =>
+    ((ev.clientX - ev.currentTarget.getBoundingClientRect().left) / hour) * 60;
+  const latest = useRef({ drag, undo: props.undo });
+  latest.current = { drag, undo: props.undo };
   useEffect(() => {
     const key = (ev: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
       const typing = (ev.target as HTMLElement).closest?.("input,select");
-      if (ev.key === "Escape") {
-        setDrag(null);
-        if (!latest.current.drag) choose(null);
-      }
+      if (ev.key === "Escape" && !latest.current.drag) choose(null);
       if ((ev.ctrlKey || ev.metaKey) && ev.key === "z" && !typing) {
         ev.preventDefault();
         latest.current.undo();
@@ -408,7 +400,7 @@ export function Arrange(props: Props) {
       : 0;
     const under =
       last && board.current!.getBoundingClientRect().top + last * tall + 6;
-    return Math.min(Math.max(y + 20, under), innerHeight - 90);
+    return Math.max(y + 20, under);
   };
   const toggle = (
     list: (readonly [string, ReactNode, boolean, () => void])[],
@@ -438,34 +430,12 @@ export function Arrange(props: Props) {
       // Its fields are not the filters of the calendar.
       onChange={(ev) => ev.stopPropagation()}
     >
-      <div className="between status">
-        <p>
-          {t("Unsaved changes")}: <b>{work.length}</b>
-        </p>
-        <button
-          type="button"
-          className="outline"
-          disabled={!props.undoable}
-          onClick={props.undo}
-        >
-          {t("Step back")}
-        </button>
-        {work.length > 0 && (
-          <button type="button" className="outline" onClick={props.discard}>
-            {t("Drop the changes")}
-          </button>
-        )}
-        <button
-          type="button"
-          className="primary"
-          disabled={!work.length}
-          onClick={() => (blocking ? setTab("issues") : props.save())}
-        >
-          {blocking
-            ? `${t("Solve the conflicts")} (${blocking})`
-            : t("Save and go to publishing")}
-        </button>
-      </div>
+      <Status
+        count={work.length}
+        blocking={blocking}
+        solve={() => setTab("issues")}
+        {...props}
+      />
       <div className="work">
         <section aria-label={t("Whole timetable")}>
           <div className="bar">
@@ -591,7 +561,7 @@ export function Arrange(props: Props) {
                     height: height - 4,
                     width: wide(e),
                   }}
-                  onPointerDown={(ev) => grab(ev, { e })}
+                  onPointerDown={(ev) => grab(ev, { e }, hold(ev))}
                   onClick={() => pick(e.id)}
                   onKeyDown={(ev) => nudge(ev, e)}
                 >
@@ -710,7 +680,9 @@ export function Arrange(props: Props) {
                   data-course={c.id}
                   className="card"
                   aria-pressed={-c.id === chosen}
-                  onPointerDown={(ev) => grab(ev, { e: course(c), course: c })}
+                  onPointerDown={(ev) =>
+                    grab(ev, { e: course(c), course: c }, 15)
+                  }
                   onClick={() => pick(-c.id)}
                 >
                   <strong>{tn(c.name)}</strong>
@@ -757,24 +729,22 @@ export function Arrange(props: Props) {
         </aside>
       </div>
       {drag?.moving && (
-        <div
-          className={"bubble" + (reason ? " bad" : "")}
-          style={{
-            left: Math.min(drag.x + 16, innerWidth - 300),
-            top: bubbleTop(drag.y),
-          }}
-        >
-          <strong>
-            {landing
+        <Bubble
+          x={drag.x}
+          top={bubbleTop(drag.y)}
+          bad={!!reason}
+          title={
+            landing
               ? `${date(landing.date, true)}, ${landing.start}–${landing.end}`
-              : tn(drag.e.name)}
-          </strong>
-          <span>
-            {landing
-              ? reason || t("Free") + ": " + room(landing).replace(" · ", ", ")
-              : t("Drag onto the board")}
-          </span>
-        </div>
+              : tn(drag.e.name)
+          }
+          text={
+            reason ||
+            (landing
+              ? t("Free") + ": " + room(landing).replace(" · ", ", ")
+              : t("Drag onto the board"))
+          }
+        />
       )}
     </div>
   );

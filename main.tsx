@@ -49,7 +49,7 @@ import {
   matches,
   type Conflict,
 } from "./conflicts";
-import { Arrange } from "./arrange-view";
+import { Arrange, Status, whyNot, type Tab } from "./arrange-view";
 import * as arranging from "./arrange";
 import { ConflictCheck } from "./conflictCheck";
 import * as cloud from "./cloud";
@@ -62,7 +62,7 @@ import {
   validTime,
   instant,
 } from "./domain";
-import { Plate, Timetable, minutes, type Look } from "./timetable";
+import { Plate, Timetable, minutes, type Look, type Moving } from "./timetable";
 import {
   languages,
   localeOf,
@@ -505,8 +505,8 @@ const belongs = (e: Lesson) =>
   (role === 1
     ? e.teacher === lecturer()
     : includesStudent(e) && (e.type !== "Elective" || joined(e)));
-const events = () =>
-  db.events
+const events = (from = db.events) =>
+  from
     .filter(belongs)
     .filter(
       (e) =>
@@ -707,8 +707,9 @@ function EventCard({ e }: { e: Lesson }) {
 const board = (
   columns: { date: string; heading?: ReactNode }[],
   compact = false,
+  moving?: Moving,
 ) => {
-  const list = events();
+  const list = events(moving?.all);
   return (
     <Timetable
       columns={columns.map((c) => ({
@@ -719,10 +720,14 @@ const board = (
       today={today}
       clock={now().slice(11)}
       movable={role === 2}
+      moving={moving}
       look={look}
       badges={(e) => <Badges e={e} />}
       detail={whereabouts}
-      open={dispatch}
+      open={(a) =>
+        // A class that is not published yet has no details to show.
+        dispatch(get(a.split(":")[1]) ? a : "mode:Arrange")
+      }
       t={t}
     />
   );
@@ -1161,10 +1166,10 @@ function MonthGrid() {
     </div>
   );
 }
-function WeekGrid() {
+function WeekGrid({ moving }: { moving?: Moving }) {
   const small = useNarrow();
   const [whole, showWhole] = useState(false);
-  const list = events(),
+  const list = events(small ? undefined : moving?.all),
     busy = new Set(list.map((e) => e.date));
   const days = range(7).map((i) => add(monday(day), i));
   if (!days.some((d) => busy.has(d))) return empty("No classes this week");
@@ -1214,6 +1219,7 @@ function WeekGrid() {
         ),
       })),
     true,
+    moving,
   );
 }
 function period() {
@@ -1229,7 +1235,14 @@ function period() {
   }).formatRange(a, b);
 }
 function Calendar() {
-  const list = events();
+  // The person who arranges the timetable can move classes in it at once.
+  // On a narrow screen the week is a list, with nothing to drag onto.
+  const small = useNarrow(),
+    moving =
+      role === 2 && (mode === "Day" || (mode === "Week" && !small))
+        ? movingHere()
+        : undefined,
+    list = events(moving?.all);
   const days = [
     ...new Set(list.filter((e) => e.date >= day).map((e) => e.date)),
   ];
@@ -1260,17 +1273,18 @@ function Calendar() {
           ))}
         </div>
       </div>
+      {moving && <Moves />}
       {mode === "Arrange" ? (
         <Arranging />
       ) : mode === "Month" ? (
         <MonthGrid />
       ) : mode === "Week" ? (
-        <WeekGrid />
+        <WeekGrid moving={moving} />
       ) : mode === "Day" ? (
         <>
           <Week />
           {list.some((e) => e.date === day)
-            ? board([{ date: day }])
+            ? board([{ date: day }], false, moving)
             : empty("No classes that day")}
         </>
       ) : (
@@ -1349,10 +1363,31 @@ const leaves = () => {
   ].sort();
   return all.filter((g) => !all.some((x) => x.startsWith(g + "/")));
 };
-function Arranging() {
+/** In the details: what the person changed but nobody saved yet. */
+const unsaved = (id: number) => {
+  const e = mineWork().items.find((x) => x.after.id === id)?.after;
+  return (
+    e && (
+      <p>
+        <b>{t("Unsaved change")}:</b>{" "}
+        {e.cancelled
+          ? t("Cancelled")
+          : `${longDay(e.date)}, ${e.start}–${e.end}, ${room(e)}`}
+      </p>
+    )
+  );
+};
+/** Whether the later classes of a series move along. */
+let weekly = true,
+  arrangeTab: Tab | undefined;
+const setWeekly = (on: boolean) => {
+  weekly = on;
+  render();
+};
+/** The unsaved changes and what can be done with them, in every view. */
+function useWork() {
   const { items: saved, past } = mineWork(),
     items = arranging.current(saved, db.events),
-    needs = db.needs || (account ? arranging.noNeeds() : arranging.demoNeeds()),
     lost = saved.length > items.length;
   // Somebody else changed these classes; the server would refuse the draft.
   React.useEffect(() => {
@@ -1360,6 +1395,104 @@ function Arranging() {
     setWork(items, []);
     modal("Not saved", <p role="alert">{t("Changed by others")}</p>);
   }, [lost]);
+  return {
+    items,
+    past,
+    undoable: past.length > 0,
+    undo: () =>
+      past.length && setWork(past[past.length - 1], past.slice(0, -1)),
+    discard: () => setWork([], [...past, items]),
+    save: () => {
+      if (!items.length || conflictsOf(items, db.events).length) return;
+      if (account)
+        return void send(
+          () => cloud.propose(items, true),
+          (i) => {
+            setWork([], []);
+            page = "Requests";
+            render();
+            jobPanel(i);
+          },
+        );
+      db.jobs.unshift({
+        items,
+        author: role,
+        who: person(),
+        status: "Draft",
+      });
+      setWork([], []);
+      page = "Requests";
+      finish("Draft saved");
+      jobPanel(0);
+    },
+  };
+}
+const longDay = (d: string) =>
+  fmt(d, { weekday: "long", day: "numeric", month: "long" });
+/** Moving classes straight in the day and the week. */
+function movingHere(): Moving {
+  const { items: saved, past } = mineWork(),
+    items = arranging.current(saved, db.events),
+    all = arranging.changed(db.events, items);
+  return {
+    all,
+    now: now(),
+    why: (there) => whyNot(all, there, now(), t, tn),
+    room,
+    date: longDay,
+    changed: new Map(
+      items.map(({ after: e }) => [
+        e.id,
+        !e.cancelled && arranging.against(all, e).length > 0,
+      ]),
+    ),
+    place: (there) => {
+      const e = all.find((x) => x.id === there.id)!;
+      setWork(
+        arranging.move(
+          db.events,
+          items,
+          e,
+          there,
+          weekly
+            ? arranging.later(db.events, items, e, following(e), now())
+            : [],
+        ),
+        [...past, items],
+      );
+    },
+  };
+}
+function Moves() {
+  const { items, ...work } = useWork();
+  return (
+    <div className="arrange moves" onChange={(ev) => ev.stopPropagation()}>
+      <Status
+        count={items.length}
+        blocking={conflictsOf(items, db.events).length}
+        solve={() => {
+          arrangeTab = "issues";
+          dispatch("mode:Arrange");
+          arrangeTab = undefined;
+        }}
+        {...work}
+        t={t}
+      >
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={weekly}
+            onChange={(ev) => setWeekly(ev.target.checked)}
+          />
+          {t("Also the following weeks")}
+        </label>
+      </Status>
+    </div>
+  );
+}
+function Arranging() {
+  const { items, past, ...work } = useWork(),
+    needs = db.needs || (account ? arranging.noNeeds() : arranging.demoNeeds());
   const wanted = (k: string) => (filters[k] === "All" ? "" : filters[k] || ""),
     groupRows = leaves(),
     everyone = [
@@ -1381,7 +1514,10 @@ function Arranging() {
       world={world}
       plan={db.events}
       work={items}
-      undoable={past.length > 0}
+      {...work}
+      weekly={weekly}
+      setWeekly={setWeekly}
+      opening={arrangeTab}
       dates={week.filter(
         (d, i) =>
           i < 5 ||
@@ -1422,33 +1558,6 @@ function Arranging() {
         render();
       }}
       change={(next) => setWork(next, [...past, items])}
-      undo={() =>
-        past.length && setWork(past[past.length - 1], past.slice(0, -1))
-      }
-      discard={() => setWork([], [...past, items])}
-      save={() => {
-        if (!items.length || conflictsOf(items, db.events).length) return;
-        if (account)
-          return void send(
-            () => cloud.propose(items, true),
-            (i) => {
-              setWork([], []);
-              page = "Requests";
-              render();
-              jobPanel(i);
-            },
-          );
-        db.jobs.unshift({
-          items,
-          author: role,
-          who: person(),
-          status: "Draft",
-        });
-        setWork([], []);
-        page = "Requests";
-        finish("Draft saved");
-        jobPanel(0);
-      }}
       saveNeeds={(next) => {
         db.needs = next;
         if (account) return void send(() => cloud.configure(db));
@@ -3903,6 +4012,21 @@ function dispatch(action: string) {
       break;
     case "mode":
       mode = v;
+      // In the evening nothing of today can be moved, so open the next classes.
+      if (v === "Arrange" && day === today) {
+        const free = arranging
+          .changed(db.events, mineWork().items)
+          .filter(
+            (x) =>
+              x.date >= day &&
+              !x.async &&
+              !x.cancelled &&
+              !arranging.fixed(x, now()),
+          )
+          .map((x) => x.date)
+          .sort();
+        day = free[0] || day;
+      }
       break;
 
     case "clearFilters":
@@ -4033,6 +4157,7 @@ function dispatch(action: string) {
             </div>
           </div>
           {summary(e)}
+          {role === 2 && unsaved(e.id)}
           {role && unfinished(e) ? (
             <div className="quick">
               {(Object.keys(quickForms) as Quick[])
