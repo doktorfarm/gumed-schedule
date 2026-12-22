@@ -78,6 +78,58 @@ const flows = {
     ["administrator", become(2)],
     ["administrator's history", (p) => goTo(p, "History")],
   ],
+  // The three short changes, from the class itself and from the assistant.
+  actions: [
+    ["employee home", demo(1)],
+    ["class details", (p) => p.locator(".white").click()],
+    ["change room", (p) => p.locator('[data-a^="room:"]').click()],
+    [
+      "room published",
+      async (p) => {
+        await p.locator(".roomChoice label").first().click();
+        await p.locator(".reasons button").first().click();
+        await send(p);
+        await expect("Zmiana jest już w planie")(p);
+      },
+    ],
+    ["home again", (p) => goTo(p, "Home")],
+    ["the same class", (p) => p.locator(".white").click()],
+    ["move", (p) => p.locator('[data-a^="move:"]').click()],
+    [
+      "move to a taken time",
+      async (p) => {
+        await fill(p, "From", "11:00");
+        await p.waitForSelector(".conflictCheck .danger");
+      },
+    ],
+    [
+      "free room filled in",
+      async (p) => {
+        await p.locator(".free button").first().click();
+        await expect("Brak konfliktów")(p);
+      },
+    ],
+    ["close move", (p) => click(p, "close")],
+    ["discard", (p) => click(p, "discard")],
+    go("Assistant"),
+    ["answer as cards", say("co mam jutro")],
+    [
+      "details from a card",
+      (p) => p.locator("[role=log] .event").first().click(),
+    ],
+    ["close details", (p) => click(p, "close")],
+    ["command fills the short form", say("Odwołaj najbliższą biochemię")],
+    [
+      "cancelled",
+      async (p) => {
+        await p.locator(".reasons button").first().click();
+        await send(p);
+        await expect("Zmiana jest już w planie")(p);
+      },
+    ],
+    ["administrator", become(2)],
+    ["class of anybody", (p) => p.locator(".event:visible").last().click()],
+  ],
   account: [
     ["landing", (p) => p.waitForSelector(".landing")],
     ["sign in form", (p) => p.click('.mast a[href="#signin"]')],

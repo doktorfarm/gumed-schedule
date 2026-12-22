@@ -162,7 +162,7 @@ try {
   await click("Assistant");
   for (const example of await p.locator(".examples button").allInnerTexts()) {
     await say(example);
-    assert.ok(await p.isVisible("dialog[open] [name=Name]"), example);
+    assert.ok(await p.isVisible("dialog[open] [name=Reason]"), example);
     await click("close");
   }
   // The plain button leads to the same form.

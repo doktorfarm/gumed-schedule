@@ -213,10 +213,11 @@ try {
   assert.equal(await p.locator("#requests .request").count(), 0);
   await click("Home");
   await p.locator(".white").click();
-  await p.locator('[data-a^="edit:"]').click();
+  // The short form asks for the code first and sends the change to the server.
+  await p.locator('[data-a^="room:"]').click();
   await p.fill('dialog [name="Staff code"]', staffCode);
   await p.click("dialog form .primary");
-  await p.selectOption("dialog [name=Location]", { label: "Biblioteka" });
+  await p.locator(".roomChoice label", { hasText: "Biblioteka" }).click();
   await p.fill("dialog [name=Reason]", "Test");
   await p.click("dialog form .primary");
   await click("close");

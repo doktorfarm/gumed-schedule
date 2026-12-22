@@ -407,4 +407,14 @@ export const pl: Record<TextKey, string> = {
   "Removed from your plan": "Usunięto z planu",
   "Marked as read": "Oznaczono jako przeczytane",
   "Skip the day": "Pomiń, przejdź do kont",
+  "Change room": "Zmień salę",
+  Move: "Przenieś",
+  "Cancel class": "Odwołaj",
+  "Edit other details": "Zmień inne dane",
+  "New room": "Nowa sala",
+  Free: "Wolna",
+  Taken: "Zajęta",
+  "Later classes too": "Także późniejsze zajęcia z tej serii",
+  "Cancel hint":
+    "Zajęcia zostaną w planie z oznaczeniem „Odwołane”, a zmiana trafi do powiadomień.",
 };
