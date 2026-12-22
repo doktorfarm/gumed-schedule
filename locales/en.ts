@@ -109,6 +109,7 @@ export const en = {
   "Hours by subject": "Hours by subject",
   Notify: "Show notifications",
   Address: "Address",
+  Building: "Building",
   "Not registered": "Adding a class here does not register you for it.",
   "Online link": "Online link",
   "Verified address": "Verified address",

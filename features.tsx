@@ -1,5 +1,6 @@
 import { nodes, type Field, type Button, type Translate } from "./ui";
 import { bothNames } from "./lang";
+import { buildings } from "./demo";
 import type { ReactNode } from "react";
 import type { CampusData, Lesson } from "./domain";
 type Resources = {
@@ -22,10 +23,22 @@ export function directory({
   tn,
   role,
 }: Resources) {
+  /** What an administrator entered, else the known address of the building. */
   const meta = (
     i: number,
-  ): Partial<NonNullable<CampusData["locations"]>[number]> =>
-    db.locations?.[i] || {};
+  ): Partial<NonNullable<CampusData["locations"]>[number]> & {
+    building?: string;
+  } => {
+    const saved = db.locations?.[i],
+      known = buildings[i];
+    if (!known || (saved?.address && saved.address !== known.address))
+      return saved || {};
+    return {
+      ...saved,
+      ...known,
+      verified: saved?.address ? saved.verified : true,
+    };
+  };
   const roomNumber = (i: number) => meta(i).number || rooms[i] || "—";
   const floor = (i: number) => meta(i).floor || rooms[i]?.[0] || "";
   const label = (i: number) =>
@@ -34,13 +47,21 @@ export function directory({
       : t("Unknown");
   function details(i: number) {
     const l = meta(i),
-      address = l.address ? encodeURIComponent(l.address) : "";
+      // Two buildings can share an address, so the map also gets the name.
+      address = l.address
+        ? encodeURIComponent(
+            [l.building && tn(l.building), l.address]
+              .filter(Boolean)
+              .join(", "),
+          )
+        : "";
     return (
       <>
         <h3>{label(i).replace(" · ", ", ")}</h3>
         <dl>
           {(
             [
+              ["Building", l.building && tn(l.building)],
               ["Address", l.address || t("No address yet")],
               ["Entrance", l.entrance],
               ["Floor", floor(i)],
@@ -110,7 +131,7 @@ export function directory({
       </form>
     );
   }
-  return { details, form, label, floor, number: roomNumber };
+  return { meta, details, form, label, floor, number: roomNumber };
 }
 export function lookup(
   items: Lesson[],

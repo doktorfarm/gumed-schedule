@@ -19,7 +19,7 @@ Polecenie `npm test` samo uruchamia serwer i wszystkie testy przeglądarkowe z k
 - Zakładka Zmiany ma dwie części: „Do zrobienia” i „Zakończone”. Każda otwarta zmiana mówi zwykłym zdaniem, co się dzieje, i ma jeden główny przycisk. Przy konflikcie „Znajdź wolną salę lub termin” pokazuje wolne miejsca, a wybór od razu publikuje zmianę. Poprzednia wersja zmiany znika wtedy z listy.
 - Aplikacja nie używa słów „planista” ani „administrator”. Osoba z dostępem do wszystkich zajęć widzi „Cały plan”, a w rolach demo jest to „Pracownik, cały plan”. W tym pliku i w bazie te nazwy zostają.
 - Administrator w zakładce Zmiany może połączyć szkice. Publikacja po podglądzie nadaje zestawowi numer wersji. Odrzucenie nie zmienia kalendarza.
-- Adresy do map są opcjonalne. Administrator wpisuje zweryfikowany adres w module Kampus i oznacza go jako zweryfikowany. Trasa piesza na najbliższe zajęcia jest na stronie Kampus. Jedna pozycja katalogu oznacza jedną salę. Dla kolejnej sali w tym samym budynku użyj osobnej nazwy.
+- Pięć budynków z wersji demonstracyjnej ma adresy prawdziwych budynków GUMed (`buildings` w `demo.ts`). Administrator może w module Kampus wpisać inny adres i oznaczyć go jako zweryfikowany. Trasa piesza na najbliższe zajęcia jest na stronie Kampus. Jedna pozycja katalogu oznacza jedną salę. Dla kolejnej sali w tym samym budynku użyj osobnej nazwy.
 - Asystent odpowiada kartami zajęć, które otwierają szczegóły. Polecenia zmiany otwierają te same krótkie formularze.
 - Na telefonie i tablecie język zmienia się w profilu, na komputerze pod menu.
 - Eksport ICS zachowuje godziny warszawskie przez zapis momentów w UTC. Zajęcia asynchroniczne są całodniowe. Semestr zimowy demo obejmuje październik–luty, letni marzec–wrzesień. Eksport jest jednorazowy.

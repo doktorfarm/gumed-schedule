@@ -2892,7 +2892,7 @@ function Campus() {
   const directory = loc();
   const next = events().find(upcoming);
   const location = next
-    ? db.locations?.[places.indexOf(next.place)]
+    ? directory.meta(places.indexOf(next.place))
     : undefined;
   // What waits for you in each building, at a glance.
   const ahead = events().filter(upcoming);
@@ -2979,7 +2979,13 @@ function Campus() {
         address={location?.verified ? location.address || "" : ""}
         label={
           next
-            ? tn(next.name) + ", " + room(next).replace(" · ", ", ")
+            ? [
+                tn(next.name),
+                room(next).replace(" · ", ", "),
+                location?.building && tn(location.building),
+              ]
+                .filter(Boolean)
+                .join(", ")
             : t("No upcoming classes")
         }
       />
