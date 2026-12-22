@@ -400,14 +400,14 @@ main.landing {
   background: var(--surface);
   color: var(--text);
 }
-.signTop {
+.doorTop {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   font-weight: 600;
 }
-.signRoom {
+.doorRoom {
   display: flex;
   align-items: end;
   justify-content: space-between;
@@ -418,7 +418,7 @@ main.landing {
   color: #fff;
   font-weight: 600;
 }
-.signRoom strong {
+.doorRoom strong {
   font: 800 condensed clamp(110px, 12vw, 176px) / 0.78 var(--font);
   letter-spacing: -0.03em;
 }
@@ -428,7 +428,7 @@ main.landing {
   font-size: 24px;
   letter-spacing: -0.03em;
 }
-.signTop + h3 {
+.doorTop + h3 {
   margin-top: 12px;
 }
 .sceneCard p {
@@ -740,11 +740,11 @@ main.landing {
     padding: 18px;
     border-radius: 26px;
   }
-  .signRoom {
+  .doorRoom {
     margin: 10px 0 14px;
     padding: 16px 18px;
   }
-  .signRoom strong {
+  .doorRoom strong {
     font-size: clamp(76px, calc(34svh - 150px), 190px);
   }
   .sceneCard h3 {

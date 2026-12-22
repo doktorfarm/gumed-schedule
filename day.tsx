@@ -158,11 +158,11 @@ export function DayStory({
     const e = lessons[i];
     return (
       <>
-        <div className="signTop">
+        <div className="doorTop">
           <span>{tn(e.place)}</span>
           <span>{t(e.type)}</span>
         </div>
-        <div className="signRoom">
+        <div className="doorRoom">
           <span>{t("Room")}</span>
           <strong>{room(e.place)}</strong>
         </div>
@@ -209,7 +209,7 @@ export function DayStory({
       t("The old and new time stand side by side, with the reason."),
       (at) => (
         <>
-          <div className="signTop">
+          <div className="doorTop">
             <span>{t("Time changed")}</span>
             <Plate look={look(lessons[2].place)} />
           </div>
@@ -256,7 +256,7 @@ export function DayStory({
               <Plate look={look(lessons[2].place)} />
               <Plate look={look(lessons[3].place)} />
             </div>
-            <div className="signTop">
+            <div className="doorTop">
               <span>{tn(lessons[2].place)}</span>
               <span>{tn(lessons[3].place)}</span>
             </div>

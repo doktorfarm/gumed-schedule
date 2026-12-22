@@ -1,5 +1,19 @@
 import { launch } from "./browser.mjs";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+// Both stylesheets are loaded in the app, so they must not share class names.
+const classes = (file) =>
+  new Set(
+    readFileSync(new URL("../" + file, import.meta.url), "utf8").match(
+      /\.[a-z][\w-]*(?=[^{}]*\{)/gi,
+    ),
+  );
+const app = classes("app.css");
+assert.deepEqual(
+  [...classes("landing.css")].filter((c) => app.has(c)).sort(),
+  // Only used below .pitch and .intro, or shared from style.css.
+  [".actions", ".langSwitch", ".plate"],
+);
 // Automated accessibility check of the landing page, moving and still.
 const b = await launch();
 try {
