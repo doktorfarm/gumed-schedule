@@ -45,26 +45,34 @@ export const types = [
     "Library",
   ],
   // The GUMed building each place stands for. The addresses come from gumed.edu.pl,
-  // eduroam.mug.edu.pl and uck.pl (December 2026).
+  // eduroam.mug.edu.pl and uck.pl, the positions from OpenStreetMap (December 2026).
   buildings = [
     {
       building: "Atheneum Gedanense Novum",
       address: "al. Zwycięstwa 41/42, Gdańsk",
+      at: [54.36663, 18.63224],
     },
     {
       building: "Collegium Biomedicum",
       address: "ul. Dębinki 1, 80-211 Gdańsk",
+      at: [54.36343, 18.62679],
     },
     {
       building: "Invasive Medicine Centre",
       address: "ul. Smoluchowskiego 17, 80-214 Gdańsk",
+      at: [54.36518, 18.61987],
     },
     {
       building: "Non-Invasive Medicine Centre",
       address: "ul. Smoluchowskiego 17, 80-214 Gdańsk",
+      at: [54.36581, 18.62179],
     },
-    { building: "Main Library", address: "ul. Dębinki 1, 80-211 Gdańsk" },
-  ],
+    {
+      building: "Main Library",
+      address: "ul. Dębinki 1, 80-211 Gdańsk",
+      at: [54.36399, 18.62828],
+    },
+  ] as { building: string; address: string; at: [number, number] }[],
   rooms = ["201", "104", "312", "208", "105"],
   teachers = ["Dr. Marek Nowak", "Dr. Julia Lis", "Prof. Adam Kowal"],
   years = ["1", "2", "3", "4", "5", "6"],

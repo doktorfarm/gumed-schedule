@@ -104,7 +104,7 @@ try {
   }
 
   await click("Campus");
-  await p.locator("main input:visible").first().fill("szpital");
+  await p.fill("main input[type=search]", "szpital");
   assert.equal(await p.locator('main [data-a^="place:"]').count(), 2);
 
   // Exports use the language of the interface.

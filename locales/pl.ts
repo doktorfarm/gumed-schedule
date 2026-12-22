@@ -451,4 +451,21 @@ export const pl: Record<TextKey, string> = {
   "Changes in the whole plan":
     "Tu czekają szkice i zmiany, które z czymś kolidują.",
   "Formal details": "Kierunek, semestr, jednostka",
+  "Campus map": "Mapa kampusu",
+  "Full screen": "Cały ekran",
+  "Close the map": "Zamknij mapę",
+  "Choose a building on the map": "Wybierz budynek na mapie.",
+  "No map position": "Tego miejsca nie ma na mapie.",
+  "Walks between classes": "Przejścia między zajęciami",
+  "Minutes on foot": "min pieszo",
+  "Minutes of break": "min przerwy",
+  "The break is shorter": "Przerwa krótsza niż droga",
+  "My position": "Moje położenie",
+  "Position unavailable":
+    "Nie widać Twojego położenia. Sprawdź zgodę w przeglądarce.",
+  "Map did not load": "Mapa się nie wczytała. Adresy i trasy nadal działają.",
+  "Zoom in": "Przybliż",
+  "Zoom out": "Oddal",
+  "Next class here": "Najbliższe zajęcia tutaj",
+  "No classes here": "Nie masz tu zajęć",
 };

@@ -64,7 +64,7 @@ try {
   await p.locator("dialog [data-a=close]").first().click();
   await p.fill("#walk input", "Gdańsk");
   assert.match(
-    await p.locator("#walk a").first().getAttribute("href"),
+    await p.locator("#walk .mapSide a").first().getAttribute("href"),
     /travelmode=walking&destination=Gda%C5%84sk/,
   );
   assert.deepEqual(errors, []);

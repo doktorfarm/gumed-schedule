@@ -10,8 +10,8 @@ try {
     p.on("pageerror", (e) => p.errors.push(e.message));
     p.on("console", (m) => m.type() === "error" && p.errors.push(m.text()));
     p.setDefaultTimeout(12000);
-    await p.route("https://www.openstreetmap.org/**", (r) =>
-      r.fulfill({ body: "map", contentType: "text/html" }),
+    await p.route("https://tile.openstreetmap.org/**", (r) =>
+      r.fulfill({ path: "public/icon.svg", contentType: "image/svg+xml" }),
     );
     // Counts every sheet that appears, however short.
     await p.addInitScript(() => {
