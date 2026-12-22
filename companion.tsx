@@ -122,7 +122,7 @@ export function Companion({
     }
   }
   return (
-    <article className="companion" onChange={(e) => e.stopPropagation()}>
+    <article className="companion panel" onChange={(e) => e.stopPropagation()}>
       <aside>
         <button
           onClick={() => {
@@ -145,7 +145,6 @@ export function Companion({
         ))}
       </aside>
       <section>
-        <div className={live ? "orb live" : "orb"} />
         <h2>{t("Ask about your schedule")}</h2>
         <div ref={log} role="log">
           {turns.map(({ q, answer, ids }, i) => (
@@ -158,7 +157,7 @@ export function Companion({
                   (e) =>
                     e && (
                       <button key={e.id} onClick={() => open("event:" + e.id)}>
-                        {e.name} ↗
+                        {t("View details")}: {e.name}
                       </button>
                     ),
                 )}
@@ -200,16 +199,18 @@ export function Companion({
               {icon(live ? "Square" : "Mic")}
             </button>
             <button className="primary" disabled={!query.trim()}>
-              {t("Send")} ↑
+              {t("Send")}
             </button>
           </div>
         </form>
-        {prompts.map((p) => (
-          <button key={p} onClick={() => ask(p)}>
-            {p}
-          </button>
-        ))}
-        <div>
+        <div className="prompts">
+          {prompts.map((p) => (
+            <button key={p} className="outline" onClick={() => ask(p)}>
+              {p}
+            </button>
+          ))}
+        </div>
+        <div className="feedback">
           {t("Feedback")}
           {[1, -1].map((n) => (
             <button
@@ -274,7 +275,7 @@ export function Route({
     [dest, set] = useState(address),
     q = encodeURIComponent(dest.trim());
   return (
-    <article id="walk" onChange={(e) => e.stopPropagation()}>
+    <article id="walk" className="panel" onChange={(e) => e.stopPropagation()}>
       <h2>{t("Walking route")}</h2>
       <p>{label}</p>
       <iframe
@@ -283,8 +284,8 @@ export function Route({
         src="https://www.openstreetmap.org/export/embed.html?bbox=18.609%2C54.353%2C18.658%2C54.389&layer=mapnik"
       />
       <label>
-        {t("Destination")} ·{" "}
-        {address && address === dest ? t("Verified address") : "Demo"}
+        {t("Destination")}
+        {address && address === dest ? " (" + t("Verified address") + ")" : ""}
         <input
           value={dest}
           onChange={(e) => set(e.target.value)}
@@ -301,15 +302,14 @@ export function Route({
               q
             }
           >
-            Google Maps ↗
+            Google Maps
           </a>
-          　
           <a
             target="_blank"
             rel="noreferrer"
             href={"https://maps.apple.com/?dirflg=w&daddr=" + q}
           >
-            Apple Maps ↗
+            Apple Maps
           </a>
         </p>
       )}

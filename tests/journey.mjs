@@ -22,13 +22,13 @@ try {
     }
   }
   await p.click('[data-login="0"]');
-  await p.waitForSelector(".folders");
+  await p.waitForSelector(".timetable");
   for (const width of [1440, 390, 768, 1024]) {
     await p.setViewportSize({ width, height: 960 });
     await p.screenshot({ path: "/tmp/dd" + width + ".png" });
     assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
   }
-  await p.locator(".folder").first().click();
+  await p.locator(".timetable .event").first().click();
   await p.waitForSelector("dialog[open]");
 } finally {
   await b.close();

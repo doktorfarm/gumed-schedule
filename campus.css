@@ -12,7 +12,6 @@ main.landing {
   padding: 20px 0 150px;
   text-align: center;
 }
-
 .mast,
 .showcase,
 #how {
@@ -37,7 +36,7 @@ main.landing {
 .mast strong {
   font-size: 20px;
   margin-right: auto;
-  letter-spacing: -0.8px;
+  letter-spacing: -0.01em;
 }
 .mast i {
   font-style: normal;
@@ -56,7 +55,7 @@ main.landing {
   font:
     normal clamp(52px, 5.9vw, 94px)/0.99 Georgia,
     serif;
-  letter-spacing: -0.065em;
+  letter-spacing: -0.01em;
   color: var(--primary);
   margin: 36px 0 20px;
 }
@@ -93,8 +92,7 @@ main.landing {
   border-radius: 16px;
   box-shadow: 0 0 14px #003b7033;
 }
-.roles,
-.samples {
+.roles {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
@@ -106,20 +104,6 @@ main.landing {
   padding: 12px;
   justify-content: start;
   text-align: left;
-}
-.samples {
-  grid-template-columns: repeat(4, 1fr);
-}
-.samples div {
-  background: var(--soft);
-  border-top: 3px solid var(--accent);
-  border-radius: 12px;
-  padding: 16px;
-}
-.samples b {
-  display: block;
-  font-size: 17px;
-  margin: 8px 0;
 }
 #how {
   display: grid;
@@ -144,7 +128,7 @@ main.landing {
 }
 .step h3 {
   font-size: 38px;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.01em;
   margin: 20px 0;
 }
 .step p {
@@ -152,7 +136,6 @@ main.landing {
 }
 @media (max-width: 950px) {
   .roles,
-  .samples,
   #how {
     grid-template-columns: 1fr;
   }
@@ -163,7 +146,6 @@ main.landing {
     width: 90%;
     margin-top: 60px;
   }
-
   .mast a,
   .mast a.glow {
     display: none;
@@ -195,274 +177,6 @@ main.landing {
 .mast select {
   width: auto;
 }
-.views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-.views [aria-pressed="true"],
-.companion [aria-pressed="true"] {
-  background: var(--soft);
-  color: var(--primary);
-}
-.board {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(265px, 1fr));
-  gap: 16px;
-  overflow: auto;
-  padding: 16px 0;
-}
-.board section {
-  background: var(--surface);
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-}
-.board h2 {
-  font-size: 16px;
-  color: var(--primary);
-}
-.board .event {
-  border: 1px solid var(--border);
-  padding: 12px;
-  flex-wrap: wrap;
-  margin-top: 8px;
-}
-.person,
-.companion {
-  display: grid;
-  grid-template-columns: minmax(200px, 25%) minmax(0, 1fr);
-  gap: 32px;
-}
-.person aside {
-  padding: 24px;
-}
-.person .avatar {
-  width: 128px;
-  height: 128px;
-  font-size: 42px;
-  margin-bottom: 20px;
-}
-.person aside a,
-#walk a {
-  display: inline-flex;
-  align-items: center;
-  color: var(--accent);
-  min-height: 44px;
-}
-.person aside a {
-  display: flex;
-}
-#walk {
-  scroll-margin: 100px;
-}
-#walk iframe {
-  width: 100%;
-  height: 330px;
-  border: none;
-  border-radius: 12px;
-}
-.person label:has([role="switch"]),
-.companion label {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  cursor: pointer;
-}
-input[role="switch"] {
-  appearance: none;
-  width: 44px;
-  min-width: 44px;
-  min-height: 26px;
-  height: 26px;
-  background: var(--muted);
-  padding: 3px;
-  border: 0;
-  border-radius: 20px;
-  cursor: pointer;
-  margin: 0;
-}
-input[role="switch"]:before {
-  display: block;
-  content: "";
-  background: white;
-  border-radius: 50%;
-  width: 20px;
-  height: 20px;
-  transition: transform 0.2s;
-}
-input[role="switch"]:checked {
-  background: #15803d;
-}
-input[role="switch"]:checked:before {
-  transform: translateX(18px);
-}
-.companion {
-  min-height: 66vh;
-  align-items: center;
-}
-.companion aside {
-  align-self: stretch;
-  border-right: 1px solid var(--border);
-  padding-right: 16px;
-  max-height: 70vh;
-  overflow: auto;
-}
-.companion aside button {
-  display: block;
-  width: 100%;
-  text-align: left;
-  overflow-wrap: anywhere;
-  border: none;
-}
-.companion section {
-  text-align: center;
-  width: min(100%, 720px);
-  margin: auto;
-}
-.companion section h2 {
-  font-size: clamp(24px, 3vw, 42px);
-  letter-spacing: -0.05em;
-}
-.companion section form {
-  border-radius: 20px;
-  box-shadow: 0 6px 20px #003b7014;
-  border: 1px solid var(--border);
-  margin: 24px 0 12px;
-  padding: 16px;
-}
-.companion section form input:not([role]) {
-  border: none;
-  font-size: 17px;
-  margin-bottom: 20px;
-}
-.companion section button {
-  border-radius: 28px;
-  margin: 4px;
-}
-.companion textarea {
-  width: 100%;
-  font: inherit;
-  background: var(--bg);
-  color: var(--text);
-  border: 0;
-  border-radius: 12px;
-  padding: 16px;
-  margin: 16px 0;
-}
-.companion [role="log"] {
-  text-align: left;
-  max-height: 34vh;
-  overflow: auto;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-.companion [role="log"] > div {
-  padding: 16px;
-  border-bottom: 1px solid var(--border);
-}
-.orb {
-  width: 76px;
-  height: 76px;
-  background: conic-gradient(#003b70, #72dfff, #0074b8, #003b70);
-  border-radius: 50%;
-  padding: 10px;
-  box-shadow: 0 0 24px #0074b84d;
-  margin: 24px auto;
-}
-.orb:before {
-  content: "";
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: #041934;
-  box-shadow: inset 0 0 16px #00aaff;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .orb.live {
-    animation: pulse 1.6s ease infinite alternate;
-  }
-  @keyframes pulse {
-    to {
-      transform: rotate(180deg) scale(1.13);
-      border-radius: 55% 40% 55% 35%;
-    }
-  }
-}
-@media (min-width: 1051px) {
-  body:not(.admin) nav {
-    position: fixed;
-    inset: 80px auto 0 0;
-    width: 192px;
-    flex-direction: column;
-    background: var(--surface);
-    padding: 20px 8px;
-    border-right: 1px solid var(--border);
-  }
-  body:not(.admin) nav button {
-    width: 100%;
-    justify-content: start;
-  }
-  body:not(.admin) .brand {
-    margin-right: auto;
-  }
-  body:not(.admin) main:not(.landing) {
-    width: calc(96% - 192px);
-    margin-left: calc(2% + 192px);
-  }
-  dialog.drawer {
-    margin: 0 0 0 auto;
-    max-height: 100dvh;
-    height: 100dvh;
-    width: min(480px, 95vw);
-    border-radius: 0;
-    padding: 32px;
-  }
-}
-@media (max-width: 850px) {
-  .person,
-  .companion {
-    display: block;
-  }
-  .companion aside {
-    display: flex;
-    max-height: 80px;
-    overflow: auto;
-    border: 0;
-    white-space: nowrap;
-  }
-  .person aside {
-    padding: 8px;
-  }
-  .person .avatar {
-    width: 80px;
-    height: 80px;
-    font-size: 24px;
-  }
-  .companion section form {
-    padding: 8px;
-  }
-}
-@media (max-width: 520px) {
-  .brand em {
-    display: none;
-  }
-  .tools button {
-    min-width: 44px;
-  }
-  .bar .brand {
-    padding: 0;
-  }
-  .companion {
-    padding: 12px;
-  }
-  .companion section form .between {
-    flex-wrap: wrap;
-  }
-}
 @media (max-width: 520px) {
   .frame > .between {
     flex-wrap: wrap;
@@ -474,32 +188,6 @@ input[role="switch"]:checked:before {
   .pitch p {
     width: 78%;
     font-size: 16px;
-  }
-}
-.person aside {
-  display: block;
-}
-@media (max-width: 1050px) {
-  .bar nav {
-    gap: 0;
-    justify-content: space-between;
-  }
-  .bar nav button {
-    min-width: 44px;
-    flex: 1 1 auto;
-    padding-inline: 1px;
-    hyphens: auto;
-  }
-  .bar nav button[data-a="Notifications"] {
-    flex-grow: 1.6;
-  }
-}
-@media (max-width: 520px) {
-  .bar nav button {
-    font-size: 10px;
-  }
-  .admin .bar nav button {
-    font-size: 10px;
   }
 }
 .motion {
@@ -579,36 +267,6 @@ input[role="switch"]:checked:before {
       transform: none;
     }
   }
-  dialog[open].drawer {
-    animation: slide 0.24s ease-out;
-  }
-  dialog[open]::backdrop {
-    animation: shade 0.2s;
-  }
-  @keyframes shade {
-    from {
-      opacity: 0;
-    }
-  }
-  @keyframes slide {
-    from {
-      opacity: 0.3;
-      transform: translateX(64px);
-    }
-  }
-  .board > section,
-  .companion [role="log"] > div:last-child {
-    animation: rise 0.22s both;
-  }
-  .board > section:nth-child(2) {
-    animation-delay: 55ms;
-  }
-  .board > section:nth-child(3) {
-    animation-delay: 110ms;
-  }
-  .board > section:nth-child(4) {
-    animation-delay: 165ms;
-  }
   .landing a,
   .roles button {
     transition:
@@ -671,11 +329,8 @@ input[role="switch"]:checked:before {
   padding: clamp(100px, 16vh, 180px) 0 28px;
 }
 .pitch h1 {
-  font:
-    650 clamp(36px, 6.1vw, 96px)/1.07 "Inter Variable",
-    system-ui,
-    sans-serif;
-  letter-spacing: -0.065em;
+  font: 650 clamp(36px, 6.1vw, 96px)/1.07 var(--font);
+  letter-spacing: -0.01em;
   color: var(--primary);
   margin: 0 auto 78px;
 }
@@ -759,7 +414,7 @@ main.landing {
 }
 .landing .mast strong {
   font-size: clamp(17px, 2.1vw, 32px);
-  letter-spacing: -0.06em;
+  letter-spacing: -0.01em;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -789,7 +444,7 @@ main.landing {
   margin: 0;
   line-height: 1.14;
   font-weight: 600;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.01em;
   color: var(--text);
 }
 .pitch .discover {
@@ -834,28 +489,11 @@ main.landing {
   padding-bottom: 20px;
   margin-bottom: 32px;
 }
-.walkthrough .samples {
-  grid-template-columns: 1fr;
-}
-.walkthrough .samples div {
-  border-top: none;
-  border-left: 4px solid var(--accent);
-  padding: 12px 20px;
-}
-.samples small {
-  float: right;
-  color: var(--primary);
-}
-.walkthrough .samples b {
-  margin: 0 0 4px;
-}
 .walkthrough h2,
 .landing #how h2,
 .landing .showcase h2 {
-  font:
-    600 clamp(32px, 3.8vw, 70px)/1.12 "Inter Variable",
-    system-ui;
-  letter-spacing: -0.055em;
+  font: 600 clamp(32px, 3.8vw, 70px)/1.12 var(--font);
+  letter-spacing: -0.01em;
   color: var(--primary);
 }
 .landing .showcase {
@@ -875,27 +513,6 @@ main.landing {
   overflow: clip;
   background: var(--surface);
   animation: none;
-}
-.campus-mark {
-  width: clamp(150px, 21vw, 300px);
-  aspect-ratio: 1;
-  background:
-    url("./campus.svg") center/cover,
-    #003b70;
-  clip-path: polygon(
-    32% 0,
-    68% 0,
-    68% 32%,
-    100% 32%,
-    100% 68%,
-    68% 68%,
-    68% 100%,
-    32% 100%,
-    32% 68%,
-    0 68%,
-    0 32%,
-    32% 32%
-  );
 }
 .showcase .frame {
   width: min(1100px, 100%);
@@ -954,9 +571,6 @@ main.landing {
   }
   .walkthrough .between {
     flex-wrap: wrap;
-  }
-  .samples small {
-    float: none;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -1039,7 +653,7 @@ main.landing {
 }
 .rail h3 {
   font-size: clamp(26px, 3vw, 48px);
-  letter-spacing: -0.05em;
+  letter-spacing: -0.01em;
   margin: 8px 0;
 }
 .rail p {
@@ -1211,7 +825,7 @@ main.landing {
 }
 .journeyPass strong {
   font-size: clamp(20px, 2.4vw, 32px);
-  letter-spacing: -0.05em;
+  letter-spacing: -0.01em;
 }
 .journeyPass i {
   height: 16px;
@@ -1275,6 +889,6 @@ main.landing {
   }
 }
 .journey .step h3 {
-  font-family: "Inter Variable", system-ui, sans-serif;
+  font-family: var(--font);
   font-weight: 550;
 }

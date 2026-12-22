@@ -4,7 +4,9 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { languages, translate } from "./lang";
-import { seed, rooms, places, add, monday, dt, range, types } from "./demo";
+import { seed, rooms, places, add, monday, dt, range } from "./demo";
+import { Plate } from "./timetable";
+import "./fonts";
 import "./campus.css";
 import "./welcome.css";
 const glyphs = [
@@ -60,7 +62,6 @@ function SchedulePreview({ lang, today }: { lang: number; today: string }) {
             </div>
           )}
           {lessons.map((e) => {
-            const k = types.indexOf(e.type);
             return (
               <button
                 key={e.id}
@@ -71,26 +72,21 @@ function SchedulePreview({ lang, today }: { lang: number; today: string }) {
                   {e.start}
                   <small>{e.end}</small>
                 </span>
-                <b className={"tile c" + k}>
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d={glyphs[k % 4]} />
-                  </svg>
-                </b>
+                <Plate
+                  look={{
+                    number: rooms[places.indexOf(e.place)],
+                    place: e.place,
+                    tone: "tone" + places.indexOf(e.place),
+                  }}
+                />
                 <span>
                   <strong>{e.name}</strong>
                   <small>
-                    {t(e.type)} · {e.place}
+                    {t(e.type)}, {e.place}
                   </small>
                   {open === e.id && (
                     <small>
-                      {e.teacher} · {e.group} · {t("Room")}{" "}
+                      {e.teacher}, {e.group}, {t("Room")}{" "}
                       {rooms[places.indexOf(e.place)]}
                     </small>
                   )}
@@ -379,9 +375,9 @@ function Login() {
             </p>
             <div className="actions">
               <a href="#demo" className="glow">
-                {t("Open demo")} <span aria-hidden="true">→</span>
+                {t("Open demo")}
               </a>
-              <a href="#plan">{t("Daily agenda")} ↓</a>
+              <a href="#plan">{t("Daily agenda")}</a>
             </div>
           </div>
           <SchedulePreview lang={lang} today={today} />
@@ -391,8 +387,8 @@ function Login() {
         <section className="walkthrough">
           <div className="frame">
             <div className="between">
-              <b>✚　GUMed Schedule</b>
-              <small>Demo · Anna Kowalska</small>
+              <b>GUMed Schedule</b>
+              <small>Anna Kowalska (demo)</small>
             </div>
             <h2>
               {t("Daily agenda")} <small> · Demo</small>
@@ -459,9 +455,9 @@ function Login() {
                       {e.start} – {e.end}
                     </strong>
                     <h3>{e.name}</h3>
-                    {t(e.type)} · {e.place}
+                    {t(e.type)}, {e.place}
                     <p>
-                      {e.teacher} · {e.group} · {t("Room")}{" "}
+                      {e.teacher}, {e.group}, {t("Room")}{" "}
                       {rooms[places.indexOf(e.place)]}
                     </p>
                   </article>
@@ -504,7 +500,7 @@ function Login() {
             <use href="#campusPath" className="journeyLine" />
           </svg>
           <div className="journeyPass" aria-hidden="true">
-            <b>✚ GUMed</b>
+            <b>GUMed</b>
             <strong>{agenda[0].start}</strong>
             <span>{t(agenda[0].type)}</span>
             <i />
@@ -537,7 +533,7 @@ function Login() {
                     "Choose a demo account to see your own view.",
                     "Open a class to see its time, group and latest changes.",
                     "Compare the old and new times before you leave.",
-                    "Enter a destination in your profile to compare walking routes.",
+                    "Find rooms on campus",
                   ][i],
                 )}
               </p>
@@ -547,11 +543,11 @@ function Login() {
       </section>
       <div className="showcase" id="demo">
         <div className="aurora" aria-hidden="true" />
-        <div className="demoLabel">GUMed Schedule · Demo</div>
+        <div className="demoLabel">GUMed Schedule demo</div>
         <h2>{t("Select account")}</h2>
         <div className="frame">
           <div className="between">
-            <b>✚　GUMed Schedule</b>
+            <b>GUMed Schedule</b>
             <small>Demo　 /　 {t("Select account")}</small>
           </div>
           <div className="roles">

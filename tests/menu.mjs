@@ -7,7 +7,7 @@ try {
   await p.goto(process.env.TEST_URL || "http://localhost:5290");
   await p.click("[data-lang=PL]");
   await p.click('[data-login="0"]');
-  await p.waitForSelector(".folder");
+  await p.waitForSelector(".timetable");
   for (const width of [1440, 390, 768, 1024]) {
     await p.setViewportSize({ width, height: 900 });
     for (const code of ["EN", "PL"]) {
@@ -17,8 +17,8 @@ try {
         code.toLowerCase(),
       );
       assert.equal(
-        await p.locator(".deskTitle h1").innerText(),
-        code === "PL" ? "Plan" : "Schedule",
+        await p.locator("nav [data-a=Calendar] span").innerText(),
+        code === "PL" ? "Kalendarz" : "Calendar",
       );
       assert.equal(await p.locator("dialog[open]").count(), 0);
       assert.equal(await p.locator("[data-lang]:visible").count(), 2);
@@ -29,7 +29,7 @@ try {
   }
   await p.click("[data-lang=EN]:visible");
   await p.reload();
-  await p.waitForSelector(".folder");
+  await p.waitForSelector(".timetable");
   assert.equal(await p.locator("html").getAttribute("lang"), "en");
   await p.click("nav [data-a=Calendar]");
   await p.click("[data-lang=PL]:visible");

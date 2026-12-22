@@ -1,4 +1,5 @@
 import React from "react";
+import { dt } from "./demo";
 import type { Job } from "./domain";
 type Props = {
   open: (i: number) => void;
@@ -21,7 +22,7 @@ export function Requests({ open, jobs, admin, t, locale, merge }: Props) {
           {t("Merge drafts")} ({chosen.length})
         </button>
       )}
-      {!jobs.length && <p>{t("No results")}</p>}
+      {!jobs.length && <p className="empty">{t("No requests yet")}</p>}
       {jobs.map((j, i) => (
         <div className="row" key={i}>
           {admin && j.status === "Draft" && (
@@ -44,25 +45,30 @@ export function Requests({ open, jobs, admin, t, locale, merge }: Props) {
             onClick={() => open(i)}
           >
             <span>
-              {j.items[0].after.name} · {j.items.length}
+              <strong>
+                {j.items[0].after.name}
+                {j.items.length > 1 ? " +" + (j.items.length - 1) : ""}
+              </strong>
               <small>
                 {j.version
                   ? t("Version") +
                     " " +
                     j.version +
-                    " · " +
+                    ", " +
                     new Date(j.published!).toLocaleString(locale)
-                  : j.items[0].after.date}
+                  : dt(j.items[0].after.date).toLocaleDateString(locale, {
+                      dateStyle: "full",
+                    })}
               </small>
             </span>
             <span
               className={
                 "tag " +
                 (j.status === "Rejected"
-                  ? "c5"
+                  ? "red"
                   : j.status === "Approved"
-                    ? "c2"
-                    : "c0")
+                    ? "green"
+                    : "amber")
               }
             >
               {t(j.status)}

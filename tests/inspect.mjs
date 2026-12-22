@@ -30,8 +30,8 @@ try {
   await p.click('#how a[href="#demo"]');
   await p.click('[data-login="0"]');
   await p.waitForSelector(".hero");
-  await p.getByRole("button", { name: "Tablica" }).click();
-  assert.equal(await p.locator(".board section").count(), 4);
+  await p.locator("[data-a=Calendar]:visible").first().click();
+  assert.ok((await p.locator(".dayGroup").count()) > 0);
   await p.locator("[data-a=Assistant]").first().click();
   await p.getByRole("button", { name: "Następne", exact: true }).click();
   await p.waitForSelector("[role=log] button");
@@ -43,7 +43,7 @@ try {
       Object.keys(localStorage).some((k) => k.startsWith("campus-feedback-")),
     ),
   );
-  await p.locator("[data-a=Profile]:visible").first().click();
+  await p.locator("[data-a=Campus]:visible").first().click();
   await p.fill("#walk input", "Gdańsk");
   assert.match(
     await p.locator("#walk a").first().getAttribute("href"),

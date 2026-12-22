@@ -15,8 +15,12 @@ Polecenie `npm test` samo uruchamia serwer i wszystkie testy przeglądarkowe z k
 - Student wybiera grupę w profilu. Dodanie terminu fakultetu dotyczy tylko osobistego planu.
 - Pracownik otwiera szczegóły zajęć i składa uzasadniony wniosek. Nowe terminy własnych fakultetów zgłasza z listy fakultetów.
 - Administrator w zakładce Wnioski może połączyć szkice. Publikacja po podglądzie nadaje zestawowi numer wersji. Odrzucenie nie zmienia kalendarza.
-- Adresy do map są opcjonalne. Administrator wpisuje zweryfikowany adres w module Kampus i oznacza go jako zweryfikowany. Jedna pozycja katalogu oznacza jedną salę. Dla kolejnej sali w tym samym budynku użyj osobnej nazwy.
+- Adresy do map są opcjonalne. Administrator wpisuje zweryfikowany adres w module Kampus i oznacza go jako zweryfikowany. Trasa piesza na najbliższe zajęcia jest na stronie Kampus. Jedna pozycja katalogu oznacza jedną salę. Dla kolejnej sali w tym samym budynku użyj osobnej nazwy.
 - Eksport ICS zachowuje godziny warszawskie przez zapis momentów w UTC. Zajęcia asynchroniczne są całodniowe. Semestr zimowy demo obejmuje październik–luty, letni marzec–wrzesień. Eksport jest jednorazowy.
+
+## Wygląd
+
+Każdy budynek ma jeden kolor we wszystkich widokach, a numer sali wygląda jak tabliczka na drzwiach. Dzień i tydzień są rysowane w skali czasu. Kolory, czcionki i elementy wspólne są w style.css, widoki aplikacji w app.css, a siatka godzin w timetable.tsx. Każda strona ma własny adres (na przykład `#/Calendar`), więc działają przycisk Wstecz i odświeżanie.
 
 ## Granice demonstracji
 

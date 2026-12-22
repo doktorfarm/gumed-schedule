@@ -1,7 +1,6 @@
 .landing#app,
 main.landing {
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Inter Variable", system-ui, sans-serif;
+  font-family: var(--font);
 }
 .landing #start {
   padding: 0 0 56px;
@@ -22,7 +21,7 @@ main.landing {
 }
 #start .mast strong {
   font-size: 22px;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   gap: 10px;
 }
@@ -105,7 +104,7 @@ main.landing {
 #start .pitch h1 {
   font-size: clamp(42px, 5.1vw, 76px);
   line-height: 1.04;
-  letter-spacing: -0.065em;
+  letter-spacing: -0.01em;
   font-weight: 650;
   text-wrap: balance;
 }
@@ -163,13 +162,6 @@ main.landing {
   );
   border-radius: inherit;
 }
-.livePlan .orbit {
-  background: var(--surface);
-  padding: 24px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: 0 16px 40px #001c4033;
-}
 .calendarHead,
 .days,
 .lessonList button {
@@ -179,7 +171,7 @@ main.landing {
 }
 .calendarHead strong {
   font-size: 19px;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.01em;
 }
 .calendarHead strong:first-letter {
   text-transform: uppercase;
@@ -236,7 +228,7 @@ main.landing {
 }
 .lessonList strong {
   font-size: 15px;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.01em;
 }
 .lessonList button > svg {
   width: 17px;
@@ -305,37 +297,6 @@ main.landing {
   margin-left: auto;
   font-size: 22px;
 }
-.person section > article:first-of-type {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.person section > article:first-of-type label {
-  flex: 1 1 190px;
-  margin: 0;
-}
-.person section > article:first-of-type p {
-  width: 100%;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
-.person select {
-  appearance: none;
-  min-height: 46px;
-  background: var(--bg);
-  padding: 10px 32px 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
-    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-  background-size: 6px 6px;
-  background-position:
-    right 19px center,
-    right 13px center;
-  background-repeat: no-repeat;
-}
 @media (prefers-reduced-motion: no-preference) {
   [data-paused="false"] .lessonList {
     animation: rise 0.2s ease-out;
@@ -347,9 +308,6 @@ main.landing {
 @media (max-width: 1050px) {
   #start .jump {
     display: none;
-  }
-  .livePlan .orbit {
-    padding: 16px;
   }
   .livePlan {
     padding: 20px 4% 68px;
@@ -422,9 +380,6 @@ main.landing {
     padding: 12px 10px 50px;
     border-radius: 20px;
   }
-  .livePlan .orbit {
-    padding: 12px;
-  }
   .calendarHead strong {
     font-size: 16px;
   }
@@ -468,33 +423,48 @@ main.landing {
 [data-paused="true"] .pitch > * {
   animation: none;
 }
-.langSwitch {
-  display: flex;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 2px;
-  gap: 2px;
-}
-.langSwitch button {
-  font: 600 13px/1 system-ui;
-  min-width: 44px;
-  padding: 6px;
-  color: var(--muted);
-  border-radius: 11px;
-}
-body .langSwitch button[aria-pressed="true"] {
-  background: var(--primary);
-  color: var(--surface);
-}
-body .workspace nav .langSwitch button[aria-pressed="true"] {
-  color: var(--surface);
-}
 @media (max-width: 390px) {
   #start .mast strong {
     font-size: 15px;
   }
   #start .mast i {
     display: none;
+  }
+}
+.livePlan .orbit {
+  background: var(--surface);
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 16px 40px #001c4033;
+}
+@media (max-width: 1050px) {
+  .livePlan .orbit {
+    padding: 16px;
+  }
+}
+@media (max-width: 640px) {
+  .livePlan .orbit {
+    padding: 12px;
+  }
+}
+/* Same type and colour rules as the app */
+#start .pitch h1 span + span,
+#start h1 span + span {
+  color: inherit;
+}
+.lessonList button {
+  grid-template-columns: 48px 52px minmax(0, 1fr) 18px;
+}
+.days button b {
+  font-weight: 600;
+}
+.landing small {
+  font-size: 14px;
+}
+@media (max-width: 1050px) {
+  .lessonList button {
+    grid-template-columns: 44px 50px minmax(0, 1fr) 16px;
+    gap: 10px;
   }
 }

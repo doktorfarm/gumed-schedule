@@ -24,6 +24,7 @@ export function directory({
   ): Partial<NonNullable<CampusData["locations"]>[number]> =>
     db.locations?.[i] || {};
   const roomNumber = (i: number) => meta(i).number || rooms[i] || "—";
+  const floor = (i: number) => meta(i).floor || rooms[i]?.[0] || "";
   const label = (i: number) =>
     places[i]
       ? places[i] + " · " + t("Room") + " " + roomNumber(i)
@@ -33,22 +34,25 @@ export function directory({
       address = l.address ? encodeURIComponent(l.address) : "";
     return (
       <>
-        <h3>Demo · {label(i)}</h3>
-        {nodes(
-          [
-            ["Address", l.address],
-            ["Entrance", l.entrance || t("Main")],
-            ["Floor", l.floor || rooms[i]?.[0]],
-            ["Access", l.access || t("Unknown")],
-            ["Direction", l.notes],
-          ].map(([k, v]) => (
-            <p>
-              {t(k!)}
-              {" · "}
-              {v || t("Unknown")}
-            </p>
-          )),
-        )}
+        <h3>{label(i).replace(" · ", ", ")}</h3>
+        <dl>
+          {(
+            [
+              ["Address", l.address || t("No address yet")],
+              ["Entrance", l.entrance],
+              ["Floor", floor(i)],
+              ["Access", l.access],
+              ["Direction", l.notes],
+            ] as const
+          )
+            .filter(([, v]) => v)
+            .map(([k, v]) => (
+              <div key={k}>
+                <dt>{t(k)}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+        </dl>
         {address && l.verified ? (
           <p>
             <a
@@ -58,7 +62,6 @@ export function directory({
             >
               Apple Maps
             </a>{" "}
-            ·{" "}
             <a
               target="_blank"
               rel="noopener"
@@ -104,7 +107,7 @@ export function directory({
       </form>
     );
   }
-  return { details, form, label };
+  return { details, form, label, floor, number: roomNumber };
 }
 export function lookup(
   items: Lesson[],
@@ -113,6 +116,7 @@ export function lookup(
   query: string,
   t: Translate,
   btn: Button,
+  day: (date: string) => string,
 ) {
   const hit = (value: unknown) =>
     String(value)
@@ -128,7 +132,16 @@ export function lookup(
       ""
     );
   const event = (e: Lesson) =>
-    btn("event:" + e.id, e.name + " · " + e.date + " · " + e.start, "row");
+    btn(
+      "event:" + e.id,
+      <>
+        <strong>{e.name}</strong>
+        <small>
+          {day(e.date)}, {e.start}, {e.place}
+        </small>
+      </>,
+      "row pick",
+    );
   const distinct = (k: "name" | "teacher") =>
     [...new Set(items.map((x) => x[k]))].filter(hit).map((x) => (
       <details>
@@ -153,7 +166,9 @@ export function lookup(
       "Campus",
       places
         .map((_, i) =>
-          hit(loc.label(i)) ? btn("place:" + i, loc.label(i), "row") : "",
+          hit(loc.label(i))
+            ? btn("place:" + i, loc.label(i).replace(" · ", ", "), "row pick")
+            : "",
         )
         .filter(Boolean),
     ),
