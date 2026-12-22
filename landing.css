@@ -126,6 +126,8 @@ main.landing {
   color: #2b45e6;
 }
 .intro .glow {
+  border-radius: 99px;
+  font-weight: 600;
   padding: 10px 20px;
   background: #fff;
   color: #2136bd;
@@ -996,6 +998,7 @@ main.landing {
     height: 32px;
   }
   .landing .mast .glow {
+    white-space: nowrap;
     padding-inline: 14px;
     font-size: 14px;
   }

@@ -49,6 +49,41 @@ try {
           open(viewport, `.sceneLink >> nth=${i}`, page, "Anna Kowalska"),
       ),
     ]);
+  // The logo leads to the landing page and keeps the session.
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    const context = await b.newContext({ viewport });
+    const p = await context.newPage();
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    p.setDefaultTimeout(12000);
+    await p.goto(url);
+    await p.locator('[data-login="1"]').click();
+    const clear = () =>
+      p.waitForFunction(() => !document.querySelector(".curtain"));
+    for (const [way, page] of [
+      [".mast .glow", "Home"],
+      [".sceneLink >> nth=1", "Calendar"],
+    ]) {
+      await p.waitForSelector(".workspace");
+      await clear();
+      await p.locator(".brand:visible").click();
+      await p.waitForSelector(".landing");
+      await clear();
+      assert.ok(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      await p.locator(way).click();
+      await p.waitForURL("**/#/" + page);
+      await p.waitForSelector("body.staff .workspace");
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
   console.log("Entry buttons, accounts, scene links, reload and logout OK");
 } finally {
   await b.close();
