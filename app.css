@@ -13,6 +13,10 @@
   max-width: 1360px;
   padding: 20px clamp(16px, 3vw, 44px) 64px 20px;
 }
+/* The timetable takes the whole width of a big screen, like the top bar. */
+.workspace > main:has(.calendar) {
+  max-width: none;
+}
 
 /* Navigation */
 .side {
@@ -486,7 +490,7 @@ summary {
   left: 0;
   right: 0;
   height: 0;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 0;
   color: var(--muted);
 }
@@ -610,7 +614,7 @@ summary {
   font-weight: 500;
 }
 .timetableHead b {
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 600;
 }
 .timetableHead .today {
@@ -621,7 +625,7 @@ summary {
   margin-bottom: 4px;
 }
 .compact {
-  --hour: 78px;
+  --hour: 88px;
 }
 .compact .block {
   border-radius: 14px;
@@ -634,15 +638,15 @@ summary {
   width: 100%;
 }
 .compact .block strong {
-  font-size: 15px;
+  font-size: 17px;
 }
 .compact .block small {
-  font-size: 13px;
+  font-size: 15px;
 }
 .compact .plate {
   min-width: 0;
-  height: 25px;
-  font-size: 17px;
+  height: 28px;
+  font-size: 19px;
   padding: 0 6px;
 }
 .compact .type {
@@ -655,7 +659,7 @@ summary {
   margin-top: 12px;
 }
 .legend button {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--muted);
 }
 .legend button:before {

@@ -1,14 +1,29 @@
-import type { ReactNode } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
+import { clock as timeOf, fixed, length, step, taken } from "./arrange";
+import { Bubble, useDrag } from "./drag";
 import type { Lesson } from "./domain";
 import type { Translate } from "./ui";
 export type Look = { number: string; place: string; tone: string };
 type Column = { date: string; heading?: ReactNode; items: Lesson[] };
+/** Moving classes with the mouse, for the person who arranges the timetable. */
+export type Moving = {
+  /** The whole timetable, also the classes that the filters hide. */
+  all: Lesson[];
+  now: string;
+  why: (there: Lesson) => string;
+  place: (there: Lesson) => void;
+  room: (e: Lesson) => string;
+  date: (d: string) => string;
+  /** Classes with unsaved changes; true when they collide. */
+  changed: Map<number, boolean>;
+};
 type Props = {
   columns: Column[];
   today: string;
   clock: string;
   compact?: boolean;
   movable?: boolean;
+  moving?: Moving;
   look: (e: Lesson) => Look;
   badges: (e: Lesson) => ReactNode;
   detail: (e: Lesson) => string;
@@ -64,6 +79,7 @@ export function Timetable({
   clock,
   compact,
   movable,
+  moving,
   look,
   badges,
   detail,
@@ -72,22 +88,95 @@ export function Timetable({
 }: Props) {
   const all = columns.flatMap((c) => c.items),
     timed = all.filter((e) => !e.async);
-  const first = timed.length
-      ? Math.floor(Math.min(...timed.map((e) => minutes(e.start))) / 60)
-      : 8,
-    last = timed.length
-      ? Math.ceil(Math.max(...timed.map((e) => minutes(e.end))) / 60)
-      : 16;
+  // A class can be moved to an hour at which nothing takes place yet.
+  const first = Math.floor(
+      Math.min(
+        ...timed.map((e) => minutes(e.start)),
+        ...(moving || !timed.length ? [480] : []),
+      ) / 60,
+    ),
+    last = Math.ceil(
+      Math.max(
+        ...timed.map((e) => minutes(e.end)),
+        ...(moving ? [1200] : timed.length ? [] : [960]),
+      ) / 60,
+    );
+  const body = useRef<HTMLDivElement>(null);
+  const perMinute = () =>
+    body.current!.getBoundingClientRect().height / (last - first) / 60;
+  /** Where the held class would land, or null outside the days. */
+  const target = (d: { e: Lesson; x: number; y: number; hold: number }) => {
+    const box = body.current!.getBoundingClientRect(),
+      column = [
+        ...body.current!.querySelectorAll<HTMLElement>("[data-drop]"),
+      ].find((c) => {
+        const { left, right } = c.getBoundingClientRect();
+        return d.x >= left && d.x < right;
+      });
+    if (column && d.y >= box.top && d.y <= box.bottom) {
+      const wanted = first * 60 + (d.y - box.top) / perMinute() - d.hold,
+        start = Math.min(
+          last * 60 - length(d.e),
+          Math.max(first * 60, Math.round(wanted / step) * step),
+        );
+      return {
+        ...d.e,
+        date: column.dataset.drop!,
+        start: timeOf(start),
+        end: timeOf(start + length(d.e)),
+      };
+    }
+    // Another day in the strip above: the same time on that day.
+    const day = document
+      .elementFromPoint(d.x, d.y)
+      ?.closest<HTMLElement>('[data-a^="date:"]');
+    return day ? { ...d.e, date: day.dataset.a!.slice(5) } : null;
+  };
+  const { drag, grab, dropped } = useDrag<{ e: Lesson; name: string }>((d) => {
+    const there = moving && !fixed(d.e, moving.now) ? target(d) : null;
+    if (
+      there &&
+      there.date + "T" + there.start > moving!.now &&
+      (there.date !== d.e.date || there.start !== d.e.start)
+    )
+      moving!.place(there);
+  });
+  const held = moving && drag?.moving ? drag : null,
+    stuck = !!held && fixed(held.e, moving!.now),
+    landing = held && !stuck ? target(held) : null,
+    reason = stuck
+      ? t("Past classes stay")
+      : landing
+        ? moving!.why(landing)
+        : "";
+  /** Times at which the held class would collide, shown before the drop. */
+  const busy = useMemo(
+    () =>
+      held && !stuck
+        ? columns.map((c) =>
+            taken(
+              moving!.all,
+              held.e,
+              c.date,
+              first * 60,
+              last * 60,
+              moving!.now,
+            ),
+          )
+        : [],
+    [held?.e, stuck],
+  );
   const offset = (v: string) =>
     `calc(var(--hour) * ${(minutes(v) - first * 60) / 60})`;
   const block = (e: Lesson, style?: React.CSSProperties) => {
-    const l = look(e);
+    const l = look(e),
+      mine = !!moving && !e.async && !e.cancelled;
     return (
       <button
         type="button"
         key={e.id}
         data-a={"event:" + e.id}
-        draggable={movable}
+        draggable={movable && !mine}
         className={
           "event block " +
           l.tone +
@@ -99,10 +188,29 @@ export function Timetable({
           e.end > clock
             ? " running"
             : "") +
-          (e.date + "T" + e.end <= today + "T" + clock ? " past" : "")
+          (e.date + "T" + e.end <= today + "T" + clock ? " past" : "") +
+          (mine ? (fixed(e, moving.now) ? " fixed" : " movable") : "") +
+          (moving?.changed.has(e.id) ? " changed" : "") +
+          (moving?.changed.get(e.id) ? " clash" : "") +
+          (held?.e.id === e.id ? " moved" : "")
         }
         style={style}
-        onClick={() => open("event:" + e.id)}
+        onPointerDown={
+          mine
+            ? (ev) =>
+                grab(
+                  ev,
+                  // The rules compare the stored names, not the shown ones.
+                  {
+                    e: moving!.all.find((x) => x.id === e.id)!,
+                    name: e.name,
+                  },
+                  (ev.clientY - ev.currentTarget.getBoundingClientRect().top) /
+                    perMinute(),
+                )
+            : undefined
+        }
+        onClick={() => dropped.current || open("event:" + e.id)}
       >
         <Plate look={l} />
         <span className="blockText">
@@ -117,7 +225,11 @@ export function Timetable({
     );
   };
   return (
-    <div className={compact ? "timetable compact" : "timetable"}>
+    <div
+      className={
+        "timetable" + (compact ? " compact" : "") + (held ? " dragging" : "")
+      }
+    >
       {columns.some((c) => c.heading) && (
         <div className="timetableHead">
           <span />
@@ -139,6 +251,7 @@ export function Timetable({
       {timed.length > 0 && (
         <div
           className="timetableBody"
+          ref={body}
           style={{ height: `calc(var(--hour) * ${last - first})` }}
         >
           <div className="hours" aria-hidden="true">
@@ -157,12 +270,31 @@ export function Timetable({
                 {clock}
               </b>
             )}
-          {columns.map((c) => (
+          {columns.map((c, i) => (
             <div
               key={c.date}
               data-drop={c.date}
               className={c.date === today ? "column now" : "column"}
             >
+              {busy[i]?.map((x) => (
+                <i
+                  key={x.start}
+                  className="taken"
+                  style={{
+                    top: offset(timeOf(x.start)),
+                    height: `calc(var(--hour) * ${(x.end - x.start) / 60})`,
+                  }}
+                />
+              ))}
+              {landing?.date === c.date && (
+                <i
+                  className={"landing" + (reason ? " bad" : "")}
+                  style={{
+                    top: offset(landing.start),
+                    height: `calc(var(--hour) * ${length(landing) / 60} - 4px)`,
+                  }}
+                />
+              )}
               {lanes(c.items.filter((e) => !e.async)).map(({ e, lane, of }) =>
                 block(e, {
                   top: offset(e.start),
@@ -181,6 +313,24 @@ export function Timetable({
             </div>
           ))}
         </div>
+      )}
+      {held && (
+        <Bubble
+          x={held.x}
+          top={held.y + 24}
+          bad={!!reason}
+          title={
+            landing
+              ? `${moving!.date(landing.date)}, ${landing.start}–${landing.end}`
+              : held.name
+          }
+          text={
+            reason ||
+            (landing
+              ? t("Free") + ": " + moving!.room(landing).replace(" · ", ", ")
+              : t("Drag onto the board"))
+          }
+        />
       )}
     </div>
   );

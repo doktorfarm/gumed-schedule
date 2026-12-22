@@ -13,7 +13,7 @@
 }
 .arrange .work {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 316px;
+  grid-template-columns: minmax(0, 1fr) 328px;
   align-items: start;
   gap: 20px;
 }
@@ -55,7 +55,7 @@
 }
 .arrange .clock span {
   position: absolute;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -100,7 +100,7 @@
   background: var(--surface);
 }
 .arrange .rowLine strong {
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.2;
 }
 .arrange .tile {
@@ -119,6 +119,7 @@
   text-align: left;
   background: color-mix(in srgb, var(--tone) 17%, var(--surface));
   cursor: grab;
+  -webkit-user-select: none;
   user-select: none;
 }
 .arrange .tile:hover {
@@ -140,13 +141,13 @@
 .arrange .tile small {
   display: block;
   overflow: hidden;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.25;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .arrange .tile small {
-  font-size: 13px;
+  font-size: 14px;
   color: color-mix(in srgb, var(--text) 82%, var(--surface));
 }
 .arrange .tile strong {
@@ -158,7 +159,7 @@
   border-radius: 7px;
   background: var(--tone);
   color: #fff;
-  font: 750 condensed 15px/21px var(--font);
+  font: 750 condensed 17px/23px var(--font);
 }
 .arrange .tile.low {
   padding: 2px 6px;
@@ -176,7 +177,7 @@
   padding: 0;
   background: none;
   color: var(--text);
-  font-size: 13px;
+  font-size: 15px;
 }
 .arrange .tile.clash {
   outline: 2.5px solid var(--alert);
@@ -198,20 +199,26 @@
   content: " •";
 }
 .arrange .tile.fixed {
-  cursor: default;
+  cursor: not-allowed;
   opacity: 0.6;
 }
+.timetable .taken {
+  left: 0;
+  right: 0;
+}
 .arrange .taken {
-  position: absolute;
   top: 0;
   bottom: 0;
+}
+:is(.arrange, .timetable) .taken {
+  position: absolute;
   background: repeating-linear-gradient(
     135deg,
     color-mix(in srgb, var(--alert) 20%, transparent) 0 5px,
     transparent 5px 10px
   );
 }
-.arrange .landing {
+:is(.arrange, .timetable) .landing {
   position: absolute;
   z-index: 2;
   margin: 2px;
@@ -220,16 +227,22 @@
   background: color-mix(in srgb, var(--teal) 30%, transparent);
   pointer-events: none;
 }
-.arrange .landing.bad {
+.timetable .landing {
+  left: 0;
+  right: 4px;
+  margin: 2px 0 0;
+}
+:is(.arrange, .timetable) .landing.bad {
   border-color: var(--alert);
   background: color-mix(in srgb, var(--alert) 30%, transparent);
 }
-.arrange.dragging,
-.arrange.dragging * {
+:is(.arrange, .timetable).dragging,
+:is(.arrange, .timetable).dragging * {
   cursor: grabbing !important;
+  -webkit-user-select: none;
   user-select: none;
 }
-.arrange .bubble {
+.bubble {
   position: fixed;
   z-index: 10;
   width: 280px;
@@ -240,10 +253,10 @@
   font-size: 14px;
   pointer-events: none;
 }
-.arrange .bubble.bad {
+.bubble.bad {
   background: #a5172f;
 }
-.arrange .bubble > * {
+.bubble > * {
   display: block;
 }
 .arrange .tray {
@@ -275,6 +288,7 @@
 }
 .arrange .list .card[data-course] {
   cursor: grab;
+  -webkit-user-select: none;
   user-select: none;
 }
 .arrange .card strong {
@@ -364,6 +378,41 @@
 }
 .arrange .addCourse input {
   width: 100%;
+}
+/* Moving classes in the day and the week (timetable.tsx). */
+.timetable .movable {
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.timetable .fixed {
+  cursor: not-allowed;
+}
+.timetable .moved {
+  opacity: 0.35;
+}
+.timetable .changed {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+.timetable .changed.clash {
+  outline: 2.5px solid var(--alert);
+}
+.timetable .block:focus-visible {
+  outline: 3px solid #7d8fff;
+  outline-offset: 0;
+}
+/* A finger scrolls instead of dragging. */
+@media (pointer: coarse) {
+  .arrange .hint,
+  .moves .check {
+    display: none;
+  }
+}
+@media print {
+  .moves {
+    display: none;
+  }
 }
 @media (max-width: 1050px) {
   .arrange .work {
