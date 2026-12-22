@@ -112,6 +112,40 @@ export function arrive(direction: number, delay = 0) {
   });
 }
 
+/** Another day, week or view: later comes from below, earlier from above. */
+export function turn(direction: number) {
+  if (!lively()) return;
+  const parts = document.querySelectorAll(
+    "main :is(.timetable, .month, .dayGroup, .panel > .empty)",
+  );
+  if (!parts.length) return;
+  gsap.fromTo(
+    parts,
+    { y: 28 * direction, opacity: 0 },
+    {
+      y: 0,
+      opacity: 1,
+      duration: 0.28,
+      stagger: { amount: 0.08 },
+      ease: "power3.out",
+      overwrite: true,
+      clearProps: "transform,translate,rotate,scale,opacity",
+    },
+  );
+}
+
+/** A new answer comes up under the question. */
+export function rise(el: Element | null | undefined) {
+  if (!el || !lively()) return;
+  gsap.from(el, {
+    y: 24,
+    opacity: 0,
+    duration: 0.3,
+    ease: "power3.out",
+    clearProps: "transform,translate,rotate,scale,opacity",
+  });
+}
+
 const marked = () =>
   document.querySelector<HTMLElement>(".side nav [aria-current]");
 /** Remembers the marked menu item; the mark then slides to the new one. */

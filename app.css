@@ -367,6 +367,40 @@ summary {
   box-shadow: 0 0 0 3px var(--tone);
 }
 
+/* During a class: where to go after it */
+.afterThis {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 14px 36px;
+  border-radius: 0;
+  background: #0000002e;
+  font-weight: 500;
+  text-align: left;
+}
+.afterThis > :first-child {
+  white-space: nowrap;
+}
+.afterThis:hover {
+  background: #00000047;
+}
+.afterThis:active:not(:disabled) {
+  scale: none;
+}
+.afterThis b {
+  padding: 4px 9px;
+  border-radius: 10px;
+  background: #fff;
+  color: #0f1a3a;
+  font: 750 condensed 20px/1.1 var(--font);
+}
+.afterThis svg {
+  margin-left: auto;
+}
+.afterThis:focus-visible {
+  outline-offset: -5px;
+}
+
 /* Administrator's queue */
 .counts {
   display: grid;
@@ -587,7 +621,7 @@ summary {
   margin-bottom: 4px;
 }
 .compact {
-  --hour: 74px;
+  --hour: 78px;
 }
 .compact .block {
   border-radius: 14px;
@@ -758,6 +792,9 @@ summary {
   color: var(--muted);
 }
 .bulk {
+  position: sticky;
+  top: 8px;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1375,15 +1412,41 @@ input[type="checkbox"]:not([role]) {
   grid-template-columns: 1fr 1fr;
   gap: 8px 16px;
 }
-.form > label {
+.form > label,
+.form > .full > label {
   margin: 4px 0;
 }
-.form > :is(details, .primary, .formError, .conflictCheck) {
+.form > :is(details, .full, .formError) {
   grid-column: 1 / -1;
 }
-.form details label {
-  display: inline-block;
-  min-width: 120px;
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pair label {
+  margin: 4px 0;
+}
+.rest summary {
+  padding-inline: 4px;
+}
+.extraGroups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 0 8px;
+  min-width: 0;
+  margin: 6px 0;
+  padding: 0;
+  border: 0;
+}
+.extraGroups legend {
+  font-weight: 500;
+}
+.extraGroups label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
 }
 .formError,
 .danger {
@@ -1401,18 +1464,14 @@ input[type="checkbox"]:not([role]) {
 .danger strong {
   display: block;
 }
-/* The form is long, so the result stays in view next to the field in use. */
-.form .conflictCheck {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  max-height: 34dvh;
-  padding: 10px 0 2px;
+/* The result of the check stands above the send button and stays in view. */
+.send .conflictCheck {
+  flex-basis: 100%;
+  max-height: 30dvh;
   overflow-y: auto;
-  background: var(--surface);
 }
-.form .conflictCheck:not(:has(p)) {
-  padding: 0;
+.send:has(.conflictCheck) {
+  flex-wrap: wrap;
 }
 /* A field reached by keyboard stops above the result, not behind it. */
 .form :is(input, select) {
@@ -1499,38 +1558,87 @@ dd {
 .summary dl {
   margin-top: 8px;
 }
+/* What changes: the old value and the new one in a single line. */
 .compare {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin: 8px 0 14px;
+  margin: 4px 0 14px;
 }
-.compare section {
-  padding: 18px;
+.compare h3 {
+  font-size: 22px;
+}
+.compare > p {
+  color: var(--muted);
+}
+.compare > dl {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 6px;
+}
+.compare > dl > div {
+  display: block;
+  padding: 14px 18px;
   border-radius: 20px;
   background: var(--bg);
 }
-.compare .when {
+.compare > dl dt {
+  font-size: 14px;
+}
+.compare > dl dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 17px;
+}
+.compare > dl s {
   color: var(--muted);
 }
-.compare h3 {
-  font-size: 18px;
+.compare > dl svg {
+  width: 17px;
 }
-.compare dl > div {
-  display: block;
-  padding: 4px 0;
+.compare > dl strong {
+  font-weight: 700;
 }
-.compare dt {
-  font-size: 13px;
+.compare summary {
+  padding-inline: 4px;
 }
-.compare .differs {
-  margin-inline: -8px;
-  padding-inline: 8px;
-  border-radius: 6px;
-  background: #ffdf9e;
+/* The step that ends the work stays in reach while the rest scrolls. */
+.send {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  margin: 8px -24px 0;
+  padding: 12px 24px 20px;
+  background: var(--surface);
+  box-shadow: 0 -1px var(--border);
 }
-.compare .differs :is(dt, dd) {
-  color: #573800;
+.send > .primary {
+  flex: 1;
+}
+.dialogBody:has(.send) {
+  padding-bottom: 0;
+}
+/* One question at a time. */
+.dialogBody:has(.discard:not([hidden])) .send {
+  display: none;
+}
+.discard {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 -24px;
+  padding: 14px 24px 20px;
+  background: var(--surface);
+  box-shadow: 0 -12px 32px #0c122638;
+}
+.discard p {
+  flex-basis: 100%;
+  font-weight: 600;
 }
 .actions {
   display: flex;
@@ -1551,13 +1659,24 @@ dd {
 #results h3 {
   margin: 18px 0 6px;
 }
+#results h4 {
+  margin: 0;
+  padding: 18px 8px 6px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
 #toast:not(:empty) {
   position: fixed;
-  bottom: 96px;
-  left: 50%;
+  inset: auto auto 96px 50%;
+  width: max-content;
+  max-width: calc(100vw - 32px);
   z-index: 20;
-  transform: translateX(-50%);
+  margin: 0;
+  translate: -50% 0;
   padding: 12px 24px;
+  border: 0;
   border-radius: 99px;
   background: var(--text);
   color: var(--surface);
@@ -1579,6 +1698,50 @@ dd {
     from {
       opacity: 0.3;
       transform: translateX(48px);
+    }
+  }
+  /* What came up goes back down, instead of vanishing. */
+  dialog {
+    transition:
+      opacity 0.2s,
+      translate 0.2s ease-in,
+      overlay 0.2s allow-discrete,
+      display 0.2s allow-discrete;
+  }
+  dialog:not([open]) {
+    opacity: 0;
+    translate: 0 40px;
+  }
+  dialog.drawer:not([open]) {
+    translate: 48px 0;
+  }
+  dialog::backdrop {
+    transition:
+      opacity 0.2s,
+      overlay 0.2s allow-discrete,
+      display 0.2s allow-discrete;
+  }
+  dialog:not([open])::backdrop {
+    opacity: 0;
+  }
+  #toast {
+    opacity: 0;
+    transition:
+      opacity 0.25s,
+      translate 0.35s cubic-bezier(0.2, 0.9, 0.3, 1),
+      overlay 0.35s allow-discrete,
+      display 0.35s allow-discrete;
+  }
+  #toast:not(:empty, :popover-open) {
+    translate: -50% 40px;
+  }
+  #toast:popover-open {
+    opacity: 1;
+  }
+  @starting-style {
+    #toast:popover-open {
+      opacity: 0;
+      translate: -50% 40px;
     }
   }
 }
@@ -1687,6 +1850,11 @@ dd {
   .toolbar {
     flex-basis: 100%;
     justify-content: flex-start;
+    gap: 6px;
+  }
+  .staff .toolbar > :is(button, details > summary),
+  .staff .toolbar summary {
+    padding-inline: 14px;
   }
   .panel {
     margin-bottom: 14px;
@@ -1728,6 +1896,18 @@ dd {
   .dayRail {
     padding: 0 20px 22px;
   }
+  .afterThis {
+    padding-inline: 20px;
+    line-height: 1.25;
+  }
+  .afterThis strong {
+    display: block;
+  }
+  .send,
+  .discard {
+    margin-inline: -20px;
+    padding-inline: 20px;
+  }
   .counts {
     gap: 6px;
     margin-bottom: 14px;
@@ -1755,10 +1935,6 @@ dd {
   .person .avatar {
     width: 64px;
     height: 64px;
-  }
-  .more > div {
-    right: auto;
-    left: 0;
   }
   .load button {
     height: 180px;
@@ -1836,7 +2012,6 @@ dd {
     padding-inline: 6px;
   }
   .form,
-  .compare,
   .companion {
     grid-template-columns: 1fr;
   }

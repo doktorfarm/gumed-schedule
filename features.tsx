@@ -121,6 +121,7 @@ export function lookup(
   tn: Translate,
   btn: Button,
   day: (date: string) => string,
+  stamp: string,
 ) {
   const hit = (value: string) =>
     bothNames(value)
@@ -136,6 +137,20 @@ export function lookup(
     ) : (
       ""
     );
+  // What is still ahead comes first; the past starts with the latest class.
+  const gone = (e: Lesson) => e.date + "T" + e.end <= stamp;
+  const when = (e: Lesson) => e.date + e.start;
+  const inOrder = (list: Lesson[]) => {
+    const ahead = list.filter((e) => !gone(e));
+    const past = list.filter(gone);
+    ahead.sort((a, b) => when(a).localeCompare(when(b)));
+    past.sort((a, b) => when(b).localeCompare(when(a)));
+    return [
+      ...ahead.map(event),
+      past.length > 0 && <h4>{t("Past classes")}</h4>,
+      ...past.map(event),
+    ];
+  };
   const event = (e: Lesson) =>
     btn(
       "event:" + e.id,
@@ -151,7 +166,7 @@ export function lookup(
     [...new Set(items.map((x) => x[k]))].filter(hit).map((x) => (
       <details>
         <summary>{tn(x)}</summary>
-        {nodes(items.filter((e) => e[k] === x).map(event))}
+        {nodes(inOrder(items.filter((e) => e[k] === x)))}
       </details>
     ));
   return nodes([
@@ -159,13 +174,17 @@ export function lookup(
     section("Lecturer", distinct("teacher")),
     section(
       "Schedule",
-      items
-        .filter((e) => [e.name, e.teacher, e.date, e.place, e.group].some(hit))
-        .map(event),
+      inOrder(
+        items.filter((e) =>
+          [e.name, e.teacher, e.date, e.place, e.group].some(hit),
+        ),
+      ).filter(Boolean),
     ),
     section(
       "Elective courses",
-      items.filter((e) => e.type === "Elective" && hit(e.name)).map(event),
+      inOrder(items.filter((e) => e.type === "Elective" && hit(e.name))).filter(
+        Boolean,
+      ),
     ),
     section(
       "Campus",

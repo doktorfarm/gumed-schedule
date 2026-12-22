@@ -118,7 +118,7 @@ try {
   await set("To", "10:30");
   await danger.first().waitFor();
   assert.match(await live.innerText(), /Wspólne: .*dr Marek Nowak/);
-  const send = p.locator("dialog[open] form > .primary");
+  const send = p.locator("dialog[open] form .primary");
   assert.equal(await send.innerText(), "Wyślij do administratora");
   // One press fills in a free time, and the conflict is gone.
   await live.locator(".free").last().locator("button").first().click();
@@ -221,6 +221,7 @@ try {
   await p.check("dialog[open] [name=cancelled]");
   await live.getByText("Brak konfliktów").waitFor();
   await click("close");
+  await click("discard");
   // A week copied onto a week with classes.
   await p.click(".more summary");
   await click("copyWeek");

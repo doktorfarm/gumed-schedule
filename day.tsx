@@ -362,6 +362,17 @@ export function DayStory({
               ))}
               <i style={{ "--at": share(now) } as React.CSSProperties} />
             </nav>
+            <a className="skipDay" href="#demo">
+              {t("Skip the day")}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+              >
+                <path d="M12 4V20M5 13L12 20L19 13" />
+              </svg>
+            </a>
           </div>
         </div>
       )}

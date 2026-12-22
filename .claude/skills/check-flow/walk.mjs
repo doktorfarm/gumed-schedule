@@ -147,7 +147,15 @@ const flows = {
   ],
   administrator: [
     ["calendar", demo(2)],
-    ["conflicts", (p) => click(p, "inspect")],
+    [
+      "conflicts",
+      async (p) => {
+        // On a phone the rarer actions are in the "More" menu.
+        if (!(await p.locator('[data-a="inspect"]:visible').count()))
+          await p.locator(".more summary").click();
+        await click(p, "inspect");
+      },
+    ],
     ["close conflicts", (p) => click(p, "close")],
     ["new class form", (p) => click(p, "new")],
     [

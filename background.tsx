@@ -14,16 +14,31 @@ export const flows = {
   ],
 };
 
-/** Runs a drawing on every GSAP tick while the canvas is on the screen. */
-function whileVisible(canvas: HTMLCanvasElement, draw: () => void) {
+/** Draws while the canvas is on the screen, at most `rate` times a second. */
+function whileVisible(
+  canvas: HTMLCanvasElement,
+  draw: () => void,
+  rate: number,
+) {
+  // Scenes stay stuck under the ones that rose over them, still "visible".
+  const cover = canvas.closest(".scene")?.nextElementSibling;
+  let last = 0;
+  const tick = (time: number) => {
+    // Half a frame of tolerance keeps the rhythm even on any screen.
+    if (time - last < 1 / rate - 0.004) return;
+    last = time;
+    if (cover?.matches(".scene") && cover.getBoundingClientRect().top <= 0)
+      return;
+    draw();
+  };
   const observer = new IntersectionObserver(([entry]) => {
-    gsap.ticker.remove(draw);
-    if (entry.isIntersecting) gsap.ticker.add(draw);
+    gsap.ticker.remove(tick);
+    if (entry.isIntersecting) gsap.ticker.add(tick);
   });
   observer.observe(canvas);
   return () => {
     observer.disconnect();
-    gsap.ticker.remove(draw);
+    gsap.ticker.remove(tick);
   };
 }
 
@@ -95,7 +110,8 @@ export function Flow({
       toY((ev.clientY - box.top) / box.height);
     };
     addEventListener("pointermove", follow, { passive: true });
-    const stop = whileVisible(canvas, draw);
+    // The colours need about ten seconds to move, so 30 pictures are enough.
+    const stop = whileVisible(canvas, draw, 30);
     return () => {
       stop();
       removeEventListener("pointermove", follow);
@@ -233,7 +249,17 @@ export function Crosses({ moving }: { moving: boolean }) {
     area.addEventListener("pointermove", move);
     area.addEventListener("pointerleave", leave);
     area.addEventListener("pointerdown", press);
-    const stop = whileVisible(canvas, draw);
+    // Between two pulses nothing moves and nothing is drawn.
+    let shown = "";
+    const changed = () => {
+      const { x, y, on } = pointer;
+      const now = pulses.size ? "" : on ? [x, y, on].join() : "still";
+      if (now && now === shown) return;
+      shown = now;
+      draw();
+    };
+    const touch = matchMedia("(pointer: coarse)").matches;
+    const stop = whileVisible(canvas, changed, touch ? 30 : 60);
     return () => {
       stop();
       sized.disconnect();

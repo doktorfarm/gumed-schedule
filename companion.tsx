@@ -3,6 +3,7 @@ import { add, dt } from "./demo";
 import { upcoming, type Lesson } from "./domain";
 import type { Draft, Understood } from "./commands";
 import { bothNames, translate, localeOf } from "./lang";
+import { rise } from "./transitions";
 type Props = {
   lang: number;
   role: number;
@@ -55,9 +56,13 @@ export function Companion({
     },
     [],
   );
+  const known = useRef(turns);
   useEffect(() => {
     sessionStorage.setItem(key, JSON.stringify(turns));
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
+    if (turns.length && known.current !== turns)
+      rise(log.current?.lastElementChild);
+    known.current = turns;
   }, [turns, key]);
   const prompts = ["Up next", "Today", "Tomorrow", "Recent changes"].map(t);
   function ask(raw: string) {

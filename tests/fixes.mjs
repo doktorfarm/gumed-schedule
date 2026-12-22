@@ -116,6 +116,7 @@ try {
 
   // A completed class moved into the future is planned again.
   await click("close");
+  await click("discard");
   await click("search");
   await p.fill("dialog input", "Old");
   await p.locator('#results > [data-a="event:3"]').first().click();
