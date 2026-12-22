@@ -36,9 +36,37 @@ main.landing {
   flex-direction: column;
   min-height: max(100svh, 540px);
   padding-bottom: 56px;
-  background: var(--brand) url("./campus.svg") right -40px bottom / 860px auto
-    no-repeat;
+  isolation: isolate;
+  background: var(--brand);
   color: #fff;
+}
+.intro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("./campus.svg") right -40px bottom / 860px auto no-repeat;
+}
+/* Moving backgrounds. The first screen and the first scene fade into the same
+   blue where they meet, so no edge shows between them. */
+.flow,
+.crosses {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.intro .flow {
+  mask-image: linear-gradient(#000 62%, transparent);
+}
+.scene:first-of-type .flow {
+  mask-image: linear-gradient(transparent, #000 45%);
+}
+.dark .intro .flow,
+.dark .scene .flow {
+  opacity: 0.8;
 }
 .intro :focus-visible,
 .dayAxis :focus-visible {
@@ -273,6 +301,8 @@ main.landing {
   content: "";
 }
 .scene {
+  position: relative;
+  isolation: isolate;
   background: var(--tone);
 }
 .dark .scene.tone0 {
@@ -609,7 +639,7 @@ main.landing {
   }
 }
 @media (max-width: 900px) {
-  .intro {
+  .intro::before {
     background-position: center bottom;
     background-size: 620px auto;
   }

@@ -8,7 +8,8 @@ import { seed, rooms, places, names, add, monday, dt, range } from "./demo";
 import { Plate } from "./timetable";
 import type { CampusData } from "./domain";
 import "./fonts";
-import { DayStory } from "./day";
+import { Crosses, Flow, flows } from "./background";
+import { DayStory, useWelcomeMotion } from "./day";
 import "./landing.css";
 function SchedulePreview({
   lang,
@@ -120,6 +121,7 @@ function Login() {
   }).format(new Date());
   const data = React.useMemo(() => seed(today), [today]);
   const [paused, pause] = React.useState(localStorage.motion === "off");
+  const lively = useWelcomeMotion() && !paused;
   React.useLayoutEffect(() => {
     const media = gsap.matchMedia();
     if (!paused)
@@ -161,6 +163,8 @@ function Login() {
   return (
     <main className="landing" data-paused={paused}>
       <div className="intro" id="start">
+        <Flow colors={flows.start} moving={lively} />
+        <Crosses moving={lively} />
         <button
           className="motion"
           title={motionLabel}
@@ -273,7 +277,7 @@ function Login() {
           <SchedulePreview lang={lang} today={today} data={data} />
         </div>
       </div>
-      <DayStory lang={lang} today={today} data={data} paused={paused} />
+      <DayStory lang={lang} today={today} data={data} lively={lively} />
       <section className="accounts" id="demo">
         <h2>{t("Open your own day")}</h2>
         <p>

@@ -1,6 +1,7 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import React from "react";
+import { Flow, flows } from "./background";
 import { places, rooms } from "./demo";
 import type { CampusData } from "./domain";
 import { localeOf, translate, translateName } from "./lang";
@@ -36,15 +37,23 @@ function timeAt(screens: number) {
 
 const roomy = () => innerHeight >= (innerWidth > 900 ? 600 : 640);
 
-/** Scenes move only if motion is welcome and one fits on the screen. */
-function useMotion(paused: boolean) {
+/** Whether the visitor's system allows animations; follows changes. */
+export function useWelcomeMotion() {
   const query = "(prefers-reduced-motion: no-preference)";
-  const [allowed, allow] = React.useState(
-    () => matchMedia(query).matches && roomy(),
-  );
+  const [allowed, allow] = React.useState(() => matchMedia(query).matches);
   React.useEffect(() => {
     const media = matchMedia(query);
-    const sync = () => allow(media.matches && roomy());
+    const sync = () => allow(media.matches);
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+  return allowed;
+}
+
+/** Scenes move only if motion is welcome and one fits on the screen. */
+function useScenes(lively: boolean) {
+  const [fits, fit] = React.useState(roomy);
+  React.useEffect(() => {
     // Phone browsers change the height while scrolling as their bars hide.
     // Only a new width, such as a rotated phone, may change the layout.
     let width = innerWidth;
@@ -52,16 +61,12 @@ function useMotion(paused: boolean) {
       if (innerWidth === width && matchMedia("(pointer: coarse)").matches)
         return;
       width = innerWidth;
-      sync();
+      fit(roomy());
     };
-    media.addEventListener("change", sync);
     addEventListener("resize", resized);
-    return () => {
-      media.removeEventListener("change", sync);
-      removeEventListener("resize", resized);
-    };
+    return () => removeEventListener("resize", resized);
   }, []);
-  return allowed && !paused;
+  return fits && lively;
 }
 
 /** One class day that passes as the visitor scrolls. */
@@ -69,16 +74,16 @@ export function DayStory({
   lang,
   today,
   data,
-  paused,
+  lively,
 }: {
   lang: number;
   today: string;
   data: CampusData;
-  paused: boolean;
+  lively: boolean;
 }) {
   const t = translate(lang);
   const tn = translateName(lang);
-  const moving = useMotion(paused);
+  const moving = useScenes(lively);
   const box = React.useRef<HTMLElement>(null);
   const [now, setNow] = React.useState(start);
   const lessons = data.events.filter((e) => e.date === today);
@@ -359,6 +364,7 @@ export function DayStory({
                 : "evening")
             }
           >
+            <Flow colors={flows.scenes[i]} moving={lively} />
             <div className="dayInner">
               <div className="sceneText">
                 <time className={moving ? "sr" : "dayClock"}>
