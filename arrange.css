@@ -198,6 +198,14 @@
 .arrange .tile.new .number::after {
   content: " •";
 }
+.arrange .tile.offered {
+  outline: 3px dashed var(--accent);
+  outline-offset: -2px;
+}
+.arrange .tile.quiet {
+  cursor: default;
+  opacity: 0.55;
+}
 .arrange .tile.fixed {
   cursor: not-allowed;
   opacity: 0.6;
@@ -307,6 +315,43 @@
 .arrange .card.clash small,
 .arrange .card.warn small {
   color: var(--text);
+}
+.arrange .ask {
+  width: 100%;
+}
+.arrange .offers {
+  display: grid;
+  gap: 8px;
+  font-size: 15px;
+}
+.arrange .offers h3 {
+  margin: 8px 0 0;
+  font-size: 17px;
+}
+.arrange .offers ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.arrange .offers summary {
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.arrange .offer {
+  display: grid;
+  gap: 4px;
+  border-radius: 18px;
+}
+.arrange .offer .check {
+  min-height: 32px;
+}
+.arrange .offer .link {
+  padding-inline: 0;
+  justify-content: flex-start;
+  text-align: left;
+}
+.arrange .chosenRow {
+  box-shadow: inset 0 0 0 3px var(--text);
 }
 .arrange .chosen {
   display: grid;

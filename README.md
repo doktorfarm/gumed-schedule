@@ -36,6 +36,12 @@ Osoba z dostępem do całego planu ma w Kalendarzu widok „Układanie” (arran
 
 Wymogi (godziny przedmiotu w semestrze, osoby w grupach, miejsca i rodzaje sal, przerwa na posiłek) wpisuje się w tym samym widoku. Są częścią ustawień wspólnego planu, więc nie potrzebują osobnej migracji. Czas dojścia pochodzi z walks.ts. Niespełniony wymóg tylko ostrzega: serwer sprawdza wyłącznie konflikty z conflicts.ts. Role demo mają przykładowe wymogi, wspólny plan zaczyna bez nich.
 
+### „Ułóż za mnie”
+
+Ten sam widok proponuje miejsca dla brakujących zajęć z wymogów i dla zajęć w konflikcie (solver.ts). To stałe reguły w stałej kolejności, nie model AI: ten sam plan daje zawsze tę samą propozycję. Propozycja obejmuje resztę semestru. Zajęcia bez konfliktu nie są ruszane, a proponowane nigdy nie łamią reguł z conflicts.ts ani wpisanych wymogów; gdy to niemożliwe, zostają poza planem z podanym powodem. Po przyjęciu trafiają do tych samych niezapisanych zmian co przeciągnięte zajęcia, więc publikuje się je jednym szkicem (najwyżej 400 zajęć, tyle przyjmuje serwer).
+
+Założenia: poniedziałek–piątek, 8:00–20:00, bez świąt ustawowych, nowe zajęcia najwcześniej za 7 dni, w miarę możliwości co tydzień o tej samej porze i w tej samej sali. Aplikacja nie zna ferii, sesji, dni rektorskich ani dostępności prowadzących. Każda propozycja wymienia, czego nie dało się sprawdzić.
+
 ## Wspólny plan
 
 Wszystkie konta widzą jeden plan z serwera (cloud.ts, supabase/migrations). Role demo mają własny plan w przeglądarce i nigdy nie zapisują na serwerze. Zmiany innych osób pojawiają się w ciągu około 20 sekund albo po powrocie do karty. Bez połączenia widać kopię z ostatniej wizyty, ale nie można nic zmienić.
