@@ -52,6 +52,12 @@ Drugi kod, `'planner'`, nadaje pracownikowi rolę planisty. Planista to nadal pr
 
 Administratora też wyznacza się w bazie: `update public.profiles set role = 2 where id = '…';`. Pusty plan wypełnia `node supabase/seed.mjs RRRR-MM-DD`.
 
+Konto pracownika jest przypisane do prowadzącego w chwili podania kodu. Potem zmienia to tylko baza: `update public.profiles set teacher = '…' where id = '…';`. Jeden prowadzący ma jedno konto z kodem pracownika. Po pięciu błędnych kodach trzeba odczekać godzinę. Kod powinien być losowy i mieć co najmniej 12 znaków.
+
+## Bezpieczeństwo
+
+Zasady i lista kontrolna przed każdą zmianą są w SECURITY.md. Zbudowana strona ma politykę CSP (vite.config.js): nowy zewnętrzny adres trzeba tam dopisać, inaczej przeglądarka go zablokuje. Serwer deweloperski jej nie ma, sprawdza ją test `policy`.
+
 ## Kontrola przepływów
 
 Agent `flow-checker` (.claude/agents) przechodzi aplikację jako każda rola na komputerze i telefonie, porównuje ją z przykładami z Mobbin i pisze raport. W Claude Code napisz: „Użyj agenta flow-checker i sprawdź przepływ wniosków”. Sam przebieg bez agenta uruchomisz przez `npm run flow` albo `npm run flow -- request`; zrzuty i report.json trafiają do katalogu .flow. Porównanie z Mobbin wymaga połączonego konta Mobbin (plan Pro, Team lub Enterprise).

@@ -1,7 +1,7 @@
 /* The timetable shared by everybody with an own account. It is read as a whole
    when its version changes, and changed only by functions on the server, which
    check the rules again (supabase/migrations). Demo roles never come here. */
-import { rest } from "./auth";
+import { AuthError, rest } from "./auth";
 import type { CampusData, Change } from "./domain";
 
 type Choices = { joined: (string | number)[]; read: number; seen: number[] } & {
@@ -115,4 +115,8 @@ export const merge = (requests: number[]): Promise<number> =>
 export const complete = (lesson: number) => call("complete_class", { lesson });
 export const configure = ({ catalogs, terms, locations, needs }: CampusData) =>
   call("save_settings", { given: { catalogs, terms, locations, needs } });
-export const confirmStaff = (code: string) => call("confirm_staff", { code });
+/** The server answers with the reason when it refuses, so it can count tries. */
+export async function confirmStaff(code: string) {
+  const refusal: unknown = await call("confirm_staff", { code });
+  if (typeof refusal === "string" && refusal) throw new AuthError(refusal);
+}
