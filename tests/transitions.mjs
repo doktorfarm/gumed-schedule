@@ -51,6 +51,15 @@ try {
       ".mast, .pitch *, .livePlan, .lessonList button",
     );
 
+    // The sign-in card comes up, its background beats, and the logo leads back.
+    await p.click('.mast a[href="#signin"]');
+    await settled(p, where + " sign in", ".entryCard");
+    await p.waitForTimeout(900);
+    await p.click(".home");
+    await p.waitForSelector(".pitch");
+    await settled(p, where + " back from sign in", ".mast, .pitch *");
+    assert.deepEqual(p.errors, [], where + " sign in");
+
     // Two quick clicks make one move. The sheet covers the screen meanwhile.
     await p.locator(".pitch .glow").dblclick();
     await p.waitForFunction(() => {

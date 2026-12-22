@@ -196,9 +196,9 @@ export function Crosses({ moving }: { moving: boolean }) {
       gsap.to(p, { on: 0, duration: 1.4, delay: 2.6 });
     };
     const context = gsap.context(() => {});
-    // The heartbeat starts at the plan and spreads over the campus.
+    // The heartbeat starts at the plan or the sign-in card and spreads over the campus.
     const beat = () => {
-      const plan = canvas.parentElement!.querySelector(".orbit")!;
+      const plan = canvas.parentElement!.querySelector(".orbit, .entryCard")!;
       const box = plan.getBoundingClientRect(),
         own = canvas.getBoundingClientRect();
       if (own.bottom > 0 && !document.hidden)
