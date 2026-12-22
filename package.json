@@ -13,6 +13,7 @@
   "type": "module",
   "dependencies": {
     "@fontsource-variable/mona-sans": "^5.3.1",
+    "@supabase/auth-js": "^2.121.0",
     "date-fns": "^4.4.0",
     "date-fns-tz": "^3.2.0",
     "gsap": "^3.15.1",

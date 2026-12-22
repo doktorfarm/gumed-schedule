@@ -20,7 +20,7 @@ import {
   seed,
 } from "./demo";
 import { Requests } from "./versions";
-import { closeSession, current } from "./auth";
+import { closeSession, current, refresh } from "./auth";
 import { Avatar, Overview, Settings } from "./profile";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
@@ -3118,6 +3118,16 @@ matchMedia("(prefers-color-scheme:dark)").onchange = render;
 route();
 render();
 appRoot.render(<Application />);
+// The app opens with the saved profile; another device may have changed it.
+if (account)
+  void refresh().then((next) => {
+    if (!account) return;
+    if (!next) return dispatch("logout");
+    if (JSON.stringify(next) === JSON.stringify(account)) return;
+    account = next;
+    // An open form keeps what the person is typing.
+    if (!dialog.open && !document.querySelector("#details")) render();
+  });
 
 let tick = now();
 setInterval(() => {

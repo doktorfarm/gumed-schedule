@@ -1,4 +1,5 @@
 import { launch } from "./browser.mjs";
+import { accountServer } from "./lib/supabase.mjs";
 import assert from "node:assert/strict";
 // Own accounts: creating, signing in, personal choices, profile and removal.
 const b = await launch();
@@ -7,11 +8,20 @@ try {
     viewport: { width: 1440, height: 900 },
     reducedMotion: "reduce",
   });
+  const server = accountServer();
+  await server.serve(context);
   const errors = [];
   const watch = (p) => {
     p.setDefaultTimeout(12000);
     p.on("pageerror", (e) => errors.push(e.message));
-    p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    p.on(
+      "console",
+      (m) =>
+        m.type() === "error" &&
+        // The browser logs every refused sign-in by itself.
+        !/^Failed to load resource/.test(m.text()) &&
+        errors.push(m.text()),
+    );
     return p;
   };
   const p = watch(await context.newPage());
@@ -69,7 +79,9 @@ try {
   await p.click(".enter");
   await p.waitForSelector(".workspace");
   assert.match(await p.innerText("main h1"), /, Jan$/);
-  const stored = await p.evaluate(() => localStorage.accounts);
+  const stored = await p.evaluate(() =>
+    JSON.stringify([{ ...localStorage }, { ...sessionStorage }]),
+  );
   assert.ok(!stored.includes("long-enough"), "the password is never stored");
 
   // Personal choices stay apart from the demo student.
@@ -142,6 +154,35 @@ try {
   await again.waitForSelector(".workspace");
   await again.close();
 
+  // Another device: the same profile, and a change there comes back here.
+  const device = await b.newContext({ reducedMotion: "reduce" });
+  await server.serve(device);
+  const far = watch(await device.newPage());
+  await far.goto(url + "#signin");
+  await far.fill("[name=email]", "jan@example.com");
+  await far.fill("[name=password]", "even-longer");
+  await far.click(".enter");
+  await far.waitForSelector(".workspace");
+  await far.waitForSelector(".top .avatar img");
+  await click("Profile", far);
+  await click("Settings", far);
+  assert.equal(await far.inputValue("#details [name=group]"), "M2/A/1");
+  await far.fill("#details [name=person]", "Joanna Próba");
+  await far.click("#details .primary");
+  await far.waitForSelector(".done:not(:empty)");
+  await device.close();
+  await p.reload();
+  await p.getByText("Joanna Próba").first().waitFor();
+  // Without a connection the app opens with the saved profile.
+  server.offline = true;
+  await p.reload();
+  await p.getByText("Joanna Próba").first().waitFor();
+  await click("Profile");
+  await click("Settings");
+  await p.click("#details .primary");
+  await p.getByText("Brak połączenia z serwerem kont").waitFor();
+  server.offline = false;
+
   // The same address cannot be used twice; removal clears the account.
   await click("Profile");
   await click("logout");
@@ -174,12 +215,75 @@ try {
   await p.getByRole("button", { name: "Usuń konto" }).click();
   await p.click(".delete");
   await p.waitForSelector(".landing");
-  assert.equal(
-    await p.evaluate(() => JSON.parse(localStorage.accounts).length),
-    1,
+  assert.deepEqual(
+    [...server.users.values()].map((u) => u.email),
+    ["jan@example.com"],
   );
+
+  // An account from before the server moves with its picture and choices.
+  await p.evaluate(async () => {
+    const bytes = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+      "raw",
+      bytes.encode("old-password"),
+      "PBKDF2",
+      false,
+      ["deriveBits"],
+    );
+    const bits = await crypto.subtle.deriveBits(
+      {
+        name: "PBKDF2",
+        hash: "SHA-256",
+        salt: bytes.encode("ab12"),
+        iterations: 600000,
+      },
+      key,
+      256,
+    );
+    localStorage.accounts = JSON.stringify([
+      {
+        id: "old1",
+        name: "Stara Osoba",
+        email: "old@example.com",
+        role: 0,
+        group: "M2/B",
+        teacher: "",
+        photo: "data:image/png;base64,iVBORw0KGgo=",
+        salt: "ab12",
+        hash: [...new Uint8Array(bits)]
+          .map((x) => x.toString(16).padStart(2, "0"))
+          .join(""),
+      },
+    ]);
+    const campus = JSON.parse(localStorage.campus);
+    campus.people = { old1: { joined: [7], read: 2, seen: [] } };
+    localStorage.campus = JSON.stringify(campus);
+  });
+  await p.goto(url + "#signin");
+  await p.reload();
+  await p.getByText("przeniesiemy je na serwer").waitFor();
+  await p.fill("[name=email]", "old@example.com");
+  await p.fill("[name=password]", "not-this-one");
+  await p.click(".enter");
+  await p.waitForSelector(".problem");
+  await p.fill("[name=password]", "old-password");
+  await p.click(".enter");
+  await p.waitForSelector(".workspace");
+  const moved = [...server.users.values()].at(-1);
+  assert.equal(moved.profile.name, "Stara Osoba");
+  assert.equal(moved.profile.group, "M2/B");
+  assert.match(moved.profile.photo, /^data:image/);
+  const left = await p.evaluate(() => [
+    localStorage.accounts,
+    JSON.parse(localStorage.campus).people,
+  ]);
+  assert.equal(left[0], undefined);
+  assert.deepEqual(left[1][moved.profile.id].joined, [7]);
+  assert.equal(left[1].old1, undefined);
   assert.deepEqual(errors, []);
-  console.log("Accounts, sessions, profile, password and removal OK");
+  console.log(
+    "Accounts, sessions, profile, password, devices, move and removal OK",
+  );
 } finally {
   await b.close();
 }

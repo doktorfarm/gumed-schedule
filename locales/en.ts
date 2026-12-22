@@ -267,14 +267,11 @@ export const en = {
   "Stay signed in": "Stay signed in",
   "One moment": "One moment…",
   "Account hint":
-    "The account is saved only in this browser. It will not work on another device, and a forgotten password cannot be recovered.",
+    "The account works on every device. Your name, e-mail, group and picture are saved on a Supabase server in Frankfurt. The timetable, requests and electives stay in this browser. A forgotten password cannot be recovered yet.",
   "Or look around first": "Or look around first",
-  "Email taken":
-    "An account with this e-mail already exists here. Sign in instead.",
-  "Wrong sign in":
-    "Wrong e-mail or password. Accounts work only in the browser where they were created.",
+  "Email taken": "An account with this e-mail already exists. Sign in instead.",
+  "Wrong sign in": "Wrong e-mail or password.",
   "Wrong password": "The current password is wrong.",
-  "Secure page needed": "Accounts need a secure (https) page.",
   "Lecturer in the timetable": "Lecturer in the timetable",
   "Demo accounts": "Demo accounts",
   "Demo account": "Demo account",
@@ -308,7 +305,7 @@ export const en = {
   "Change password": "Change password",
   "Delete account": "Delete account",
   "Delete account hint":
-    "Removes your details, picture and electives from this browser.",
+    "Removes the account with your details and picture from the server, and your electives from this browser.",
   "Delete for good": "Delete for good",
   "Your own account": "Your own account",
   "Own account hint":
@@ -343,5 +340,18 @@ export const en = {
   "Example create": "Add biochemistry tomorrow 10:00–11:30, room 104",
   "Example move": "Move physiology to Friday 12:00",
   "Example cancel": "Cancel the next biochemistry",
+  "Confirm first":
+    "Confirm your address with the link we sent by e-mail, then sign in.",
+  "Email invalid": "The server does not accept this e-mail address.",
+  "Mail unavailable":
+    "The confirmation e-mail could not be sent. Try again later.",
+  "Too many attempts": "Too many attempts. Wait a few minutes.",
+  "Same password": "The new password must differ from the current one.",
+  "No connection":
+    "No connection to the account server. Try again in a moment.",
+  "Server error": "The account server did not accept this. Try again later.",
+  "Session ended": "Your session has ended. Sign in again.",
+  "Move hint":
+    "Do you have an account from this browser? Sign in with the same e-mail and password and it will move to the server.",
 };
 export type TextKey = keyof typeof en;

@@ -267,13 +267,11 @@ export const pl: Record<TextKey, string> = {
   "Stay signed in": "Nie wylogowuj mnie",
   "One moment": "Chwileczkę…",
   "Account hint":
-    "Konto zapisuje się tylko w tej przeglądarce. Nie zadziała na innym urządzeniu, a zapomnianego hasła nie da się odzyskać.",
+    "Konto działa na każdym urządzeniu. Imię, e-mail, grupę i zdjęcie zapisujemy na serwerze Supabase we Frankfurcie. Plan, wnioski i fakultety zostają w tej przeglądarce. Zapomnianego hasła na razie nie da się odzyskać.",
   "Or look around first": "Albo najpierw się rozejrzyj",
-  "Email taken": "Konto z tym adresem już tu istnieje. Zaloguj się.",
-  "Wrong sign in":
-    "Zły e-mail lub hasło. Konto działa tylko w przeglądarce, w której powstało.",
+  "Email taken": "Konto z tym adresem już istnieje. Zaloguj się.",
+  "Wrong sign in": "Zły e-mail lub hasło.",
   "Wrong password": "Obecne hasło jest nieprawidłowe.",
-  "Secure page needed": "Konta działają tylko na bezpiecznej stronie (https).",
   "Lecturer in the timetable": "Prowadzący w planie",
   "Demo accounts": "Konta demo",
   "Demo account": "Konto demo",
@@ -307,7 +305,7 @@ export const pl: Record<TextKey, string> = {
   "Change password": "Zmień hasło",
   "Delete account": "Usuń konto",
   "Delete account hint":
-    "Usuwa z tej przeglądarki twoje dane, zdjęcie i wybrane fakultety.",
+    "Usuwa konto z serwera razem z twoimi danymi i zdjęciem, a z tej przeglądarki wybrane fakultety.",
   "Delete for good": "Usuń na zawsze",
   "Your own account": "Własne konto",
   "Own account hint":
@@ -341,4 +339,15 @@ export const pl: Record<TextKey, string> = {
   "Example create": "Dodaj biochemię jutro 10:00–11:30, sala 104",
   "Example move": "Przenieś fizjologię na piątek 12:00",
   "Example cancel": "Odwołaj najbliższą biochemię",
+  "Confirm first": "Potwierdź adres linkiem z e-maila, a potem się zaloguj.",
+  "Email invalid": "Serwer nie przyjmuje tego adresu e-mail.",
+  "Mail unavailable":
+    "Nie udało się wysłać e-maila z potwierdzeniem. Spróbuj później.",
+  "Too many attempts": "Za dużo prób. Odczekaj kilka minut.",
+  "Same password": "Nowe hasło musi różnić się od obecnego.",
+  "No connection": "Brak połączenia z serwerem kont. Spróbuj za chwilę.",
+  "Server error": "Serwer kont nie przyjął tej operacji. Spróbuj później.",
+  "Session ended": "Sesja wygasła. Zaloguj się ponownie.",
+  "Move hint":
+    "Masz konto z tej przeglądarki? Zaloguj się tym samym e-mailem i hasłem, a przeniesiemy je na serwer.",
 };
