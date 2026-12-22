@@ -271,8 +271,8 @@ async function walk(flow, screen) {
     now: "2026-12-22T07:15Z",
     lessons: seed("2026-12-22").events,
   }).serve(context);
-  await context.route("https://www.openstreetmap.org/**", (r) =>
-    r.fulfill({ body: "map", contentType: "text/html" }),
+  await context.route("https://tile.openstreetmap.org/**", (r) =>
+    r.fulfill({ path: "public/icon.svg", contentType: "image/svg+xml" }),
   );
   const p = await context.newPage();
   p.setDefaultTimeout(8000);

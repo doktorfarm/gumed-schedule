@@ -8,8 +8,8 @@ try {
   p.on("pageerror", (e) => errors.push(e.message));
   p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   // The map tiles need the network, which the test must not depend on.
-  await p.route("https://www.openstreetmap.org/**", (r) =>
-    r.fulfill({ body: "map", contentType: "text/html" }),
+  await p.route("https://tile.openstreetmap.org/**", (r) =>
+    r.fulfill({ path: "public/icon.svg", contentType: "image/svg+xml" }),
   );
   p.setDefaultTimeout(12000);
   await p.clock.setFixedTime(new Date("2026-12-21T08:30Z"));

@@ -454,5 +454,23 @@ export const en = {
   "Changes in the whole plan":
     "Drafts and changes that collide with something wait here.",
   "Formal details": "Programme, semester, unit",
+  "Campus map": "Campus map",
+  "Full screen": "Full screen",
+  "Close the map": "Close the map",
+  "Choose a building on the map": "Choose a building on the map.",
+  "No map position": "This place is not on the map.",
+  "Walks between classes": "Walks between classes",
+  "Minutes on foot": "min on foot",
+  "Minutes of break": "min break",
+  "The break is shorter": "The break is shorter than the walk",
+  "My position": "My position",
+  "Position unavailable":
+    "Your position is not available. Check the browser permission.",
+  "Map did not load":
+    "The map did not load. The addresses and directions still work.",
+  "Zoom in": "Zoom in",
+  "Zoom out": "Zoom out",
+  "Next class here": "Next class here",
+  "No classes here": "You have no classes here",
 };
 export type TextKey = keyof typeof en;

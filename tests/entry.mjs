@@ -10,8 +10,8 @@ try {
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
     p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-    await p.route("https://www.openstreetmap.org/**", (r) =>
-      r.fulfill({ body: "map", contentType: "text/html" }),
+    await p.route("https://tile.openstreetmap.org/**", (r) =>
+      r.fulfill({ path: "public/icon.svg", contentType: "image/svg+xml" }),
     );
     p.setDefaultTimeout(12000);
     await p.goto(url);
