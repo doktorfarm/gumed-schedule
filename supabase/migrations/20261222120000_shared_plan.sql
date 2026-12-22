@@ -382,7 +382,7 @@ begin
   if me.role = 1 and not private.clashes(clean) then
     perform private.publish(request, me);
   end if;
-  update public.plan set version = version + 1;
+  update public.plan set version = version + 1 where id;
   return request;
 end $$;
 
@@ -438,7 +438,7 @@ begin
   else
     raise exception 'Outdated';
   end if;
-  update public.plan set version = version + 1;
+  update public.plan set version = version + 1 where id;
   return request;
 end $$;
 
@@ -467,7 +467,7 @@ begin
   where r.id = any (requests) and r.status = 'Draft';
   insert into public.requests (items, status, author, sent_by, who)
   values (joined, 'Draft', 2, me.id, me.name) returning id into request;
-  update public.plan set version = version + 1;
+  update public.plan set version = version + 1 where id;
   return request;
 end $$;
 
@@ -477,7 +477,7 @@ begin
   if not private.is_admin() then raise exception 'Staff code needed'; end if;
   perform from public.plan for update;
   update public.lessons set data = data || '{"done": true}' where id = lesson;
-  update public.plan set version = version + 1;
+  update public.plan set version = version + 1 where id;
 end $$;
 
 create function public.save_settings(given jsonb) returns void
@@ -488,7 +488,7 @@ begin
     or length(given::text) > 200000 then
     raise exception 'Invalid change';
   end if;
-  update public.plan set version = version + 1, settings = given;
+  update public.plan set version = version + 1, settings = given where id;
 end $$;
 
 -- Functions are open to everybody by default, so close them first.

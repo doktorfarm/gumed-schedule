@@ -8,4 +8,4 @@ console.log(`insert into public.lessons
 select (x ->> 'id')::bigint, x
 from jsonb_array_elements('${lessons}'::jsonb) x
 where not exists (select from public.lessons);
-update public.plan set version = version + 1;`);
+update public.plan set version = version + 1 where id;`);
