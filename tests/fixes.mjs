@@ -2,8 +2,12 @@ import { launch } from "./browser.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const browser = await launch();
+// These tests stop the clock, which would also stop the animations.
 try {
-  const context = await browser.newContext({ timezoneId: "Asia/Tokyo" });
+  const context = await browser.newContext({
+    reducedMotion: "reduce",
+    timezoneId: "Asia/Tokyo",
+  });
   const p = await context.newPage();
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));

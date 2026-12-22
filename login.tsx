@@ -9,6 +9,7 @@ import { Plate } from "./timetable";
 import type { CampusData } from "./domain";
 import "./fonts";
 import { Crosses, Flow, flows } from "./background";
+import { arrive, continueLeaving, opening, travel } from "./transitions";
 import { DayStory, useWelcomeMotion } from "./day";
 import "./landing.css";
 function SchedulePreview({
@@ -113,17 +114,28 @@ function SchedulePreview({
 gsap.registerPlugin(ScrollTrigger);
 const anchors = ["#plan", "#demo", "#start"];
 let root: Root | undefined;
+const blue = "#2b45e6";
 /** Opens the dashboard of a demo account, or one of its pages. */
-function enter(role: number, page?: string) {
-  sessionStorage.demo = String(role);
-  history.replaceState(
-    null,
-    "",
-    location.pathname + location.search + (page ? "#/" + page : ""),
-  );
-  root?.unmount();
-  scrollTo({ top: 0, behavior: "instant" });
-  import("./main").catch(() => location.reload());
+function enter(role: number, label: string, color = blue, page?: string) {
+  void travel(color, label, async () => {
+    sessionStorage.demo = String(role);
+    history.replaceState(
+      null,
+      "",
+      location.pathname + location.search + (page ? "#/" + page : ""),
+    );
+    root?.unmount();
+    scrollTo({ top: 0, behavior: "instant" });
+    try {
+      await import("./main");
+    } catch {
+      return location.reload();
+    }
+    // React draws the first screen in the next frames.
+    for (let i = 0; i < 60 && !document.querySelector(".workspace"); i++)
+      await new Promise((done) => setTimeout(done, 16));
+    arrive(1, 0.25);
+  });
 }
 function Login() {
   const [theme, setTheme] = React.useState(localStorage.theme || "System");
@@ -135,6 +147,29 @@ function Login() {
   const data = React.useMemo(() => seed(today), [today]);
   const [paused, pause] = React.useState(localStorage.motion === "off");
   const lively = useWelcomeMotion() && !paused;
+  const opened = React.useRef(false);
+  React.useLayoutEffect(() => {
+    if (!lively || opened.current) return;
+    opened.current = true;
+    if (location.hash || scrollY) return;
+    const show = opening();
+    return () => void show.progress(1).kill();
+  }, [lively]);
+  React.useLayoutEffect(() => {
+    if (!lively) return;
+    // The accounts come up in turn when the day is over.
+    const context = gsap.context(() => {
+      gsap.from(".roles button", {
+        y: 120,
+        duration: 0.7,
+        stagger: 0.1,
+        ease: "power3.out",
+        clearProps: "transform",
+        scrollTrigger: { trigger: ".roles", start: "top bottom", once: true },
+      });
+    });
+    return () => context.revert();
+  }, [lively]);
   React.useLayoutEffect(() => {
     const media = gsap.matchMedia();
     if (!paused)
@@ -281,7 +316,7 @@ function Login() {
               )}
             </p>
             <div className="actions">
-              <button className="glow" onClick={() => enter(0)}>
+              <button className="glow" onClick={() => enter(0, t("Student"))}>
                 {t("Open student dashboard")}
               </button>
               <a href="#plan">{t("Scroll through a day")}</a>
@@ -295,7 +330,7 @@ function Login() {
         today={today}
         data={data}
         lively={lively}
-        open={(page) => enter(0, page)}
+        open={(page, color) => enter(0, t(page), color, page)}
       />
       <section className="accounts" id="demo">
         <h2>{t("Open your own day")}</h2>
@@ -306,7 +341,7 @@ function Login() {
         </p>
         <div className="roles">
           {["Student", "Employee", "Administrator"].map((role, i) => (
-            <button key={role} data-login={i} onClick={() => enter(i)}>
+            <button key={role} data-login={i} onClick={() => enter(i, t(role))}>
               <b className="avatar">{["AK", "MN", "EL"][i]}</b>
               <span>
                 <strong>{t(role)}</strong>
@@ -347,4 +382,5 @@ if (
 else {
   root = createRoot(document.getElementById("app")!);
   root.render(<Login />);
+  continueLeaving(blue);
 }

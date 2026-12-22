@@ -27,8 +27,9 @@ const missing = readdirSync(root)
 assert.deepEqual(missing, [], "texts used in the code but not translated");
 
 const browser = await launch();
+// These tests stop the clock, which would also stop the animations.
 try {
-  const p = await browser.newPage();
+  const p = await browser.newPage({ reducedMotion: "reduce" });
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   p.setDefaultTimeout(12000);

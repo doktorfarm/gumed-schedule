@@ -1,8 +1,12 @@
 import { launch } from "./browser.mjs";
 import assert from "node:assert/strict";
 const b = await launch();
+// These tests stop the clock, which would also stop the animations.
 try {
-  const p = await b.newPage({ timezoneId: "America/Los_Angeles" });
+  const p = await b.newPage({
+    reducedMotion: "reduce",
+    timezoneId: "America/Los_Angeles",
+  });
   await p.clock.setFixedTime(new Date("2026-12-21T23:15:00Z"));
   await p.goto(process.env.TEST_URL || "http://localhost:5281");
   await p.waitForSelector(".lessonList");

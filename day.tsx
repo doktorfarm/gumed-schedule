@@ -81,7 +81,7 @@ export function DayStory({
   today: string;
   data: CampusData;
   lively: boolean;
-  open: (page: string) => void;
+  open: (page: string, color: string) => void;
 }) {
   const t = translate(lang);
   const tn = translateName(lang);
@@ -387,7 +387,10 @@ export function DayStory({
                 </time>
                 <h2>{title}</h2>
                 <p>{text}</p>
-                <button className="sceneLink" onClick={() => open(links[i][0])}>
+                <button
+                  className="sceneLink"
+                  onClick={() => open(links[i][0], flows.scenes[i][0])}
+                >
                   {links[i][1]}
                 </button>
               </div>

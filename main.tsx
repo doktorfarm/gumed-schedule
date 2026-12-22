@@ -20,6 +20,7 @@ import {
 import { Requests } from "./versions";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
+import { arrive, leave, menuMark, travel } from "./transitions";
 import React, { useState, type ReactNode } from "react";
 import { nodes, type Translate, type Button, type Field } from "./ui";
 import type { CampusData, Lesson, Notice, Change, Job } from "./domain";
@@ -2107,11 +2108,15 @@ function render() {
     (theme === "System" && matchMedia("(prefers-color-scheme:dark)").matches)
       ? "dark"
       : "");
+  const slide = shown && shown !== page ? menuMark() : null;
+  shown = page;
   flushSync(() => {
     revision++;
     notifyView?.();
   });
+  if (slide) arrive(slide());
 }
+let shown = "";
 function visibleJobs() {
   return role === 2
     ? db.jobs
@@ -2240,7 +2245,7 @@ function dispatch(action: string) {
     case "logout":
       sessionStorage.removeItem("demo");
       history.replaceState(null, "", location.pathname + location.search);
-      location.reload();
+      leave("#2b45e6", "GUMed Schedule");
       return;
     case "reset":
       return modal(
@@ -2303,17 +2308,27 @@ function dispatch(action: string) {
           ),
         ),
       );
-    case "role":
-      detail = "";
-      unreadOnly = false;
-      role = demoSession(v).role;
-      sessionStorage.demo = v;
-      page = role === 2 ? "Calendar" : "Home";
-      filters = {};
-      selected = [];
-      day = today;
-      mode = "Week";
-      break;
+    case "role": {
+      const next = demoSession(v).role;
+      dialog.close();
+      void travel("#2b45e6", t(roles[next]), () => {
+        detail = "";
+        unreadOnly = false;
+        role = next;
+        sessionStorage.demo = v;
+        page = role === 2 ? "Calendar" : "Home";
+        filters = {};
+        selected = [];
+        day = today;
+        mode = "Week";
+        // The sheet already carries this change of page.
+        shown = page;
+        render();
+        window.scrollTo(0, 0);
+        arrive(1, 0.25);
+      });
+      return;
+    }
     case "export":
       return modal(
         "Export to calendar",

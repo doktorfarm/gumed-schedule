@@ -11,6 +11,12 @@
     href="./app.webmanifest"
   /><title>GUMed Schedule</title
   ><link rel="stylesheet" href="/style.css" />
+  <script>
+    // Coming back from the app: no light flash before the blue sheet returns.
+    try {
+      if (sessionStorage.leaving) document.body.style.background = "#2b45e6";
+    } catch {}
+  </script>
   <div id="app"><progress aria-label="Loading"></progress></div>
   <dialog></dialog>
   <div role="status" id="toast"></div>

@@ -59,9 +59,26 @@
   color: var(--muted);
 }
 .side nav [aria-current] {
+  transition: none;
   background: var(--text);
   color: var(--surface);
   font-weight: 600;
+}
+/* While the mark slides here from the previous item */
+.side nav [aria-current]:has(.mark) {
+  z-index: 1;
+  background: none;
+  isolation: isolate;
+}
+.mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text);
 }
 .navFooter {
   margin-top: auto;

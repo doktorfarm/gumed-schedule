@@ -1,8 +1,9 @@
 import { launch } from "./browser.mjs";
 import assert from "node:assert/strict";
 const browser = await launch();
+// These tests stop the clock, which would also stop the animations.
 try {
-  const p = await browser.newPage();
+  const p = await browser.newPage({ reducedMotion: "reduce" });
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   p.on("console", (m) => m.type() === "error" && errors.push(m.text()));

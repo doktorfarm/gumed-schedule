@@ -46,6 +46,7 @@ main.landing {
   inset: 0;
   z-index: -1;
   background: url("./campus.svg") right -40px bottom / 860px auto no-repeat;
+  transform: translateY(var(--campus, 0%));
 }
 /* Moving backgrounds. The first screen and the first scene fade into the same
    blue where they meet, so no edge shows between them. */
@@ -424,6 +425,7 @@ main.landing {
   background: #ffffff24;
 }
 .axis button[aria-current] {
+  transition: none;
   background: #fff;
   color: #0f1a3a;
 }
