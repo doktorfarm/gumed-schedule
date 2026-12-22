@@ -71,7 +71,14 @@ type Props = {
 type Held = { e: Lesson; course?: Course };
 type Drag = Dragged<Held>;
 /** When and with what the proposal was asked for. */
-type Asked = { day: string; now: string; skip: string[]; first: number };
+type Asked = {
+  day: string;
+  now: string;
+  /** Whether classes without a conflict may move too. */
+  better: boolean;
+  skip: string[];
+  first: number;
+};
 
 /** What stops a class from standing there, or nothing. */
 export function whyNot(
@@ -170,16 +177,31 @@ export function Arrange(props: Props) {
   const settled = useMemo(() => changed(plan, work), [plan, work]);
   // The proposal is worked out again when the timetable changes under it.
   const [asked, ask] = useState<Asked | null>(null),
-    proposal = useMemo(
-      () =>
-        asked &&
-        solve(world, settled, {
-          ...asked,
-          semester: props.semester,
-          used: work.length,
-        }),
-      [asked, world, asked && JSON.stringify(settled)],
-    ),
+    [ready, setReady] = useState<{ asked: Asked; result: Proposal }>(),
+    basis = asked && JSON.stringify([settled, world.needs]);
+  // In short steps, so that the page answers while a big timetable is arranged.
+  useEffect(() => {
+    if (!asked) return setReady(undefined);
+    const steps = solve(world, settled, {
+      ...asked,
+      semester: props.semester,
+      used: work.length,
+    });
+    let timer = 0;
+    const go = () => {
+      const until = performance.now() + 30;
+      while (performance.now() < until) {
+        const { done, value } = steps.next();
+        if (done) return setReady({ asked, result: value });
+      }
+      timer = window.setTimeout(go);
+    };
+    go();
+    return () => clearTimeout(timer);
+  }, [asked, basis]);
+  // While a changed question is worked out, the last answer stays in view.
+  const busy = !!asked && ready?.asked !== asked,
+    proposal = asked ? ready?.result : undefined,
     offered = useMemo(
       () => proposal?.rows.flatMap((x) => x.lessons) || [],
       [proposal],
@@ -214,7 +236,7 @@ export function Arrange(props: Props) {
     })),
     waiting = courses.filter((x) => x.left);
   const selected: Held | undefined =
-    chosen === null || proposal
+    chosen === null || asked
       ? undefined
       : chosen < 0
         ? waiting
@@ -345,8 +367,8 @@ export function Arrange(props: Props) {
   /** Minutes from the start of a tile to the hand. */
   const hold = (ev: React.PointerEvent) =>
     ((ev.clientX - ev.currentTarget.getBoundingClientRect().left) / hour) * 60;
-  const latest = useRef({ drag, proposal, undo: props.undo });
-  latest.current = { drag, proposal, undo: props.undo };
+  const latest = useRef({ drag, asked, undo: props.undo });
+  latest.current = { drag, asked, undo: props.undo };
   useEffect(() => {
     const key = (ev: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
@@ -354,7 +376,7 @@ export function Arrange(props: Props) {
       if (ev.key === "Escape" && !latest.current.drag) choose(null);
       if ((ev.ctrlKey || ev.metaKey) && ev.key === "z" && !typing) {
         ev.preventDefault();
-        if (!latest.current.proposal) latest.current.undo();
+        if (!latest.current.asked) latest.current.undo();
       }
     };
     addEventListener("keydown", key);
@@ -368,6 +390,7 @@ export function Arrange(props: Props) {
       // The whole rest of the semester, whichever week is open.
       day: props.semester(today) === props.semester(day) ? today : day,
       now,
+      better: true,
       skip: [],
       first: Math.max(Date.now(), ...settled.map((e) => e.id + 1)),
     });
@@ -376,28 +399,24 @@ export function Arrange(props: Props) {
   useEffect(() => {
     const first = offered.map((e) => e.date).sort()[0];
     if (first) props.setDay(first);
-  }, [asked?.now, asked?.first]);
+  }, [asked?.first, !proposal]);
   const accept = () => {
     props.change(record(work, plan, offered));
     ask(null);
   };
   const pick = (id: number) => {
     if (dropped.current) return;
-    if (proposal && !offered.some((e) => e.id === id)) return;
+    if (asked && !offered.some((e) => e.id === id)) return;
     choose(id === chosen ? null : id);
   };
   // On a phone the chosen class opens below the board, so bring it into view.
   useEffect(() => {
-    if (
-      chosen !== null &&
-      !proposal &&
-      matchMedia("(max-width: 1050px)").matches
-    )
+    if (chosen !== null && !asked && matchMedia("(max-width: 1050px)").matches)
       details.current?.scrollIntoView({ block: "center" });
   }, [chosen]);
   const nudge = (ev: React.KeyboardEvent, e: Lesson) => {
     const by = { ArrowLeft: -step, ArrowRight: step }[ev.key];
-    if (!by || proposal || fixed(e)) return;
+    if (!by || asked || fixed(e)) return;
     ev.preventDefault();
     const start = minutes(e.start) + by,
       there = put(world, all, e, e.date, start);
@@ -472,13 +491,15 @@ export function Arrange(props: Props) {
       // Its fields are not the filters of the calendar.
       onChange={(ev) => ev.stopPropagation()}
     >
-      {proposal ? (
+      {asked ? (
         <div className="between status" role="status">
           <p>
             <b>
-              {offered.length
-                ? `${t("Proposal")}: ${offered.length}`
-                : t("Nothing to propose")}
+              {busy
+                ? t("Arranging")
+                : offered.length
+                  ? `${t("Proposal")}: ${offered.length}`
+                  : t("Nothing to propose")}
             </b>
             {offered.length > 0 && (
               <>
@@ -491,7 +512,12 @@ export function Arrange(props: Props) {
             {t(offered.length ? "Drop the proposal" : "Close")}
           </button>
           {offered.length > 0 && (
-            <button type="button" className="primary" onClick={accept}>
+            <button
+              type="button"
+              className="primary"
+              disabled={busy}
+              onClick={accept}
+            >
               {t("Accept the proposal")}
             </button>
           )}
@@ -638,7 +664,7 @@ export function Arrange(props: Props) {
                       ? true
                       : undefined
                   }
-                  onPointerDown={(ev) => !proposal && grab(ev, { e }, hold(ev))}
+                  onPointerDown={(ev) => !asked && grab(ev, { e }, hold(ev))}
                   onClick={() => pick(e.id)}
                   onKeyDown={(ev) => nudge(ev, e)}
                 >
@@ -683,6 +709,9 @@ export function Arrange(props: Props) {
               {...props}
               proposal={proposal}
               chosen={chosen}
+              better={asked!.better}
+              left={asked!.skip}
+              setBetter={(better) => ask((x) => x && { ...x, better })}
               skip={(key, on) =>
                 ask(
                   (x) =>
@@ -701,7 +730,12 @@ export function Arrange(props: Props) {
             />
           ) : (
             <>
-              <button type="button" className="outline ask" onClick={propose}>
+              <button
+                type="button"
+                className="outline ask"
+                disabled={!!asked}
+                onClick={propose}
+              >
                 {t("Arrange for me")}
               </button>
               <label className="check">
@@ -860,6 +894,9 @@ export function Arrange(props: Props) {
 function Offer({
   proposal,
   chosen,
+  better,
+  left,
+  setBetter,
   skip,
   show,
   setDay: _,
@@ -869,6 +906,11 @@ function Offer({
 }: Props & {
   proposal: Proposal;
   chosen: number | null;
+  /** Whether classes without a conflict may move too. */
+  better: boolean;
+  /** Rows that the person took out, also while the rest is worked out. */
+  left: string[];
+  setBetter: (on: boolean) => void;
   /** Takes a row out of the proposal or puts it back. */
   skip: (key: string, on: boolean) => void;
   show: (e: Lesson) => void;
@@ -884,6 +926,21 @@ function Offer({
       }
       return [...found.values()];
     };
+  const time = (n: number) =>
+    n < 60
+      ? `${n} min`
+      : `${Math.floor(n / 60)} h` + (n % 60 ? ` ${n % 60} min` : "");
+  const reasons = (x: NonNullable<Row["gain"]>) => {
+    const found = [
+      ...x.solved.map((title) => `${t("Solves")}: ${t(title).toLowerCase()}`),
+      x.gap > 0 && `${t("Shorter gaps")} ${time(x.gap)}`,
+      x.late > 0 && `${t("Less after 16")} ${time(x.late)}`,
+      x.days > 0 && `${t("Fewer days")}: ${x.days}`,
+      x.over > 0 && t("Shorter long day"),
+      x.way > 0 && `${t("Shorter walks")} ${time(x.way)}`,
+    ].filter((x) => typeof x === "string");
+    return found.length ? found : [t("Makes room")];
+  };
   const row = (x: Row, on: boolean) => {
     const { name, type, group, teacher } = x.course || x.before[0];
     return (
@@ -898,7 +955,7 @@ function Offer({
         <label className="check">
           <input
             type="checkbox"
-            checked={on}
+            checked={!left.includes(x.key)}
             onChange={(ev) => skip(x.key, ev.target.checked)}
           />
           <strong>
@@ -926,6 +983,7 @@ function Offer({
               `. ${t("Classes in total")}: ${list.length}, ${t("the last one")}: ${date(list[list.length - 1].date, true)}`}
           </button>
         ))}
+        {x.gain && <p>{reasons(x.gain).join(". ")}.</p>}
         {on && x.missing > 0 && (
           <p>
             <b>
@@ -937,14 +995,68 @@ function Offer({
       </div>
     );
   };
-  const moved = proposal.rows.filter((x) => !x.course),
+  const { was, will } = proposal,
+    /** Only what changes; more of something is said as well. */
+    sums = (
+      [
+        ["Conflicts", was.conflicts, will.conflicts, String],
+        ["Warnings", was.issues, will.issues, String],
+        ["Gaps of all groups", was.gap, will.gap, time],
+        ["Classes after 16", was.late, will.late, String],
+        ["Days with classes", was.days, will.days, String],
+      ] as const
+    ).filter(([, a, b]) => a !== b);
+  const improved = proposal.rows.filter((x) => x.gain),
+    moved = proposal.rows.filter((x) => !x.course && !x.gain),
     added = proposal.rows.filter((x) => x.course);
   return (
     <div className="offers">
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={better}
+          onChange={(ev) => setBetter(ev.target.checked)}
+        />
+        {t("Move others too")}
+      </label>
+      {sums.length > 0 && (
+        <table>
+          <caption>{t("Rest of the semester")}</caption>
+          <thead>
+            <tr>
+              <td />
+              <th scope="col">{t("Now")}</th>
+              <th scope="col">{t("After")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sums.map(([name, a, b, text]) => (
+              <tr key={name}>
+                <th scope="row">{t(name)}</th>
+                <td>{text(a)}</td>
+                <td>
+                  <b>{text(b)}</b>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       {moved.length > 0 && <h3>{t("To solve the conflicts")}</h3>}
       {moved.map((x) => row(x, true))}
       {added.length > 0 && <h3>{t("New classes")}</h3>}
       {added.map((x) => row(x, true))}
+      {improved.length > 0 && (
+        <details
+          key={improved.length > 4 ? "many" : "few"}
+          open={improved.length < 5}
+        >
+          <summary>
+            {t("Better places")} ({improved.length})
+          </summary>
+          <div className="rows">{improved.map((x) => row(x, true))}</div>
+        </details>
+      )}
       {proposal.skipped.length > 0 && <h3>{t("Left out by you")}</h3>}
       {proposal.skipped.map((x) => row(x, false))}
       {proposal.full && <p>{t("Draft limit")}</p>}

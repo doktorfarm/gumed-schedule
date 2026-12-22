@@ -23,7 +23,12 @@ export type World = {
   tn: (name: string) => string;
 };
 export const step = 15;
-export const minutes = (v: string) => +v.slice(0, 2) * 60 + +v.slice(3);
+/** "HH:MM" in minutes. The solver asks for this very often, so no strings. */
+export const minutes = (v: string) =>
+  (v.charCodeAt(0) * 10 + v.charCodeAt(1) - 528) * 60 +
+  v.charCodeAt(3) * 10 +
+  v.charCodeAt(4) -
+  528;
 export const clock = (n: number) =>
   [Math.floor(n / 60), n % 60].map((x) => String(x).padStart(2, "0")).join(":");
 export const length = (e: Lesson) => minutes(e.end) - minutes(e.start);

@@ -329,7 +329,8 @@
 .arrange .ask {
   width: 100%;
 }
-.arrange .offers {
+.arrange .offers,
+.arrange .offers .rows {
   display: grid;
   gap: 8px;
   font-size: 15px;
@@ -337,6 +338,26 @@
 .arrange .offers h3 {
   margin: 8px 0 0;
   font-size: 17px;
+}
+.arrange .offers table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.arrange .offers caption {
+  padding-bottom: 4px;
+  font-weight: 650;
+  text-align: left;
+}
+.arrange .offers :is(th, td) {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-weight: 400;
+  text-align: left;
+}
+.arrange .offers :is(th, td) + :is(th, td) {
+  padding-left: 10px;
+  text-align: right;
+  white-space: nowrap;
 }
 .arrange .offers ul {
   margin: 0;
