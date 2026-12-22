@@ -20,6 +20,14 @@ Polecenie `npm test` samo uruchamia serwer i wszystkie testy przeglądarkowe z k
 - Adresy do map są opcjonalne. Administrator wpisuje zweryfikowany adres w module Kampus i oznacza go jako zweryfikowany. Trasa piesza na najbliższe zajęcia jest na stronie Kampus. Jedna pozycja katalogu oznacza jedną salę. Dla kolejnej sali w tym samym budynku użyj osobnej nazwy.
 - Eksport ICS zachowuje godziny warszawskie przez zapis momentów w UTC. Zajęcia asynchroniczne są całodniowe. Semestr zimowy demo obejmuje październik–luty, letni marzec–wrzesień. Eksport jest jednorazowy.
 
+## Konflikty
+
+Reguły są w conflicts.ts: ta sama sala, ten sam prowadzący albo wspólna grupa w nakładających się godzinach. To stałe reguły, nie model AI, więc wynik jest natychmiastowy i zawsze taki sam. Formularz zajęć, formularz wypełniony przez asystenta, przeniesienie w kalendarzu i kopiowanie tygodnia sprawdzają konflikt po każdej zmianie pola. Lista wniosków oznacza wnioski z konfliktem, a publikacja jest wtedy zablokowana. Formularz ostrzega też o innych wnioskach, które czekają na decyzję. Fakultety nie blokują grup, bo student wybiera je sam i dostaje ostrzeżenie przy dodawaniu do planu. Sprawdzany jest plan zapisany w tej przeglądarce.
+
+## Kontrola przepływów
+
+Agent `flow-checker` (.claude/agents) przechodzi aplikację jako każda rola na komputerze i telefonie, porównuje ją z przykładami z Mobbin i pisze raport. W Claude Code napisz: „Użyj agenta flow-checker i sprawdź przepływ wniosków”. Sam przebieg bez agenta uruchomisz przez `npm run flow` albo `npm run flow -- request`; zrzuty i report.json trafiają do katalogu .flow. Porównanie z Mobbin wymaga połączonego konta Mobbin (plan Pro, Team lub Enterprise).
+
 ## Wygląd
 
 Każdy budynek ma jeden kolor we wszystkich widokach, a numer sali wygląda jak tabliczka na drzwiach. Dzień i tydzień są rysowane w skali czasu. Kolory, czcionki i elementy wspólne są w style.css, widoki aplikacji w app.css, a siatka godzin w timetable.tsx. Każda strona ma własny adres (na przykład `#/Calendar`), więc działają przycisk Wstecz i odświeżanie.

@@ -32,6 +32,15 @@ import type { CampusData, Lesson, Notice, Change, Job } from "./domain";
 import { formatInTimeZone } from "date-fns-tz";
 import { directory, lookup } from "./features";
 import {
+  assigned,
+  conflicts,
+  conflictsOf,
+  conflictsWaiting,
+  matches,
+  type Conflict,
+} from "./conflicts";
+import { ConflictCheck } from "./conflictCheck";
+import {
   now,
   zone,
   upcoming,
@@ -183,11 +192,8 @@ const yearOf = (e: Pick<Lesson, "group" | "year">) =>
   e.year || e.group.match(/^M(\d+)/)?.[1] || "2";
 const programOf = (e: Pick<Lesson, "group" | "program">) =>
   e.program || (e.group.endsWith("/EN") ? programs[1] : programs[0]);
-const assigned = (e: Lesson) => [e.group, ...(e.extra || [])];
 const includesStudent = (e: Lesson) =>
   assigned(e).some((g) => matches(g, studentGroup()));
-const overlapGroups = (a: Lesson, b: Lesson) =>
-  assigned(a).some((x) => assigned(b).some((y) => matches(x, y)));
 const person = () => account?.name || names[role];
 /** The lecturer whose classes an employee sees. */
 const lecturer = () => account?.teacher || teachers[0];
@@ -197,8 +203,6 @@ const own = () =>
   ((db.people ??= {})[account.id] ??= { joined: [], read: 0, seen: [] });
 const muted = () => (account ? !!own()!.muted : !!db.muted?.[role]);
 const studentGroup = () => account?.group || db.studentGroup || "M2/A/1";
-const matches = (a: string, b: string) =>
-  a === b || a.startsWith(b + "/") || b.startsWith(a + "/");
 function save() {
   try {
     store.write(db);
@@ -1357,46 +1361,74 @@ function compare(x: Change) {
     </>
   );
 }
-function conflicts(arr: Lesson[]) {
-  let out: { ids: number[]; html: ReactNode }[] = [];
-  arr.forEach((a, i) =>
-    arr.slice(i + 1).forEach((b) => {
-      if (
-        a.cancelled ||
-        b.cancelled ||
-        a.async ||
-        b.async ||
-        a.date !== b.date ||
-        a.end <= b.start ||
-        b.end <= a.start
-      )
-        return;
-      let keys = (["place", "teacher", "group"] as const).filter(
-        (k) => a[k] === b[k] || (k === "group" && overlapGroups(a, b)),
-      );
-      if (a.type === "Elective" || b.type === "Elective")
-        keys = keys.filter((k) => k !== "group");
-      if (keys.length)
-        out.push({
-          ids: [a.id, b.id],
-          html: (
-            <p className="danger">
-              <strong>
-                {tn(a.name)}, {tn(b.name)}
-              </strong>
-              {fmt(a.date)}, {hours(a)}. {t("Shared")}:{" "}
-              {keys.map((k) => tn(a[k])).join(", ")}
-            </p>
-          ),
-        });
-    }),
+/** Says which two classes meet and what they both need. */
+const clash = ({ a, b, place, teacher, groups }: Conflict) => (
+  <p className="danger">
+    <strong>
+      {[a, b].map((e) => tn(e.name) || t("New event")).join(", ")}
+    </strong>
+    {fmt(a.date)}, {[...new Set([a, b].map(hours))].join(" / ")}. {t("Shared")}:{" "}
+    {[
+      place && room(a).replace(" · ", ", "),
+      teacher && tn(a.teacher),
+      groups.length && t("Group").toLowerCase() + " " + groups.join(", "),
+    ]
+      .filter(Boolean)
+      .join("; ")}
+  </p>
+);
+/** The first conflicts in full and the number of the others. */
+const clashes = (found: Conflict[]) =>
+  nodes([
+    ...found.slice(0, 4).map(clash),
+    found.length > 4 && (
+      <p>
+        {t("More conflicts")}: {found.length - 4}
+      </p>
+    ),
+  ]);
+/** Requests nobody decided on yet. Staff do not see the drafts of others. */
+const undecided = (except?: Job) =>
+  db.jobs.filter(
+    (j) =>
+      j !== except &&
+      (j.status === "Pending" || (role === 2 && j.status === "Draft")),
   );
-  return out;
+const waiting = (items: Change[], except?: Job) => {
+  const found = conflictsWaiting(items, db.events, undecided(except));
+  return found.length ? (
+    <>
+      <p>{t("Conflicts with requests")}</p>
+      {clashes(found)}
+    </>
+  ) : null;
+};
+/** What the open form would collide with, before anything is sent. */
+function liveCheck(form: HTMLFormElement) {
+  const items = form.id === "copyWeek" ? copiedWeek(form) : proposed(form);
+  if (
+    !items?.length ||
+    items.some(({ after: x }) => !x.async && x.start >= x.end)
+  )
+    return null;
+  const found = conflictsOf(items, db.events),
+    others = waiting(items);
+  if (!found.length && !others)
+    return <p className="clear">{t("No conflicts")}</p>;
+  return (
+    <>
+      {clashes(found)}
+      {found.length > 0 && (
+        <p>{t(role === 1 ? "Conflict sent" : "Conflict draft")}</p>
+      )}
+      {others}
+    </>
+  );
 }
 function mergeDrafts(ids: number[]) {
   const items = ids.flatMap((i) => db.jobs[i].items);
   if (new Set(items.map((x) => x.after.id)).size !== items.length)
-    return modal("Conflicts", t("Schedule"));
+    return modal("Conflicts", <p>{t("Same class twice")}</p>);
   db.jobs = db.jobs.filter((_, i) => !ids.includes(i));
   db.jobs.unshift({ author: 2, status: "Draft", items });
   audit("Merge drafts", items.length);
@@ -1404,10 +1436,6 @@ function mergeDrafts(ids: number[]) {
   jobPanel(0);
 }
 function review(j: Job) {
-  const ids = j.items.map((x) => x.after.id),
-    arr = db.events
-      .filter((e) => !ids.includes(e.id))
-      .concat(j.items.map((x) => x.after));
   let errors = j.items.some(
     ({ after: x }) =>
       !x.async &&
@@ -1416,11 +1444,7 @@ function review(j: Job) {
         x.start >= x.end),
   )
     ? t("Invalid time")
-    : nodes(
-        conflicts(arr)
-          .filter((x) => x.ids.some((id) => ids.includes(id)))
-          .map((x) => x.html),
-      );
+    : clashes(conflictsOf(j.items, db.events));
   let stale = j.items.some(
     (x) =>
       x.before && JSON.stringify(get(x.before.id)) !== JSON.stringify(x.before),
@@ -1445,6 +1469,7 @@ function jobPanel(i: number) {
             ? t("Outdated")
             : errors || btn("publish:" + i, t("Publish"), "primary")}
           {btn("reject:" + i, t("Reject"))}
+          {waiting(j.items, j)}
         </>
       ) : j.status === "Pending" ? (
         <>
@@ -1612,6 +1637,7 @@ function editor(
           ""
         )}
         {field("Reason", "", "text", { pattern: ".*\\S.*" })}
+        <ConflictCheck check={liveCheck} />
         <button className="primary">
           {t(role === 1 ? "Send request" : "Save draft")}
         </button>
@@ -1619,16 +1645,103 @@ function editor(
     </>,
   );
 }
+const formValues = (form: HTMLFormElement) =>
+  Object.fromEntries(new FormData(form)) as Record<string, string>;
+const freeId = () =>
+  Math.max(
+    Date.now(),
+    ...db.jobs.flatMap((j) => j.items.map((x) => x.after.id + 100)),
+    ...db.events.map((x) => x.id + 100),
+  );
+/** The classes the "Copy week" form would add. */
+function copiedWeek(form: HTMLFormElement): Change[] {
+  const v = formValues(form),
+    id = freeId();
+  if (!v.Date) return [];
+  return events()
+    .filter((a) => !a.cancelled && monday(a.date) === monday(day))
+    .map((a, i) => ({
+      before: null,
+      after: {
+        ...a,
+        id: id + i,
+        series: null,
+        done: false,
+        date: add(monday(v.Date), (dt(a.date).getDay() + 6) % 7),
+      },
+      reason: v.Reason,
+    }));
+}
+/** The changes the open editor would send; null when a series is not theirs. */
+function proposed(form: HTMLFormElement): Change[] | null {
+  const v = formValues(form),
+    e = editing[0],
+    id = freeId(),
+    multi = editing.length > 1;
+  if (!multi && !(v.Date && v.From && v.To)) return [];
+  if (copying && role === 1) {
+    v.Name = e.name;
+    v.Type = e.type;
+    v.Lecturer = e.teacher;
+  }
+  if (!e && role === 1) v.Lecturer = lecturer();
+  let sources = copying
+    ? [null]
+    : v.series
+      ? db.events.filter((a) => a.series === e.series)
+      : e
+        ? editing
+        : range(Math.min(+v.Weekly || 0, 52)).map(() => null);
+  if (role === 1 && sources.some((a) => a && !belongs(a))) return null;
+  return sources.map((a, i) => {
+    const common = {
+      // An untouched box must not cancel or restore the other selected classes.
+      cancelled:
+        a && !!v.cancelled === !!e.cancelled ? !!a.cancelled : !!v.cancelled,
+      place: multi && a && e.place === v.Location ? a.place : v.Location,
+      teacher: multi && a && e.teacher === v.Lecturer ? a.teacher : v.Lecturer,
+    };
+    const after: Lesson =
+      multi && a
+        ? { ...a, ...common }
+        : {
+            ...a,
+            ...common,
+            id: a?.id || id + i,
+            extra: new FormData(form)
+              .getAll("extra")
+              .map(String)
+              .filter((g) => g !== v.Group),
+            rotation: v.Rotation,
+            registration: v["Registration link"],
+            program: v.Program,
+            year: v.Year,
+            unit: v.Unit,
+            notes: v.Notes,
+            url: v["Online link"],
+            name: storedName(v.Name.trim()),
+            date: add(
+              v.Date,
+              a ? Math.round((+dt(a.date) - +dt(e.date)) / 86400000) : 7 * i,
+            ),
+            start: v.From,
+            end: v.To,
+            teacher: v.Lecturer,
+            type: v.Type,
+            group: v.Group,
+            async: !!v.async,
+            series: a ? a.series : +v.Weekly > 1 ? id : null,
+            done: false,
+          };
+    // A completed class moved to a later time is no longer completed.
+    after.done = !!a?.done && after.date + "T" + after.end <= now();
+    return { before: a, after, reason: v.Reason };
+  });
+}
 function submit(ev: React.FormEvent) {
   const form = ev.target as HTMLFormElement;
   ev.preventDefault();
-  let v = Object.fromEntries(new FormData(form)) as Record<string, string>,
-    e = editing[0],
-    id = Math.max(
-      Date.now(),
-      ...db.jobs.flatMap((j) => j.items.map((x) => x.after.id + 100)),
-      ...db.events.map((x) => x.id + 100),
-    ),
+  const v = formValues(form),
     multi = editing.length > 1;
   if (form.id === "term" && role === 2) {
     db.terms ??= [];
@@ -1678,31 +1791,13 @@ function submit(ev: React.FormEvent) {
     return finish();
   }
   if (form.id === "copyWeek") {
-    const items = events()
-      .filter((a) => !a.cancelled && monday(a.date) === monday(day))
-      .map((a, i) => ({
-        before: null,
-        after: {
-          ...a,
-          id: id + i,
-          series: null,
-          done: false,
-          date: add(monday(v.Date), (dt(a.date).getDay() + 6) % 7),
-        },
-        reason: v.Reason,
-      }));
+    const items = copiedWeek(form);
     if (!items.length) return fail(form, t("Empty week"));
     db.jobs.unshift({ items, author: 2, status: "Draft" });
     page = "Requests";
     finish();
     return jobPanel(0);
   }
-  if (copying && role === 1) {
-    v.Name = e.name;
-    v.Type = e.type;
-    v.Lecturer = e.teacher;
-  }
-  if (!e && role === 1) v.Lecturer = lecturer();
   if (
     !multi &&
     (!validTime(v.Date, v.From) || !validTime(v.Date, v.To) || v.From >= v.To)
@@ -1713,59 +1808,8 @@ function submit(ev: React.FormEvent) {
     form.oninput = () => f.setCustomValidity("");
     return;
   }
-  let sources = copying
-    ? [null]
-    : v.series
-      ? db.events.filter((a) => a.series === e.series)
-      : e
-        ? editing
-        : range(+v.Weekly).map(() => null);
-  if (role === 1 && sources.some((a) => a && !belongs(a)))
-    return fail(form, t("Series problem"));
-  let items = sources.map((a, i) => {
-    const common = {
-      // An untouched box must not cancel or restore the other selected classes.
-      cancelled:
-        a && !!v.cancelled === !!e.cancelled ? !!a.cancelled : !!v.cancelled,
-      place: multi && a && e.place === v.Location ? a.place : v.Location,
-      teacher: multi && a && e.teacher === v.Lecturer ? a.teacher : v.Lecturer,
-    };
-    const after: Lesson =
-      multi && a
-        ? { ...a, ...common }
-        : {
-            ...a,
-            ...common,
-            id: a?.id || id + i,
-            extra: new FormData(form)
-              .getAll("extra")
-              .map(String)
-              .filter((g) => g !== v.Group),
-            rotation: v.Rotation,
-            registration: v["Registration link"],
-            program: v.Program,
-            year: v.Year,
-            unit: v.Unit,
-            notes: v.Notes,
-            url: v["Online link"],
-            name: storedName(v.Name.trim()),
-            date: add(
-              v.Date,
-              a ? Math.round((+dt(a.date) - +dt(e.date)) / 86400000) : 7 * i,
-            ),
-            start: v.From,
-            end: v.To,
-            teacher: v.Lecturer,
-            type: v.Type,
-            group: v.Group,
-            async: !!v.async,
-            series: a ? a.series : +v.Weekly > 1 ? id : null,
-            done: false,
-          };
-    // A completed class moved to a later time is no longer completed.
-    after.done = !!a?.done && after.date + "T" + after.end <= now();
-    return { before: a, after, reason: v.Reason };
-  });
+  const items = proposed(form);
+  if (!items) return fail(form, t("Series problem"));
   if (
     items.every(
       ({ after, before }) =>
@@ -2346,6 +2390,10 @@ function Body() {
                       {kind} · {shortWhen(x.after)}
                     </small>
                     {values}
+                    {["Pending", "Draft"].includes(j.status) &&
+                      conflictsOf(j.items, db.events).length > 0 && (
+                        <small className="clashing">{t("Has conflict")}</small>
+                      )}
                     <small>
                       {[
                         j.who || (j.author == null ? "" : names[j.author]),
@@ -2937,7 +2985,7 @@ function dispatch(action: string) {
     case "inspect":
       return modal(
         "Conflicts",
-        nodes(conflicts(db.events).map((x) => x.html)) || empty("No conflicts"),
+        nodes(conflicts(db.events).map(clash)) || empty("No conflicts"),
       );
     case "copy":
       if (!e) return;
@@ -2949,6 +2997,7 @@ function dispatch(action: string) {
           <p>{t("Copy week hint")}</p>
           {field("Date", add(monday(day), 7), "date")}
           {field("Reason", "", "text", { pattern: ".*\\S.*" })}
+          <ConflictCheck check={liveCheck} />
           <button className="primary">{t("Save draft")}</button>
         </form>,
       );

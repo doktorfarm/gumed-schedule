@@ -191,6 +191,16 @@ export const pl: Record<TextKey, string> = {
   "Whole schedule": "Cały plan",
   "No classes to export": "W tym okresie nie ma zajęć do eksportu.",
   Links: "Linki",
+  "Has conflict": "Konflikt w planie",
+  "More conflicts": "Pozostałe konflikty",
+  "Conflict sent":
+    "Możesz wysłać wniosek, ale administrator go nie opublikuje, dopóki konflikt nie zniknie.",
+  "Conflict draft":
+    "Szkic zapiszesz, ale nie opublikujesz go, dopóki konflikt nie zniknie.",
+  "Conflicts with requests":
+    "Ten sam termin jest też w innym wniosku, który czeka na decyzję:",
+  "Same class twice":
+    "Wybrane szkice zmieniają te same zajęcia. Opublikuj je osobno.",
   Shared: "Wspólne",
   "Send request": "Wyślij wniosek",
   "Save draft": "Zapisz szkic",

@@ -190,6 +190,16 @@ export const en = {
   "Whole schedule": "Whole schedule",
   "No classes to export": "There are no classes to export in this period.",
   Links: "Links",
+  "Has conflict": "Conflict in the schedule",
+  "More conflicts": "Other conflicts",
+  "Conflict sent":
+    "You can send the request, but an administrator cannot publish it until the conflict is gone.",
+  "Conflict draft":
+    "You can save the draft, but not publish it until the conflict is gone.",
+  "Conflicts with requests":
+    "Another request waiting for a decision needs the same time:",
+  "Same class twice":
+    "The chosen drafts change the same class. Publish them one by one.",
   Shared: "Shared",
   "Send request": "Send request",
   "Save draft": "Save draft",

@@ -1378,7 +1378,7 @@ input[type="checkbox"]:not([role]) {
 .form > label {
   margin: 4px 0;
 }
-.form > :is(details, .primary, .formError) {
+.form > :is(details, .primary, .formError, .conflictCheck) {
   grid-column: 1 / -1;
 }
 .form details label {
@@ -1400,6 +1400,33 @@ input[type="checkbox"]:not([role]) {
 }
 .danger strong {
   display: block;
+}
+/* The form is long, so the result stays in view next to the field in use. */
+.form .conflictCheck {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  max-height: 34dvh;
+  padding: 10px 0 2px;
+  overflow-y: auto;
+  background: var(--surface);
+}
+.form .conflictCheck:not(:has(p)) {
+  padding: 0;
+}
+/* A field reached by keyboard stops above the result, not behind it. */
+.form :is(input, select) {
+  scroll-margin-bottom: 36dvh;
+}
+.conflictCheck p {
+  margin: 0 0 8px;
+}
+.conflictCheck .clear {
+  color: var(--muted);
+}
+.clashing {
+  color: var(--danger);
+  font-weight: 600;
 }
 dialog {
   width: min(620px, calc(100% - 24px));
