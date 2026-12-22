@@ -17,7 +17,7 @@ import {
   travel,
 } from "./transitions";
 import { DayStory, useWelcomeMotion } from "./day";
-import { openDemo, openSession, signedIn, type Account } from "./auth";
+import { current, openDemo, openSession, signedIn, type Account } from "./auth";
 import { Sign } from "./sign";
 import "./landing.css";
 function SchedulePreview({
@@ -160,6 +160,15 @@ const enterDemo = (
 const enterAccount = (account: Account, stay: boolean) =>
   enter(() => openSession(account, stay), account.name.split(" ")[0]);
 
+/** Back into the session that is already open. */
+const goBack = (color?: string, page?: string) =>
+  enter(
+    () => {},
+    current()?.name.split(" ")[0] || "GUMed Schedule",
+    color,
+    page,
+  );
+
 const address = (fn: () => void) => {
   addEventListener("hashchange", fn);
   return () => removeEventListener("hashchange", fn);
@@ -246,11 +255,16 @@ function Front() {
         </svg>
       </button>
       <LanguageSwitch value={lang} change={setLang} />
-      {!sign && (
-        <a className="glow" href="#signin">
-          {t("Sign in")}
-        </a>
-      )}
+      {!sign &&
+        (signedIn() ? (
+          <button className="glow" onClick={() => goBack()}>
+            {t("Open dashboard")}
+          </button>
+        ) : (
+          <a className="glow" href="#signin">
+            {t("Sign in")}
+          </a>
+        ))}
     </div>
   );
   return sign ? (
@@ -375,11 +389,13 @@ function Landing({ lang, mast }: { lang: number; mast: React.ReactNode }) {
             <div className="actions">
               <button
                 className="glow"
-                onClick={() => enterDemo(0, t("Student"))}
+                onClick={() =>
+                  signedIn() ? goBack() : enterDemo(0, t("Student"))
+                }
               >
-                {t("Open student dashboard")}
+                {t(signedIn() ? "Open dashboard" : "Open student dashboard")}
               </button>
-              <a href="#signup">{t("Create an account")}</a>
+              {!current() && <a href="#signup">{t("Create an account")}</a>}
             </div>
             <a className="cue" href="#plan">
               {t("Scroll through a day")}
@@ -401,20 +417,24 @@ function Landing({ lang, mast }: { lang: number; mast: React.ReactNode }) {
         today={today}
         data={data}
         lively={lively}
-        open={(page, color) => enterDemo(0, t(page), color, page)}
+        open={(page, color) =>
+          signedIn() ? goBack(color, page) : enterDemo(0, t(page), color, page)
+        }
       />
       <section className="accounts" id="demo">
         <h2>{t("Open your own day")}</h2>
-        <div className="join">
-          <div>
-            <h3>{t("A plan for your group")}</h3>
-            <p>{t("Join hint")}</p>
+        {!current() && (
+          <div className="join">
+            <div>
+              <h3>{t("A plan for your group")}</h3>
+              <p>{t("Join hint")}</p>
+            </div>
+            <a className="glow" href="#signup">
+              {t("Create an account")}
+            </a>
+            <a href="#signin">{t("Sign in")}</a>
           </div>
-          <a className="glow" href="#signup">
-            {t("Create an account")}
-          </a>
-          <a href="#signin">{t("Sign in")}</a>
-        </div>
+        )}
         <h3>{t("Or look around first")}</h3>
         <p>
           {t(

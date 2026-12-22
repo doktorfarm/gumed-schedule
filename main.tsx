@@ -429,7 +429,7 @@ const changeLanguage = (i: number) => {
 };
 function Shell() {
   const brand = btn(
-    "Home",
+    "landing",
     <>
       <b className="logo">{icon("CalendarDays")}</b>
       <strong>GUMed Schedule</strong>
@@ -2496,6 +2496,15 @@ function dispatch(action: string) {
   let [a, v] = action.split(":"),
     e = get(v);
   switch (a) {
+    case "landing":
+      // The session stays, so the landing page offers the way back.
+      history.replaceState(
+        null,
+        "",
+        location.pathname + location.search + "#start",
+      );
+      leave("#2b45e6", "GUMed Schedule");
+      return;
     case "logout":
     case "register":
       closeSession();
