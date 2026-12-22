@@ -27,7 +27,7 @@ export const en = {
   Employee: "Employee",
   Administrator: "Administrator",
   Demo: "Demo",
-  Requests: "Requests",
+  Requests: "Changes",
   Reports: "Reports",
   Day: "Day",
   Week: "Week",
@@ -46,13 +46,13 @@ export const en = {
   Group: "Group",
   Draft: "Draft",
   Pending: "Pending",
-  Approved: "Approved",
+  Approved: "Published",
   Rejected: "Rejected",
   Publish: "Publish",
   Preview: "Preview",
   "New event": "New event",
   Edit: "Edit",
-  "Request change": "Request change",
+  "Request change": "Change class",
   Reject: "Reject",
   Conflicts: "Conflicts",
   "No results": "No results",
@@ -160,7 +160,7 @@ export const en = {
   "Check another date": "Look at other dates in the calendar.",
   "Open calendar": "Open calendar",
   Directions: "Directions",
-  "Requests to review": "Requests to review",
+  "Requests to review": "Conflicts to settle",
   "Drafts to publish": "Drafts to publish",
   "You are up to date": "You have read every notification.",
   "No changes yet": "No changes yet.",
@@ -193,15 +193,29 @@ export const en = {
   "Has conflict": "Conflict in the schedule",
   "More conflicts": "Other conflicts",
   "Conflict sent":
-    "You can send the request, but an administrator cannot publish it until the conflict is gone.",
+    "Choose a free room or time and the change goes into the schedule at once. If you cannot, send the conflict to an administrator.",
   "Conflict draft":
     "You can save the draft, but not publish it until the conflict is gone.",
   "Conflicts with requests":
-    "Another request waiting for a decision needs the same time:",
+    "Another change waiting for a decision needs the same time:",
   "Same class twice":
     "The chosen drafts change the same class. Publish them one by one.",
   Shared: "Shared",
-  "Send request": "Send request",
+  "Send to administrator": "Send to administrator",
+  "Publish change": "Publish change",
+  "Free rooms": "Free rooms",
+  "Free times": "Free times",
+  "Nothing free":
+    "There is no free room or time for this class within two weeks.",
+  "In the plan": "The change is in the schedule and in the notifications.",
+  "Conflict gone": "The conflict is gone. You can publish this change.",
+  "Undo change": "Undo change",
+  "Undo blocked":
+    "This change cannot be undone, because other classes now take the previous slot:",
+  "Change undone": "Change undone",
+  Undone: "Undone",
+  Withdraw: "Withdraw",
+  Withdrawn: "Withdrawn",
   "Save draft": "Save draft",
   "Download CSV": "Download CSV",
   Classes: "Classes",
@@ -223,7 +237,7 @@ export const en = {
   "Propose a new date": "Propose a new date",
   "No conflicts":
     "No conflicts. Rooms, lecturers and groups are free of overlaps.",
-  "No requests yet": "No requests yet.",
+  "No requests yet": "No changes yet.",
   "Find rooms on campus":
     "Enter a destination on the Campus page to compare walking routes.",
   "Term problem":
@@ -254,7 +268,7 @@ export const en = {
     "This is a demo with sample data. Choose a role, no password needed. Your changes stay in this browser.",
   "Timetable, room changes and electives":
     "Timetable, room changes and electives",
-  "Your classes and change requests": "Your classes and change requests",
+  "Your classes and change requests": "Your classes and their changes",
   "Planning, conflicts and publishing": "Planning, conflicts and publishing",
   "Open student dashboard": "Open student dashboard",
   "Open dashboard": "Open dashboard",
@@ -277,7 +291,7 @@ export const en = {
   "Stay signed in": "Stay signed in",
   "One moment": "One moment…",
   "Account hint":
-    "The account works on every device. Your name, e-mail, group and picture are saved on a Supabase server in Frankfurt. The timetable, requests and electives stay in this browser. A forgotten password cannot be recovered yet.",
+    "The account works on every device. Your name, e-mail, group and picture are saved on a Supabase server in Frankfurt. The timetable, changes and electives stay in this browser. A forgotten password cannot be recovered yet.",
   "Or look around first": "Or look around first",
   "Email taken": "An account with this e-mail already exists. Sign in instead.",
   "Wrong sign in": "Wrong e-mail or password.",
@@ -303,7 +317,7 @@ export const en = {
   "Hours this semester": "Hours in this semester",
   "Unread changes": "Unread changes",
   "Classes left this week": "Classes left this week",
-  "Requests waiting": "Requests waiting",
+  "Requests waiting": "Changes with a conflict",
   "Electives in your plan": "Electives in your plan",
   "Your details": "Your details",
   "Add picture": "Add a picture",
@@ -330,18 +344,18 @@ export const en = {
   "Campus this week": "Campus this week",
   "Building use": "Building use",
   "Waiting for approval":
-    "The administrator will check this request. The timetable changes after publishing.",
+    "This change is not in the schedule yet, because it overlaps with another class. Once the conflict is gone, you can publish it here. You can also withdraw it and choose another room or time.",
   "Commands are for staff":
     "Only staff can create and change classes. You can add electives to your own plan under Elective courses.",
   "Command hint":
-    "You can also tell me what to change. I fill in a form, you check it and send it.",
+    "You can also tell me what to change. I fill in a form, you check it and save it.",
   "Command help":
     "Write what to do, for example: “Add biochemistry tomorrow 10:00–11:30, room 104”, “Move physiology to Friday 12:00”, “Change the room of anatomy to 208” or “Cancel histology on Thursday”.",
   "Command which":
     "I cannot find such a class ahead of you. Give the subject and, if needed, the day.",
   "Command what": "What should change? Add a new day, time or room after “to”.",
   "Request form ready":
-    "I filled in the request. Check it, give a reason and send it.",
+    "I filled in the form. Check it, give a reason and publish it.",
   "Draft form ready":
     "I filled in the form. Check it, give a reason and save the draft.",
   "Subject missing":

@@ -1421,6 +1421,17 @@ input[type="checkbox"]:not([role]) {
 .conflictCheck p {
   margin: 0 0 8px;
 }
+.conflictCheck .free {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+  margin: 0 0 8px;
+}
+.conflictCheck .free span {
+  flex-basis: 100%;
+  font-weight: 600;
+}
 .conflictCheck .clear {
   color: var(--muted);
 }

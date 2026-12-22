@@ -1,12 +1,18 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-/** Checks the form it stands in when it opens and after every change. */
+/**
+ * Checks the form it stands in when it opens and after every change. The button
+ * says what sending will do, so it depends on the result.
+ */
 export function ConflictCheck({
   check,
 }: {
-  check: (form: HTMLFormElement) => ReactNode;
+  check: (form: HTMLFormElement) => { note: ReactNode; action: string };
 }) {
   const box = useRef<HTMLDivElement>(null),
-    [result, show] = useState<ReactNode>(null);
+    [{ note, action }, show] = useState<{ note: ReactNode; action: string }>({
+      note: null,
+      action: "",
+    });
   useLayoutEffect(() => {
     const form = box.current!.closest("form")!;
     const update = () => show(check(form));
@@ -22,8 +28,11 @@ export function ConflictCheck({
   }, []);
   // It can scroll on its own, so the keyboard must be able to reach it.
   return (
-    <div className="conflictCheck" tabIndex={result ? 0 : -1} ref={box}>
-      <div role="status">{result}</div>
-    </div>
+    <>
+      <div className="conflictCheck" tabIndex={note ? 0 : -1} ref={box}>
+        <div role="status">{note}</div>
+      </div>
+      <button className="primary">{action}</button>
+    </>
   );
 }

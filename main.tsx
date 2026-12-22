@@ -36,6 +36,8 @@ import {
   conflicts,
   conflictsOf,
   conflictsWaiting,
+  freePlaces,
+  freeTimes,
   matches,
   type Conflict,
 } from "./conflicts";
@@ -1403,23 +1405,99 @@ const waiting = (items: Change[], except?: Job) => {
     </>
   ) : null;
 };
+/** Free rooms and times that fill in the form with one press. */
+function alternatives(form: HTMLFormElement, items: Change[]) {
+  const e = items[0].after;
+  const fill = (values: Record<string, string>) => {
+    for (const [name, value] of Object.entries(values))
+      form.querySelector<HTMLInputElement>(`[name=${name}]`)!.value = value;
+    form.dispatchEvent(new Event("input", { bubbles: true }));
+    // The pressed button is gone, so the keyboard stays at the changed field.
+    form
+      .querySelector<HTMLElement>(`[name=${Object.keys(values).at(-1)}]`)!
+      .focus({ preventScroll: true });
+  };
+  const group = (
+    label: string,
+    options: { text: string; values: Record<string, string> }[],
+  ) =>
+    options.length > 0 && (
+      <div className="free">
+        <span>{t(label)}</span>
+        {options.map(({ text, values }) => (
+          <button
+            key={text}
+            type="button"
+            className="outline"
+            onClick={() => fill(values)}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    );
+  const rooms = freePlaces(items, db.events, places).slice(0, 3),
+    times = freeTimes(items, db.events, now());
+  if (!rooms.length && !times.length) return <p>{t("Nothing free")}</p>;
+  return (
+    <>
+      {group(
+        "Free rooms",
+        rooms.map((place) => ({
+          text: room({ ...e, place }).replace(" · ", ", "),
+          values: { Location: place },
+        })),
+      )}
+      {group(
+        "Free times",
+        times.map((x) => ({
+          text:
+            (x.date === e.date ? "" : fmt(x.date) + ", ") +
+            hours({ ...e, ...x }),
+          values: { Date: x.date, From: x.start, To: x.end },
+        })),
+      )}
+    </>
+  );
+}
 /** What the open form would collide with, before anything is sent. */
 function liveCheck(form: HTMLFormElement) {
-  const items = form.id === "copyWeek" ? copiedWeek(form) : proposed(form);
+  const items = form.id === "copyWeek" ? copiedWeek(form) : proposed(form),
+    found = items ? conflictsOf(items, db.events) : [];
+  return {
+    note: liveNote(form, items, found),
+    action: t(
+      role !== 1
+        ? "Save draft"
+        : found.length
+          ? "Send to administrator"
+          : "Publish change",
+    ),
+  };
+}
+function liveNote(
+  form: HTMLFormElement,
+  items: Change[] | null,
+  found: Conflict[],
+) {
   if (
     !items?.length ||
     items.some(({ after: x }) => !x.async && x.start >= x.end)
   )
     return null;
-  const found = conflictsOf(items, db.events),
-    others = waiting(items);
+  const others = waiting(items);
   if (!found.length && !others)
     return <p className="clear">{t("No conflicts")}</p>;
   return (
     <>
       {clashes(found)}
       {found.length > 0 && (
-        <p>{t(role === 1 ? "Conflict sent" : "Conflict draft")}</p>
+        <>
+          {form.id !== "copyWeek" &&
+            editing.length < 2 &&
+            alternatives(form, items)}
+          <p>{t(role === 1 ? "Conflict sent" : "Conflict draft")}</p>
+        </>
       )}
       {others}
     </>
@@ -1455,26 +1533,89 @@ const blocked = (j: Job) => {
   const { errors, stale } = review(j);
   return stale || !!errors;
 };
+const open = (j?: Job) => !!j && ["Draft", "Pending"].includes(j.status);
+/** Sent by the signed-in employee. */
+const sentByMe = (j: Job) =>
+  role === 1 && j.author === 1 && (j.by || "") === (account?.id || "");
+/** Staff publish changes to their own classes; an administrator any change. */
+const mayPublish = (j?: Job): j is Job =>
+  !!j &&
+  open(j) &&
+  (role === 2 ||
+    (sentByMe(j) &&
+      j.items.every((x) =>
+        belongs((x.before && get(x.before.id)) || x.before || x.after),
+      )));
+const mayUndo = (j?: Job): j is Job =>
+  !!j &&
+  j.status === "Approved" &&
+  (role === 2 || sentByMe(j)) &&
+  // Later changes or finished classes must not be overwritten.
+  j.items.every(
+    (x) => JSON.stringify(get(x.after.id)) === JSON.stringify(x.after),
+  ) &&
+  j.items.some(({ after: x }) => x.date + "T" + x.end > now());
+/** Going back. A class that did not exist before is cancelled, not erased. */
+const reversed = (j: Job): Change[] =>
+  j.items.map(({ before, after }) => ({
+    before: after,
+    after: before || { ...after, cancelled: true },
+    reason: "Change undone",
+  }));
+/** Puts the changes into the plan and into the notifications. */
+function apply(items: Change[]) {
+  for (const x of items) {
+    if (JSON.stringify(x.before) === JSON.stringify(x.after)) continue;
+    x.after = {
+      ...x.after,
+      revision: (x.before?.revision || 0) + 1,
+      updated: Date.now(),
+    };
+    db.events = db.events.filter((e) => e.id !== x.after.id).concat(x.after);
+    db.changes.unshift({ ...x, stamp: Date.now(), actor: role });
+  }
+  db.version = (db.version || 0) + 1;
+}
+function publish(j: Job) {
+  apply(j.items);
+  audit("Published", j.items[0].after.name);
+  j.version = db.version;
+  j.published = Date.now();
+  j.status = "Approved";
+}
 function jobPanel(i: number) {
   const j = db.jobs[i],
-    { errors, stale } = review(j);
+    { errors, stale } = review(j),
+    back = mayUndo(j) && clashes(conflictsOf(reversed(j), db.events));
   modal(
     "Preview",
     <>
       {nodes(j.items.map(compare))}
       <h3>{t(j.status)}</h3>
-      {role === 2 && ["Pending", "Draft"].includes(j.status) ? (
+      {mayPublish(j) ? (
         <>
+          {role === 1 && !stale && (
+            <p>{t(errors ? "Waiting for approval" : "Conflict gone")}</p>
+          )}
           {stale
             ? t("Outdated")
             : errors || btn("publish:" + i, t("Publish"), "primary")}
-          {btn("reject:" + i, t("Reject"))}
+          {role === 2
+            ? btn("reject:" + i, t("Reject"))
+            : btn("withdraw:" + i, t("Withdraw"), "outline")}
           {waiting(j.items, j)}
         </>
-      ) : j.status === "Pending" ? (
+      ) : mayUndo(j) ? (
         <>
-          <p>{t("Waiting for approval")}</p>
-          {errors}
+          <p>{t("In the plan")}</p>
+          {back ? (
+            <>
+              <p>{t("Undo blocked")}</p>
+              {back}
+            </>
+          ) : (
+            btn("undo:" + i, t("Undo change"), "outline")
+          )}
         </>
       ) : (
         ""
@@ -1638,9 +1779,6 @@ function editor(
         )}
         {field("Reason", "", "text", { pattern: ".*\\S.*" })}
         <ConflictCheck check={liveCheck} />
-        <button className="primary">
-          {t(role === 1 ? "Send request" : "Save draft")}
-        </button>
       </form>
     </>,
   );
@@ -1838,13 +1976,16 @@ function submit(ev: React.FormEvent) {
     )
   )
     return fail(form, t("Invalid time"));
-  db.jobs.unshift({
+  const job: Job = {
     items,
     author: role,
     ...(account && { by: account.id }),
     who: person(),
     status: role === 1 ? "Pending" : "Draft",
-  });
+  };
+  db.jobs.unshift(job);
+  // Nobody has to approve a change to one's own class; only a conflict waits.
+  if (role === 1 && mayPublish(job) && !blocked(job)) publish(job);
   selected = [];
   page = "Requests";
   finish();
@@ -2390,10 +2531,9 @@ function Body() {
                       {kind} · {shortWhen(x.after)}
                     </small>
                     {values}
-                    {["Pending", "Draft"].includes(j.status) &&
-                      conflictsOf(j.items, db.events).length > 0 && (
-                        <small className="clashing">{t("Has conflict")}</small>
-                      )}
+                    {open(j) && conflictsOf(j.items, db.events).length > 0 && (
+                      <small className="clashing">{t("Has conflict")}</small>
+                    )}
                     <small>
                       {[
                         j.who || (j.author == null ? "" : names[j.author]),
@@ -2998,7 +3138,6 @@ function dispatch(action: string) {
           {field("Date", add(monday(day), 7), "date")}
           {field("Reason", "", "text", { pattern: ".*\\S.*" })}
           <ConflictCheck check={liveCheck} />
-          <button className="primary">{t("Save draft")}</button>
         </form>,
       );
     case "edit":
@@ -3015,32 +3154,31 @@ function dispatch(action: string) {
       return jobPanel(db.jobs.indexOf(jobs[+v]));
     }
     case "reject":
-      if (role !== 2 || !["Draft", "Pending"].includes(db.jobs[+v]?.status))
-        return;
+      if (role !== 2 || !open(db.jobs[+v])) return;
       audit("Rejected", db.jobs[+v].items[0].after.name);
       db.jobs[+v].status = "Rejected";
       return finish();
     case "publish": {
-      let j = db.jobs[+v];
-      if (role !== 2 || !["Draft", "Pending"].includes(j?.status)) return;
+      const j = db.jobs[+v];
+      if (!mayPublish(j)) return;
       if (blocked(j)) return jobPanel(+v);
-      for (let x of j.items) {
-        if (JSON.stringify(x.before) === JSON.stringify(x.after)) continue;
-        x.after = {
-          ...x.after,
-          revision: (x.before?.revision || 0) + 1,
-          updated: Date.now(),
-        };
-        db.events = db.events
-          .filter((e) => e.id !== x.after.id)
-          .concat(x.after);
-        db.changes.unshift({ ...x, stamp: Date.now(), actor: role });
-      }
-      audit("Published", j.items[0].after.name);
-      j.version = (db.version || 0) + 1;
-      db.version = j.version;
-      j.published = Date.now();
-      j.status = "Approved";
+      publish(j);
+      return finish();
+    }
+    case "withdraw": {
+      const j = db.jobs[+v];
+      if (!j || !open(j) || !sentByMe(j)) return;
+      j.status = "Withdrawn";
+      return finish();
+    }
+    case "undo": {
+      const j = db.jobs[+v];
+      if (!mayUndo(j)) return;
+      const items = reversed(j);
+      if (conflictsOf(items, db.events).length) return jobPanel(+v);
+      apply(items);
+      audit("Change undone", j.items[0].after.name);
+      j.status = "Undone";
       return finish();
     }
     case "metric":

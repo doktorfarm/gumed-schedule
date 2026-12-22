@@ -22,7 +22,9 @@ Polecenie `npm test` samo uruchamia serwer i wszystkie testy przeglądarkowe z k
 
 ## Konflikty
 
-Reguły są w conflicts.ts: ta sama sala, ten sam prowadzący albo wspólna grupa w nakładających się godzinach. To stałe reguły, nie model AI, więc wynik jest natychmiastowy i zawsze taki sam. Formularz zajęć, formularz wypełniony przez asystenta, przeniesienie w kalendarzu i kopiowanie tygodnia sprawdzają konflikt po każdej zmianie pola. Lista wniosków oznacza wnioski z konfliktem, a publikacja jest wtedy zablokowana. Formularz ostrzega też o innych wnioskach, które czekają na decyzję. Fakultety nie blokują grup, bo student wybiera je sam i dostaje ostrzeżenie przy dodawaniu do planu. Sprawdzany jest plan zapisany w tej przeglądarce.
+Reguły są w conflicts.ts: ta sama sala, ten sam prowadzący albo wspólna grupa w nakładających się godzinach. To stałe reguły, nie model AI, więc wynik jest natychmiastowy i zawsze taki sam. Formularz zajęć, formularz wypełniony przez asystenta, przeniesienie w kalendarzu i kopiowanie tygodnia sprawdzają konflikt po każdej zmianie pola. Przy konflikcie formularz podpowiada do trzech wolnych sal i terminów (8:00–20:00, do dwóch tygodni naprzód); jedno naciśnięcie wpisuje je do formularza. Pojemność sal nie jest znana, więc nie jest sprawdzana.
+
+Pracownik zmienia własne zajęcia bez zatwierdzania: zmiana bez konfliktu od razu wchodzi do planu i do powiadomień, a jej autor lub administrator może ją cofnąć. Zmiana z konfliktem czeka poza planem. Opublikuje ją autor albo administrator, gdy konflikt zniknie, a autor może ją też wycofać. Administrator zapisuje swoje zmiany jako szkice i publikuje je sam. Formularz ostrzega też o innych zmianach, które czekają na decyzję. Fakultety nie blokują grup, bo student wybiera je sam i dostaje ostrzeżenie przy dodawaniu do planu. Sprawdzany jest plan zapisany w tej przeglądarce.
 
 ## Kontrola przepływów
 

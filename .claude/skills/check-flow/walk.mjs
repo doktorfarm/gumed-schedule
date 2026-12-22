@@ -52,13 +52,13 @@ const expect = (text) => (p) =>
 
 /** A flow is a list of steps: a name and what the person does. */
 const flows = {
-  // One request from the employee, through the administrator, and back.
+  // One change by the employee, to the student, and taken back.
   request: [
     ["employee home", demo(1)],
     ["class details", (p) => p.locator(".white").click()],
     ["change form", (p) => p.locator('[data-a^="edit:"]').click()],
     [
-      "request sent",
+      "change published",
       async (p) => {
         await p.check("dialog[open] [name=cancelled]");
         await fill(p, "Reason", "Choroba prowadzącego");
@@ -66,17 +66,16 @@ const flows = {
       },
     ],
     ["list after sending", (p) => click(p, "close")],
-    ["class still in the plan", (p) => goTo(p, "Calendar")],
-    ["administrator", become(2)],
-    ["administrator home", (p) => goTo(p, "Home")],
-    ["requests to review", (p) => goTo(p, "Requests")],
-    ["one request", (p) => click(p, "job:0")],
-    ["published", (p) => click(p, "publish:0")],
-    ["employee again", become(1)],
-    ["employee's requests", (p) => goTo(p, "Requests")],
-    ["employee's notifications", (p) => goTo(p, "Notifications")],
+    ["cancelled in the plan", (p) => goTo(p, "Calendar")],
     ["student", become(0)],
     ["student's notifications", (p) => goTo(p, "Notifications")],
+    ["employee again", become(1)],
+    ["employee's changes", (p) => goTo(p, "Requests")],
+    ["one change", (p) => click(p, "job:0")],
+    ["change undone", (p) => click(p, "undo:0")],
+    ["class back in the plan", (p) => goTo(p, "Calendar")],
+    ["administrator", become(2)],
+    ["administrator's history", (p) => goTo(p, "History")],
   ],
   account: [
     ["landing", (p) => p.waitForSelector(".landing")],
@@ -138,8 +137,8 @@ const flows = {
         await expect("Brak konfliktów")(p);
       },
     ],
-    ["request sent", send],
-    ["close request", (p) => click(p, "close")],
+    ["change published", send],
+    ["close change", (p) => click(p, "close")],
     go("Assistant"),
     ["command fills the form", say("Dodaj biochemię jutro 18:00–19:30")],
     ["close form", (p) => click(p, "close")],

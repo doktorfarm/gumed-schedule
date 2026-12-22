@@ -68,3 +68,64 @@ export function conflictsWaiting(
       changes.flatMap(({ after: a }) => conflict(a, b) ?? []),
     );
 }
+/** Rooms in which the same changes would have no conflict. */
+export const freePlaces = (
+  changes: Change[],
+  plan: Lesson[],
+  places: string[],
+) =>
+  places.filter(
+    (place) =>
+      !conflictsOf(
+        changes.map((x) => ({ ...x, after: { ...x.after, place } })),
+        plan,
+      ).length,
+  );
+const minutes = (time: string) => +time.slice(0, 2) * 60 + +time.slice(3);
+const clock = (n: number) =>
+  [Math.floor(n / 60), n % 60].map((x) => String(x).padStart(2, "0")).join(":");
+const shift = (date: string, days: number) => {
+  const d = new Date(date + "T00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d;
+};
+/**
+ * Up to three times without a conflict in the same room, 8:00 to 20:00, closest
+ * to the wanted one. When the day is full, the next working day that has any.
+ * A series moves as a whole.
+ */
+export function freeTimes(changes: Change[], plan: Lesson[], now: string) {
+  const { date, start, end } = changes[0].after,
+    wanted = minutes(start),
+    length = minutes(end) - wanted;
+  for (let days = 0; days <= 14; days++) {
+    const to = shift(date, days);
+    if (days && to.getUTCDay() % 6 === 0) continue;
+    const day = to.toISOString().slice(0, 10),
+      starts: number[] = [];
+    for (let n = 480; n + length <= 1200; n += 15) starts.push(n);
+    starts.sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted));
+    const free: number[] = [];
+    for (const n of starts) {
+      if (day + "T" + clock(n) <= now) continue;
+      // An hour apart, so the three are real alternatives.
+      if (free.some((x) => Math.abs(x - n) < 60)) continue;
+      const moved = changes.map((x) => ({
+        ...x,
+        after: {
+          ...x.after,
+          date: shift(x.after.date, days).toISOString().slice(0, 10),
+          start: clock(n),
+          end: clock(n + length),
+        },
+      }));
+      if (!conflictsOf(moved, plan).length) free.push(n);
+      if (free.length === 3) break;
+    }
+    if (free.length)
+      return free
+        .sort((a, b) => a - b)
+        .map((n) => ({ date: day, start: clock(n), end: clock(n + length) }));
+  }
+  return [];
+}

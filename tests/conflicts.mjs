@@ -9,7 +9,7 @@ const vite = await createServer({
   appType: "custom",
   optimizeDeps: { noDiscovery: true },
 });
-const { conflict, conflictsOf, conflictsWaiting } =
+const { conflict, conflictsOf, conflictsWaiting, freePlaces, freeTimes } =
   await vite.ssrLoadModule("/conflicts.ts");
 await vite.close();
 const base = {
@@ -65,6 +65,31 @@ const job = { items: [change(other)], status: "Pending" };
 assert.equal(conflictsWaiting([change(base)], [], [job]).length, 1);
 assert.equal(conflictsWaiting([change(base)], [other], [job]).length, 0);
 
+// Free rooms and times: only those that really have no conflict.
+const wanted = [change(base)];
+assert.deepEqual(freePlaces(wanted, [other], ["Library", "Hospital A"]), [
+  "Hospital A",
+]);
+const early = "2027-01-01T00:00";
+assert.deepEqual(freeTimes(wanted, [other], early), [
+  { date: base.date, start: "08:30", end: "10:00" },
+  { date: base.date, start: "11:30", end: "13:00" },
+  { date: base.date, start: "12:30", end: "14:00" },
+]);
+// A time that has passed is never offered.
+assert.equal(freeTimes(wanted, [other], "2027-01-11T12:00")[0].start, "12:15");
+// A full Friday leads to Monday.
+const friday = { ...base, date: "2027-01-15" };
+const full = { ...friday, id: 2, start: "07:00", end: "21:00" };
+assert.equal(freeTimes([change(friday)], [full], early)[0].date, "2027-01-18");
+// A series moves only to a time that is free in every week.
+const series = [change(base), change({ ...base, id: 3, date: "2027-01-18" })];
+const later = { ...full, id: 4, date: "2027-01-18", start: "11:30" };
+assert.deepEqual(
+  freeTimes(series, [other, later], early).map((x) => x.start),
+  ["08:30"],
+);
+
 const b = await launch();
 try {
   const p = await b.newPage({ reducedMotion: "reduce" });
@@ -93,7 +118,13 @@ try {
   await set("To", "10:30");
   await danger.first().waitFor();
   assert.match(await live.innerText(), /Wspólne: .*dr Marek Nowak/);
-  assert.match(await live.innerText(), /administrator go nie opublikuje/);
+  const send = p.locator("dialog[open] form > .primary");
+  assert.equal(await send.innerText(), "Wyślij do administratora");
+  // One press fills in a free time, and the conflict is gone.
+  await live.locator(".free").last().locator("button").first().click();
+  await live.getByText("Brak konfliktów").waitFor();
+  assert.notEqual(await p.inputValue("dialog[open] [name=From]"), "09:00");
+  assert.equal(await send.innerText(), "Opublikuj zmianę");
   await set("From", "19:00");
   await set("To", "20:00");
   await live.getByText("Brak konfliktów").waitFor();
@@ -106,15 +137,29 @@ try {
   await set("To", "20:00");
   await set("Name", "Pierwsze");
   await set("Reason", "Test");
-  await p.click("dialog[open] form .primary");
+  await send.click();
+  // Nobody has to approve it: it is in the plan and in the notifications.
+  const saved = () => p.evaluate(() => JSON.parse(localStorage.campus));
+  const first = async () =>
+    (await saved()).events.find((e) => e.name === "Pierwsze");
+  assert.ok(await first());
+  assert.equal((await saved()).changes[0].after.name, "Pierwsze");
+  // Taken back, the new class is cancelled and students are told again.
+  await click("undo:0");
+  assert.equal((await first()).cancelled, true);
+  assert.equal((await saved()).changes[0].reason, "Change undone");
+  assert.match(await p.innerText("#requests .request"), /Cofnięto/);
+  await click("job:0");
+  assert.equal(await p.locator('[data-a="undo:0"]').count(), 0);
   await click("close");
-  // A second request for the same time is told about the first one.
+  // The slot is free again; this one stays.
   await click("new");
   await set("Date", "2026-12-23");
-  await set("From", "19:30");
-  await set("To", "20:30");
-  await live.getByText("w innym wniosku").waitFor();
-  assert.match(await danger.innerText(), /Pierwsze/);
+  await set("From", "19:00");
+  await set("To", "20:00");
+  await set("Name", "Drugie");
+  await set("Reason", "Test");
+  await send.click();
   await click("close");
   // The form filled in by the assistant is checked as soon as it opens.
   await click("Assistant");
@@ -124,7 +169,9 @@ try {
   );
   await p.click(".companion form .primary");
   await danger.first().waitFor();
-  // Sent anyway, it is marked on the list and cannot be published.
+  // Sent anyway, it is marked on the list, stays out of the plan and cannot be
+  // published by anybody.
+  const before = (await saved()).events.length;
   await set("Reason", "Test");
   await p.click("dialog[open] form .primary");
   await click("close");
@@ -132,15 +179,35 @@ try {
     await p.locator("#requests .request").first().innerText(),
     /Konflikt w planie/,
   );
+  assert.equal((await saved()).events.length, before);
+  await click("job:0");
+  assert.equal(await p.locator('[data-a="publish:0"]').count(), 0);
+  assert.ok(await p.isVisible('[data-a="withdraw:0"]'));
+  await click("close");
   await start("2");
   await click("Requests");
   await click("job:0");
   assert.ok(await p.locator("dialog[open] .danger").count());
   assert.equal(await p.locator('[data-a="publish:0"]').count(), 0);
   await click("close");
-  // Once the first request is in the plan, the second one is blocked.
-  await click("job:1");
-  await click("publish:1");
+  // A new class at the same time is told about the change that waits.
+  await click("Calendar");
+  await click("new");
+  await set("Date", "2026-12-23");
+  await set("From", "10:00");
+  await set("To", "10:45");
+  await live.getByText("w innej zmianie").waitFor();
+  await click("close");
+  // Its author takes it back.
+  await start("1");
+  await click("Requests");
+  await click("job:0");
+  await click("withdraw:0");
+  assert.match(
+    await p.locator("#requests .request").first().innerText(),
+    /Wycofano/,
+  );
+  await start("2");
   await click("Calendar");
   // Editing an existing class: its own old time is not a conflict.
   await p.locator(".event:visible").first().click();
@@ -150,7 +217,7 @@ try {
   await set("From", "19:00");
   await set("To", "20:00");
   await place("Collegium A");
-  await danger.getByText("Pierwsze").waitFor();
+  await danger.getByText("Drugie").waitFor();
   await p.check("dialog[open] [name=cancelled]");
   await live.getByText("Brak konfliktów").waitFor();
   await click("close");
@@ -162,7 +229,9 @@ try {
   await set("Date", "2027-06-07");
   await live.getByText("Brak konfliktów").waitFor();
   assert.deepEqual(errors, []);
-  console.log("Conflict rules, live form, assistant, publishing, copy OK");
+  console.log(
+    "Conflict rules, suggestions, live form, publishing, undo, assistant, copy OK",
+  );
 } finally {
   await b.close();
 }
