@@ -76,6 +76,8 @@ export function leave(color: string, label: string) {
     label,
     () => {
       if (lively()) sessionStorage.leaving = label;
+      // The other page starts at its top, not where this one was scrolled.
+      history.scrollRestoration = "manual";
       location.reload();
       // The sheet stays until the browser replaces the page.
       return new Promise(() => {});
@@ -87,6 +89,11 @@ export function continueLeaving(color: string) {
   const label = sessionStorage.leaving;
   sessionStorage.removeItem("leaving");
   document.body.style.background = "";
+  // The browser moves a reloaded page until it has loaded; later it may again.
+  if (history.scrollRestoration === "manual")
+    addEventListener("load", () =>
+      setTimeout(() => (history.scrollRestoration = "auto")),
+    );
   if (label && lively()) uncover(sheet(color, label), true);
 }
 

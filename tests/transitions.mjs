@@ -98,7 +98,12 @@ try {
     await clear(p);
     assert.equal(await p.evaluate(() => window.sheets), 2, where);
     await p.locator('[data-a="Profile"]:visible').first().click();
-    await p.locator('[data-a="logout"]:visible').first().click();
+    // The landing page opens at its top, wherever the app was scrolled.
+    await p.evaluate(() => {
+      document.querySelector("main").style.minHeight = "3000px";
+      scrollTo({ top: 224, behavior: "instant" });
+      document.querySelector('main [data-a="logout"]').click();
+    });
     await p.waitForSelector(".landing");
     await clear(p);
     await settled(p, where + " return", ".mast, .livePlan");
