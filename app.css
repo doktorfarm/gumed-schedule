@@ -854,6 +854,10 @@ summary {
   color: var(--surface);
   font-weight: 600;
 }
+.scope {
+  width: fit-content;
+  margin-bottom: 16px;
+}
 .calendar > .between h2 {
   margin-right: auto;
 }

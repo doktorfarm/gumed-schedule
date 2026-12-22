@@ -5,8 +5,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
 const folder = new URL("../../supabase/migrations/", import.meta.url);
-export const staffCode = "TEST-CODE";
-const columns = `id, name, role, verified, "group", teacher, photo`;
+export const staffCode = "TEST-CODE",
+  plannerCode = "TEST-PLANNER";
+const columns = `id, name, role, verified, planner, "group", teacher, photo`;
 
 async function database(now, lessons) {
   const db = new PGlite();
@@ -29,8 +30,10 @@ async function database(now, lessons) {
     );
   await db.query("select set_config('test.now', $1, false)", [now]);
   await db.query(
-    "insert into private.staff_code (hash) values (sha256(convert_to($1, 'UTF8')))",
-    [staffCode],
+    `insert into private.staff_code values
+       ('staff', sha256(convert_to($1, 'UTF8'))),
+       ('planner', sha256(convert_to($2, 'UTF8')))`,
+    [staffCode, plannerCode],
   );
   await db.query(
     `insert into public.lessons

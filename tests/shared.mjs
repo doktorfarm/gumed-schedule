@@ -1,5 +1,5 @@
 import { launch } from "./browser.mjs";
-import { accountServer, staffCode } from "./lib/supabase.mjs";
+import { accountServer, plannerCode, staffCode } from "./lib/supabase.mjs";
 import { seed } from "../demo.ts";
 import assert from "node:assert/strict";
 // The shared plan: first the rules of the database, then two devices.
@@ -78,8 +78,14 @@ await refused(
 for (const id of [nowak, lis, student])
   await rpc(id, "confirm_staff", { code: " " + staffCode.toLowerCase() });
 await refused(propose(student, change(lesson())), "Staff code needed");
-await refused(rpc(nowak, "save_settings", { given: {} }), "Staff code needed");
-await refused(rpc(nowak, "complete_class", { lesson: 1 }), "Staff code needed");
+await refused(
+  rpc(nowak, "save_settings", { given: {} }),
+  "Planner code needed",
+);
+await refused(
+  rpc(nowak, "complete_class", { lesson: 1 }),
+  "Planner code needed",
+);
 
 // A free slot goes in at once and everybody is told; the author can undo it.
 const first = await propose(nowak, change(lesson()));
@@ -162,6 +168,37 @@ assert.equal(await status(lis, race[1]), "Rejected");
 await rpc(admin, "complete_class", { lesson: 5010 });
 await rpc(admin, "save_settings", { given: { terms: [] } });
 assert.deepEqual((await plan(student)).settings, { terms: [] });
+// An employee with the planner code arranges the whole timetable and publishes
+// it alone, while own classes still go in at once.
+const anna = await person(5, 1, "Prof. Adam Kowal");
+await rpc(anna, "confirm_staff", { code: staffCode });
+const other = lesson({ id: 5020, date: "2027-03-03" });
+await refused(
+  rpc(anna, "propose", { given: [change(other)], draft: true }),
+  "Planner code needed",
+);
+await refused(propose(anna, change(other)), "Series problem");
+assert.equal((await plan(anna)).jobs.length, 0);
+await rpc(anna, "confirm_staff", { code: plannerCode });
+const draft = await rpc(anna, "propose", {
+  given: [change(other)],
+  draft: true,
+});
+assert.equal(await status(anna, draft), "Draft");
+await decide(anna, draft, "publish");
+assert.equal(await status(nowak, draft), undefined);
+assert.ok((await plan(student)).events.some((e) => e.id === 5020));
+const own = lesson({
+  id: 5021,
+  date: "2027-03-04",
+  teacher: "Prof. Adam Kowal",
+});
+assert.equal(await status(anna, await propose(anna, change(own))), "Approved");
+await refused(propose(anna, change({ ...other, id: 5022 })), "Series problem");
+await assert.rejects(
+  server.as(nowak, "update public.profiles set planner = true"),
+  { code: "42501" },
+);
 // Choices are private; removing an account takes its requests along.
 const mine = { joined: [7], read: 2, seen: [], muted: false };
 await rpc(student, "save_choices", mine);
@@ -202,7 +239,7 @@ try {
     pupil = await device("Ola", "ola@example.com", 0);
   const set = (name, value) =>
     teacher.fill(`dialog[open] [name="${name}"]`, value);
-  const send = teacher.locator("dialog[open] form > .primary");
+  const send = teacher.locator("dialog[open] form .primary");
   // The code is asked for once, right where it is needed.
   await click(teacher, "Calendar");
   await teacher.locator(".event:visible").first().waitFor();
@@ -259,6 +296,32 @@ try {
   await send.click();
   await teacher.getByText("Zmiana jest już w planie").waitFor();
   await click(teacher, "close");
+  // With the planner code the same account arranges the whole timetable.
+  await click(teacher, "Profile");
+  await click(teacher, "code");
+  await set("Staff code", plannerCode);
+  await send.click();
+  await teacher.locator('[data-a="scope:all"][aria-pressed="true"]').waitFor();
+  await click(teacher, "new");
+  await set("Name", "Od planisty");
+  await set("Date", "2026-12-24");
+  await set("From", "18:45");
+  await set("To", "19:45");
+  await set("Reason", "Test");
+  assert.equal(await send.innerText(), "Zapisz szkic");
+  await send.click();
+  await teacher.locator('dialog[open] [data-a^="publish:"]').click();
+  await click(pupil, "Notifications");
+  await newest(pupil);
+  await pupil.locator(".note", { hasText: "Od planisty" }).waitFor();
+  await teacher.keyboard.press("Escape");
+  // Own classes are one press away, and stay chosen after a reload.
+  await click(teacher, "Calendar");
+  await click(teacher, "scope:own");
+  await teacher.reload();
+  await click(teacher, "Calendar");
+  await teacher.locator('[data-a="scope:own"][aria-pressed="true"]').waitFor();
+  assert.equal(await teacher.locator('[data-a="Reports"]').count(), 0);
   // The demo stays in its own browser and never reaches the shared plan.
   const count = (await plan(student)).events.length;
   await click(teacher, "Profile");

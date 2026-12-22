@@ -193,7 +193,7 @@ export const en = {
   "Has conflict": "Conflict in the schedule",
   "More conflicts": "Other conflicts",
   "Conflict sent":
-    "Choose a free room or time and the change goes into the schedule at once. If you cannot, send the conflict to an administrator.",
+    "Choose a free room or time and the change goes into the schedule at once. If you cannot, send the conflict to a planner.",
   "Conflict draft":
     "You can save the draft, but not publish it until the conflict is gone.",
   "Conflicts with requests":
@@ -201,15 +201,20 @@ export const en = {
   "Same class twice":
     "The chosen drafts change the same class. Publish them one by one.",
   Shared: "Shared",
-  "Staff code": "Staff code",
+  "Staff code": "Staff or planner code",
   "Staff code hint":
-    "Everybody shares this timetable, so only staff change classes. The timetable administrator gives you the code. You enter it once.",
+    "Everybody shares this timetable, so only staff change classes. Enter the staff code once. A planner code also lets you arrange and publish the whole timetable.",
   "Staff code needed": "Only staff with a confirmed code change classes.",
   "Wrong staff code": "This code is not correct.",
   Confirm: "Confirm",
   "Not saved": "Not saved",
   "Invalid change": "The server did not accept these details. Check the form.",
-  "Send to administrator": "Send to administrator",
+  Planner: "Planner",
+  "My classes": "My classes",
+  "Whole timetable": "Whole timetable",
+  "Enter a code": "Enter a code",
+  "Planner code needed": "Only a planner arranges the whole timetable.",
+  "Send to administrator": "Send to planner",
   "Publish change": "Publish change",
   "Free rooms": "Free rooms",
   "Free times": "Free times",
@@ -253,7 +258,7 @@ export const en = {
   "Name problem": 'This name is empty, already used, or contains < > & " \\.',
   "Empty week": "There are no classes to copy in this week.",
   "Series problem":
-    "This series includes classes of another lecturer. Ask an administrator to change it.",
+    "This series includes classes of another lecturer. Ask a planner to change it.",
   "Nothing changed": "Change at least one field before saving.",
   "Scroll through a day": "Scroll through a day",
   "Start in the right room": "Start in the right room",

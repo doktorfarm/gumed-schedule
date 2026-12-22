@@ -119,7 +119,7 @@ try {
   await danger.first().waitFor();
   assert.match(await live.innerText(), /Wspólne: .*dr Marek Nowak/);
   const send = p.locator("dialog[open] form .primary");
-  assert.equal(await send.innerText(), "Wyślij do administratora");
+  assert.equal(await send.innerText(), "Wyślij do planisty");
   // One press fills in a free time, and the conflict is gone.
   await live.locator(".free").last().locator("button").first().click();
   await live.getByText("Brak konfliktów").waitFor();

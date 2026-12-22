@@ -30,13 +30,15 @@ Pracownik zmienia własne zajęcia bez zatwierdzania: zmiana bez konfliktu od ra
 
 Wszystkie konta widzą jeden plan z serwera (cloud.ts, supabase/migrations). Role demo mają własny plan w przeglądarce i nigdy nie zapisują na serwerze. Zmiany innych osób pojawiają się w ciągu około 20 sekund albo po powrocie do karty. Bez połączenia widać kopię z ostatniej wizyty, ale nie można nic zmienić.
 
-Serwer sam sprawdza konflikty, właściciela zajęć i to, czy zmiana nie opiera się na starym planie, więc dwie osoby nie zajmą tej samej sali. Reguły konfliktów są w conflicts.ts i w migracji: zmieniaj je razem. Konto pracownika zmienia plan dopiero po podaniu kodu pracownika. Kod ustawia się w bazie, zapisany jest tylko jego skrót:
+Serwer sam sprawdza konflikty, właściciela zajęć i to, czy zmiana nie opiera się na starym planie, więc dwie osoby nie zajmą tej samej sali. Reguły konfliktów są w conflicts.ts i w migracji: zmieniaj je razem. Konto pracownika zmienia własne zajęcia dopiero po podaniu kodu pracownika. Kody ustawia się w bazie, zapisane są tylko ich skróty:
 
 ```sql
-insert into private.staff_code (hash)
-values (sha256(convert_to('KOD-WIELKIMI-LITERAMI', 'UTF8')))
-on conflict (id) do update set hash = excluded.hash;
+insert into private.staff_code (kind, hash)
+values ('staff', sha256(convert_to('KOD-WIELKIMI-LITERAMI', 'UTF8')))
+on conflict (kind) do update set hash = excluded.hash;
 ```
+
+Drugi kod, `'planner'`, nadaje pracownikowi rolę planisty. Planista to nadal pracownik z własnymi zajęciami, ale przełącza się między „Moje zajęcia” i „Cały plan”. W całym planie zmienia zajęcia wszystkich, zapisuje szkice i sam je publikuje. Rolę odbiera się w bazie: `update public.profiles set planner = false where id = '…';`. Zmiana kodu nie odbiera roli nikomu, kto już go podał.
 
 Administratora też wyznacza się w bazie: `update public.profiles set role = 2 where id = '…';`. Pusty plan wypełnia `node supabase/seed.mjs RRRR-MM-DD`.
 

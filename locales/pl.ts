@@ -194,7 +194,7 @@ export const pl: Record<TextKey, string> = {
   "Has conflict": "Konflikt w planie",
   "More conflicts": "Pozostałe konflikty",
   "Conflict sent":
-    "Wybierz wolną salę lub termin, a zmiana wejdzie do planu od razu. Jeśli nie możesz, wyślij konflikt do administratora.",
+    "Wybierz wolną salę lub termin, a zmiana wejdzie do planu od razu. Jeśli nie możesz, wyślij konflikt do planisty.",
   "Conflict draft":
     "Szkic zapiszesz, ale nie opublikujesz go, dopóki konflikt nie zniknie.",
   "Conflicts with requests":
@@ -202,16 +202,21 @@ export const pl: Record<TextKey, string> = {
   "Same class twice":
     "Wybrane szkice zmieniają te same zajęcia. Opublikuj je osobno.",
   Shared: "Wspólne",
-  "Staff code": "Kod pracownika",
+  "Staff code": "Kod pracownika lub planisty",
   "Staff code hint":
-    "Plan jest wspólny dla wszystkich, więc zajęcia zmieniają tylko pracownicy. Kod dostaniesz od administratora planu. Podajesz go raz.",
+    "Plan jest wspólny dla wszystkich, więc zajęcia zmieniają tylko pracownicy. Podaj raz kod pracownika. Kod planisty pozwala też układać i publikować cały plan.",
   "Staff code needed":
     "Zajęcia zmieniają tylko pracownicy z potwierdzonym kodem.",
   "Wrong staff code": "Ten kod jest nieprawidłowy.",
   Confirm: "Potwierdź",
   "Not saved": "Nie zapisano",
   "Invalid change": "Serwer nie przyjął tych danych. Sprawdź pola formularza.",
-  "Send to administrator": "Wyślij do administratora",
+  Planner: "Planista",
+  "My classes": "Moje zajęcia",
+  "Whole timetable": "Cały plan",
+  "Enter a code": "Wpisz kod",
+  "Planner code needed": "Cały plan układa tylko planista.",
+  "Send to administrator": "Wyślij do planisty",
   "Publish change": "Opublikuj zmianę",
   "Free rooms": "Wolne sale",
   "Free times": "Wolne terminy",
@@ -256,7 +261,7 @@ export const pl: Record<TextKey, string> = {
     'Nazwa jest pusta, już istnieje albo zawiera znak < > & " \\.',
   "Empty week": "W tym tygodniu nie ma zajęć do skopiowania.",
   "Series problem":
-    "Seria obejmuje zajęcia innego prowadzącego. O zmianę poproś administratora.",
+    "Seria obejmuje zajęcia innego prowadzącego. O zmianę poproś planistę.",
   "Nothing changed": "Przed zapisaniem zmień co najmniej jedno pole.",
   "Scroll through a day": "Przewiń dzień zajęć",
   "Start in the right room": "Zacznij od właściwej sali",

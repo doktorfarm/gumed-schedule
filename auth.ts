@@ -15,6 +15,8 @@ export interface Account {
   role: 0 | 1 | 2;
   /** Gave the staff code, so may change classes. */
   verified?: boolean;
+  /** Gave the planner code, so arranges and publishes the whole timetable. */
+  planner?: boolean;
   group: string;
   teacher: string;
   photo?: string;
@@ -118,7 +120,7 @@ export async function rest(path: string, method = "GET", body?: object) {
   const text = await answer.text();
   return { email: session.user.email || "", data: text && JSON.parse(text) };
 }
-const columns = "select=id,name,role,verified,group,teacher,photo";
+const columns = "select=id,name,role,verified,planner,group,teacher,photo";
 function keep(rows: Row[], email: string): Account {
   if (!rows[0]) throw new AuthError("Session ended");
   const account = { ...rows[0], photo: rows[0].photo || undefined, email };

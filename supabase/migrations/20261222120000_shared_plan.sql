@@ -7,7 +7,10 @@ alter table public.profiles drop constraint profiles_role_check;
 alter table public.profiles
   add constraint profiles_role_check check (role in (0, 1, 2)),
   -- True once the person has given the staff code.
-  add column verified boolean not null default false;
+  add column verified boolean not null default false,
+  -- True once an employee has given the planner code: this person arranges the
+  -- whole timetable and publishes it without anybody else.
+  add column planner boolean not null default false;
 
 create table public.lessons (
   id bigint primary key,
@@ -60,20 +63,21 @@ insert into public.plan default values;
 -- Not reachable through the API.
 create schema private;
 create table private.staff_code (
-  id boolean primary key default true check (id),
-  hash bytea not null
+  kind text primary key check (kind in ('staff', 'planner')),
+  hash bytea not null unique
 );
 
-create function private.is_admin() returns boolean
+create function private.is_planner() returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
-    select from public.profiles where id = (select auth.uid()) and role = 2
+    select from public.profiles
+    where id = (select auth.uid()) and (role = 2 or role = 1 and planner)
   );
 $$;
 revoke all on schema private from public;
-revoke execute on function private.is_admin() from public;
+revoke execute on function private.is_planner() from public;
 grant usage on schema private to authenticated;
-grant execute on function private.is_admin() to authenticated;
+grant execute on function private.is_planner() to authenticated;
 
 alter table public.lessons enable row level security;
 alter table public.changes enable row level security;
@@ -87,9 +91,9 @@ create policy "Signed-in people read the changes" on public.changes
   for select to authenticated using (true);
 create policy "Signed-in people read the settings" on public.plan
   for select to authenticated using (true);
-create policy "Own requests, or all for an administrator" on public.requests
+create policy "Own requests, or all for a planner" on public.requests
   for select to authenticated
-  using (sent_by = (select auth.uid()) or (select private.is_admin()));
+  using (sent_by = (select auth.uid()) or (select private.is_planner()));
 create policy "Own choices are readable" on public.choices
   for select to authenticated using (id = (select auth.uid()));
 create policy "Own choices are created" on public.choices
@@ -161,14 +165,17 @@ end $$;
 
 create function public.confirm_staff(code text) returns void
 language plpgsql security definer set search_path = '' as $$
-begin
-  if not exists (
-    select from private.staff_code
+declare
+  given text := (
+    select kind from private.staff_code
     where hash = sha256(convert_to(upper(trim(code)), 'UTF8'))
-  ) then
+  );
+begin
+  if given is null then
     raise exception 'Wrong staff code';
   end if;
-  update public.profiles set verified = true
+  update public.profiles
+  set verified = true, planner = planner or given = 'planner'
   where id = (select auth.uid()) and role = 1;
 end $$;
 
@@ -346,14 +353,22 @@ begin
 end $$;
 
 /* Sends changes. Staff change their own classes at once unless something
-   overlaps; an administrator's changes are drafts. */
-create function public.propose(given jsonb) returns bigint
+   overlaps. A planner does the same with own classes, and saves drafts when
+   arranging the whole timetable. */
+create function public.propose(given jsonb, draft boolean default false)
+returns bigint
 language plpgsql security definer set search_path = '' as $$
 declare
   me public.profiles := private.staff();
   clean jsonb;
   request bigint;
 begin
+  if draft then
+    if not private.is_planner() then
+      raise exception 'Planner code needed';
+    end if;
+    me.role := 2;
+  end if;
   if jsonb_typeof(given) is distinct from 'array'
     or jsonb_array_length(given) not between 1 and 400 then
     raise exception 'Invalid change';
@@ -394,6 +409,7 @@ declare
   r public.requests;
   back jsonb;
 begin
+  if private.is_planner() then me.role := 2; end if;
   perform from public.plan for update;
   select * into r from public.requests
   where id = request and (sent_by = me.id or me.role = 2);
@@ -442,7 +458,7 @@ begin
   return request;
 end $$;
 
--- Only an administrator: joining drafts, held classes and shared settings.
+-- Only a planner or an administrator: joining drafts, held classes and shared settings.
 create function public.merge_drafts(requests bigint[]) returns bigint
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -450,7 +466,7 @@ declare
   joined jsonb;
   request bigint;
 begin
-  if me.role <> 2 then raise exception 'Staff code needed'; end if;
+  if not private.is_planner() then raise exception 'Planner code needed'; end if;
   perform from public.plan for update;
   select jsonb_agg(x order by r.id desc, n) into joined
   from public.requests r,
@@ -474,7 +490,7 @@ end $$;
 create function public.complete_class(lesson bigint) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  if not private.is_admin() then raise exception 'Staff code needed'; end if;
+  if not private.is_planner() then raise exception 'Planner code needed'; end if;
   perform from public.plan for update;
   update public.lessons set data = data || '{"done": true}' where id = lesson;
   update public.plan set version = version + 1 where id;
@@ -483,7 +499,7 @@ end $$;
 create function public.save_settings(given jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  if not private.is_admin() then raise exception 'Staff code needed'; end if;
+  if not private.is_planner() then raise exception 'Planner code needed'; end if;
   if jsonb_typeof(given) is distinct from 'object'
     or length(given::text) > 200000 then
     raise exception 'Invalid change';
@@ -493,16 +509,16 @@ end $$;
 
 -- Functions are open to everybody by default, so close them first.
 revoke execute on all functions in schema private from public;
-grant execute on function private.is_admin() to authenticated;
+grant execute on function private.is_planner() to authenticated;
 revoke execute on function public.campus(bigint),
   public.save_choices(jsonb, integer, jsonb, boolean),
-  public.confirm_staff(text), public.propose(jsonb),
+  public.confirm_staff(text), public.propose(jsonb, boolean),
   public.decide(bigint, text), public.merge_drafts(bigint[]),
   public.complete_class(bigint), public.save_settings(jsonb)
   from public, anon;
 grant execute on function public.campus(bigint),
   public.save_choices(jsonb, integer, jsonb, boolean),
-  public.confirm_staff(text), public.propose(jsonb),
+  public.confirm_staff(text), public.propose(jsonb, boolean),
   public.decide(bigint, text), public.merge_drafts(bigint[]),
   public.complete_class(bigint), public.save_settings(jsonb)
   to authenticated;

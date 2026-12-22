@@ -20,7 +20,13 @@ import {
   seed,
 } from "./demo";
 import { Requests } from "./versions";
-import { AuthError, closeSession, current, refresh } from "./auth";
+import {
+  AuthError,
+  closeSession,
+  current,
+  refresh,
+  type Account,
+} from "./auth";
 import { Avatar, Overview, Settings } from "./profile";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
@@ -144,13 +150,20 @@ const root = $("#app");
 const appRoot = createRoot(root),
   modalRoot = createRoot(dialog);
 
+/** An employee who is also a planner sees own classes or the whole timetable. */
+const roleOf = (person: Account | null) =>
+  person
+    ? person.planner && localStorage.getItem("gumed-scope") !== "own"
+      ? 2
+      : person.role
+    : Number(sessionStorage.demo);
 let today = now().slice(0, 10);
 // An own account shares one plan on the server; the demo keeps its own here.
 let account = current(),
   db: CampusData = account
     ? cloud.cached(account.id) || cloud.empty()
     : store.read() || seed(today),
-  role: number = account?.role ?? Number(sessionStorage.demo),
+  role: number = roleOf(account),
   page = role === 2 ? "Calendar" : "Home",
   day = today,
   mode = "Week",
@@ -602,7 +615,7 @@ function Shell() {
             <span>
               {person()}
               <small>
-                {t(roles[role])}
+                {t(title())}
                 {account ? "" : " (demo)"}
               </small>
             </span>
@@ -1207,6 +1220,7 @@ function Calendar() {
   ];
   return (
     <article className="panel calendar">
+      <Scope />
       <div className="between">
         <h2>{period()}</h2>
         <Controls />
@@ -1795,8 +1809,11 @@ async function confirmCode(form: HTMLFormElement, code: string) {
   sending = true;
   try {
     await cloud.confirmStaff(code);
+    const planned = account?.planner;
     account = (await refresh()) || account;
-    afterCode();
+    // A new planner starts with the whole timetable.
+    if (account?.planner && !planned) dispatch("scope:all");
+    else afterCode();
   } catch (error) {
     fail(form, t(error instanceof AuthError ? error.message : "Server error"));
   } finally {
@@ -2090,7 +2107,7 @@ function proposed(form: HTMLFormElement): Change[] | null {
 }
 const proposeChanges = (items: Change[], form: HTMLFormElement) =>
   send(
-    () => cloud.propose(items),
+    () => cloud.propose(items, role === 2),
     (i) => {
       selected = [];
       page = "Requests";
@@ -2461,6 +2478,29 @@ function Campus() {
     </div>
   );
 }
+const title = () => (account?.planner ? "Planner" : roles[role]);
+function Scope() {
+  if (!account?.planner) return null;
+  return (
+    <div className="switch scope">
+      {[
+        ["own", "My classes"],
+        ["all", "Whole timetable"],
+      ].map(([scope, label]) => (
+        <button
+          type="button"
+          key={scope}
+          data-a={"scope:" + scope}
+          aria-pressed={(role === 2) === (scope === "all")}
+          className={(role === 2) === (scope === "all") ? "active" : ""}
+          onClick={() => dispatch("scope:" + scope)}
+        >
+          {t(label)}
+        </button>
+      ))}
+    </div>
+  );
+}
 /** Who is signed in, above both parts of the profile. */
 function Person() {
   return (
@@ -2470,7 +2510,7 @@ function Person() {
         <h2>{person()}</h2>
         <p>
           {[
-            t(roles[role]),
+            t(title()),
             role === 0
               ? tn(programOf({ group: studentGroup() })) +
                 ", " +
@@ -2488,6 +2528,9 @@ function Person() {
       </div>
       <div className="flex">
         {account ? "" : btn("accounts", t("Change role"), "outline")}
+        {account?.role === 1 && !account.planner
+          ? btn("code", t("Enter a code"), "outline")
+          : ""}
         {btn("logout", t("Logout"), "outline")}
       </div>
       <div className="switch">
@@ -2631,6 +2674,7 @@ function Preferences() {
           tn={tn}
           changed={(next) => {
             account = next;
+            role = roleOf(account);
             render();
           }}
           removed={() => {
@@ -3129,6 +3173,17 @@ function dispatch(action: string) {
           ),
         ),
       );
+    case "code":
+      return staffCode(() => finish());
+    case "scope":
+      if (!account?.planner) return;
+      localStorage.setItem("gumed-scope", v);
+      role = roleOf(account);
+      dialog.close();
+      filters = {};
+      selected = [];
+      page = "Calendar";
+      break;
     case "role": {
       if (account) return;
       const next = demoSession(v).role;
@@ -3620,6 +3675,7 @@ if (account)
     if (!next) return dispatch("logout");
     if (JSON.stringify(next) === JSON.stringify(account)) return;
     account = next;
+    role = roleOf(account);
     // An open form keeps what the person is typing.
     if (!dialog.open && !document.querySelector("#details")) render();
   });

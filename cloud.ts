@@ -85,9 +85,9 @@ export async function load(
 }
 export const choose = ({ joined, read, seen, muted }: Choices) =>
   call("save_choices", { joined, read, seen, muted: !!muted });
-/** Sends changes and answers with the number of the request. */
-export const propose = (items: Change[]): Promise<number> =>
-  call("propose", { given: items });
+/** Sends changes, or saves a draft, and answers with the request's number. */
+export const propose = (items: Change[], draft: boolean): Promise<number> =>
+  call("propose", { given: items, draft });
 export const decide = (
   request: number,
   step: "publish" | "reject" | "withdraw" | "undo",
