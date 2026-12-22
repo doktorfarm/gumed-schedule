@@ -1,0 +1,288 @@
+import { launch } from "./browser.mjs";
+import { accountServer, staffCode } from "./lib/supabase.mjs";
+import { seed } from "../demo.ts";
+import assert from "node:assert/strict";
+// The shared plan: first the rules of the database, then two devices.
+const now = "2026-12-22T07:15Z";
+const lessons = seed("2026-12-22").events;
+const server = accountServer({ now, lessons });
+const db = await server.open();
+const person = async (n, role, teacher = "") => {
+  const id = "00000000-0000-4000-8000-00000000000" + n;
+  await db.query("insert into auth.users values ($1, $2, $3)", [
+    id,
+    n + "@example.com",
+    JSON.stringify({ name: "Osoba " + n, role, teacher, group: "M2/A/1" }),
+  ]);
+  return id;
+};
+const student = await person(1, 0),
+  nowak = await person(2, 1, "Dr. Marek Nowak"),
+  lis = await person(3, 1, "Dr. Julia Lis"),
+  admin = await person(4, 1);
+await db.query("update public.profiles set role = 2 where id = $1", [admin]);
+const rpc = async (id, name, args = {}) => {
+  const keys = Object.keys(args);
+  const [row] = await server.as(
+    id,
+    `select public.${name}(${keys.map((k, i) => `${k} => $${i + 1}`)}) as x`,
+    Object.values(args).map((x) =>
+      x && typeof x === "object" && name !== "merge_drafts"
+        ? JSON.stringify(x)
+        : x,
+    ),
+  );
+  return row.x;
+};
+const plan = (id) => rpc(id, "campus");
+const propose = (id, ...items) => rpc(id, "propose", { given: items });
+const decide = (id, request, step) => rpc(id, "decide", { request, step });
+const status = async (id, request) =>
+  (await plan(id)).jobs.find((j) => j.id === request)?.status;
+const refused = (work, message) => assert.rejects(work, { message });
+const lesson = (x) => ({
+  id: 5000,
+  name: "Nowe",
+  date: "2026-12-23",
+  start: "19:00",
+  end: "20:00",
+  place: "Library",
+  teacher: "Dr. Marek Nowak",
+  group: "M3",
+  type: "Lecture",
+  async: false,
+  ...x,
+});
+const change = (after, before = null) => ({ before, after, reason: "Test" });
+
+// Nobody reads or writes without an account, and tables take no direct writes.
+await assert.rejects(server.as(null, "select * from public.lessons"));
+await assert.rejects(rpc(null, "campus"));
+for (const sql of [
+  "update public.lessons set data = '{}'",
+  "delete from public.changes",
+  "select author from public.changes",
+  "insert into public.requests (items, status, author, sent_by, who) values ('[]', 'Approved', 2, auth.uid(), 'x')",
+  "update public.profiles set verified = true",
+  "update public.profiles set role = 2",
+  "select * from private.staff_code",
+  "select private.publish(1, null)",
+])
+  await assert.rejects(server.as(lis, sql), { code: "42501" }, sql);
+// Without the code an employee only reads; a student never gets further.
+await refused(propose(nowak, change(lesson())), "Staff code needed");
+await refused(
+  rpc(nowak, "confirm_staff", { code: "guess" }),
+  "Wrong staff code",
+);
+for (const id of [nowak, lis, student])
+  await rpc(id, "confirm_staff", { code: " " + staffCode.toLowerCase() });
+await refused(propose(student, change(lesson())), "Staff code needed");
+await refused(rpc(nowak, "save_settings", { given: {} }), "Staff code needed");
+await refused(rpc(nowak, "complete_class", { lesson: 1 }), "Staff code needed");
+
+// A free slot goes in at once and everybody is told; the author can undo it.
+const first = await propose(nowak, change(lesson()));
+let seen = await plan(student);
+assert.equal(seen.events.find((e) => e.id === 5000).revision, 1);
+assert.equal(seen.changes[0].after.name, "Nowe");
+assert.deepEqual(seen.jobs, []);
+assert.equal(await rpc(student, "campus", { known: seen.version }), null);
+assert.equal(await status(lis, first), undefined);
+await refused(decide(lis, first, "undo"), "Outdated");
+// The same slot is taken now, also for a person who has not seen it yet.
+const second = await propose(
+  lis,
+  change(lesson({ id: 5001, teacher: "Dr. Julia Lis", group: "M5" })),
+);
+assert.equal(await status(lis, second), "Pending");
+await refused(decide(lis, second, "publish"), "Has conflict");
+await refused(decide(nowak, second, "withdraw"), "Outdated");
+await decide(nowak, first, "undo");
+assert.equal(
+  (await plan(student)).events.find((e) => e.id === 5000).cancelled,
+  true,
+);
+await decide(lis, second, "publish");
+assert.equal(await status(admin, second), "Approved");
+await refused(decide(nowak, first, "undo"), "Outdated");
+// Other lecturers' classes, old copies, reused numbers and bad values.
+const foreign = lessons.find((e) => e.teacher === "Dr. Julia Lis");
+await refused(
+  propose(nowak, change({ ...foreign, start: "07:00" }, foreign)),
+  "Series problem",
+);
+await refused(
+  propose(lis, change({ ...foreign, notes: "x" }, { ...foreign, notes: "y" })),
+  "Outdated",
+);
+await refused(propose(lis, change(foreign)), "Outdated");
+for (const bad of [
+  { url: "javascript:alert(1)" },
+  { registration: "javascript:alert(1)" },
+  { date: "2026-02-31" },
+  { start: "20:00" },
+  { name: "" },
+  { extra: [{}] },
+  { id: "1" },
+])
+  await refused(
+    propose(nowak, change(lesson({ id: 5002, ...bad }))),
+    "Invalid change",
+  );
+// Two people save the same free room at the same moment: one gets it.
+const race = await Promise.all([
+  propose(nowak, change(lesson({ id: 5003, start: "06:00", end: "07:00" }))),
+  propose(
+    lis,
+    change(
+      lesson({
+        id: 5004,
+        start: "06:30",
+        end: "07:30",
+        teacher: "Dr. Julia Lis",
+        group: "M6",
+      }),
+    ),
+  ),
+]);
+assert.deepEqual(
+  [await status(nowak, race[0]), await status(lis, race[1])].sort(),
+  ["Approved", "Pending"],
+);
+// The administrator sees all requests, saves drafts and publishes them.
+const drafts = [];
+for (const [i, date] of ["2027-03-01", "2027-03-02"].entries())
+  drafts.push(await propose(admin, change(lesson({ id: 5010 + i, date }))));
+const merged = await rpc(admin, "merge_drafts", { requests: drafts });
+await decide(admin, merged, "publish");
+assert.equal((await plan(admin)).jobs[0].items.length, 2);
+await decide(admin, race[1], "reject");
+assert.equal(await status(lis, race[1]), "Rejected");
+await rpc(admin, "complete_class", { lesson: 5010 });
+await rpc(admin, "save_settings", { given: { terms: [] } });
+assert.deepEqual((await plan(student)).settings, { terms: [] });
+// Choices are private; removing an account takes its requests along.
+const mine = { joined: [7], read: 2, seen: [], muted: false };
+await rpc(student, "save_choices", mine);
+assert.deepEqual((await plan(student)).choices, mine);
+assert.equal((await plan(nowak)).choices, null);
+await rpc(lis, "delete_own_account");
+assert.ok(!(await plan(admin)).jobs.some((j) => j.by === lis));
+assert.ok((await plan(admin)).events.some((e) => e.id === 5001));
+
+const b = await launch();
+try {
+  const errors = [];
+  const device = async (name, email, role) => {
+    const context = await b.newContext({
+      reducedMotion: "reduce",
+      locale: "pl-PL",
+    });
+    await server.serve(context);
+    const p = await context.newPage();
+    p.setDefaultTimeout(12000);
+    p.on("pageerror", (e) => errors.push(e.message));
+    await p.clock.setFixedTime(new Date(now));
+    await p.goto(process.env.TEST_URL + "#signup");
+    await p.fill("[name=name]", name);
+    await p.fill("[name=email]", email);
+    await p.fill("[name=password]", "long-enough");
+    await p.locator("[name=role]").nth(role).check();
+    if (role) await p.selectOption("[name=teacher]", "Dr. Marek Nowak");
+    else await p.selectOption("[name=group]", "M2/A/1");
+    await p.click(".enter");
+    await p.waitForSelector(".workspace");
+    return p;
+  };
+  const click = (p, a) => p.locator(`[data-a="${a}"]:visible`).first().click();
+  const newest = (p) =>
+    p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  const teacher = await device("Marek", "marek@example.com", 1),
+    pupil = await device("Ola", "ola@example.com", 0);
+  const set = (name, value) =>
+    teacher.fill(`dialog[open] [name="${name}"]`, value);
+  const send = teacher.locator("dialog[open] form > .primary");
+  // The code is asked for once, right where it is needed.
+  await click(teacher, "Calendar");
+  await teacher.locator(".event:visible").first().waitFor();
+  await click(teacher, "new");
+  await set("Staff code", "nope");
+  await send.click();
+  await teacher.getByText("Ten kod jest nieprawidłowy").waitFor();
+  await set("Staff code", staffCode);
+  await send.click();
+  await set("Name", "Wspólne zajęcia");
+  await set("Date", "2026-12-24");
+  await set("From", "17:30");
+  await set("To", "18:30");
+  await set("Reason", "Test");
+  assert.equal(await send.innerText(), "Opublikuj zmianę");
+  await send.click();
+  await teacher.getByText("Zmiana jest już w planie").waitFor();
+  // The student sees it on another device, in the plan and as a notification.
+  await click(pupil, "Notifications");
+  await newest(pupil);
+  await pupil.locator(".note", { hasText: "Wspólne zajęcia" }).waitFor();
+  await click(pupil, "Calendar");
+  await pupil.locator(".event", { hasText: "Wspólne zajęcia" }).waitFor();
+  // Taken back there, cancelled here.
+  await click(teacher, "undo:0");
+  await teacher.getByText("Cofnięto").first().waitFor();
+  await click(pupil, "Notifications");
+  await newest(pupil);
+  await pupil.waitForFunction(() =>
+    document.querySelector(".note")?.innerText.includes("Odwołan"),
+  );
+  await click(pupil, "note:0");
+  await pupil.getByText("Powód: Cofnięto zmianę").waitFor();
+  await click(pupil, "close");
+  // An elective follows the person to another device.
+  await click(pupil, "Profile");
+  await click(pupil, "electives");
+  await pupil.locator('[data-a^="join:"]').first().click();
+  const id = [...server.users.values()].at(-1).id;
+  for (let i = 0; i < 40 && !(await plan(id)).choices?.joined.length; i++)
+    await pupil.waitForTimeout(100);
+  assert.equal((await plan(id)).choices.joined.length, 1);
+  // Without a connection the form stays open and says so.
+  await click(teacher, "new");
+  await set("Name", "Bez sieci");
+  await set("Date", "2026-12-24");
+  await set("From", "17:30");
+  await set("To", "18:30");
+  await set("Reason", "Test");
+  server.offline = true;
+  await send.click();
+  await teacher.getByText("Brak połączenia z serwerem").waitFor();
+  server.offline = false;
+  await send.click();
+  await teacher.getByText("Zmiana jest już w planie").waitFor();
+  await click(teacher, "close");
+  // The demo stays in its own browser and never reaches the shared plan.
+  const count = (await plan(student)).events.length;
+  await click(teacher, "Profile");
+  await click(teacher, "logout");
+  await teacher.waitForSelector(".landing");
+  assert.equal(
+    await teacher.evaluate(() => localStorage.getItem("gumed-plan")),
+    null,
+  );
+  await teacher.evaluate(() => (sessionStorage.demo = "1"));
+  await teacher.goto(process.env.TEST_URL);
+  await teacher.reload();
+  await click(teacher, "Calendar");
+  await click(teacher, "new");
+  await set("Name", "Demo");
+  await set("Date", "2026-12-24");
+  await set("From", "17:30");
+  await set("To", "18:30");
+  await set("Reason", "Test");
+  await send.click();
+  await teacher.getByText("Zmiana jest już w planie").waitFor();
+  assert.equal((await plan(student)).events.length, count);
+  assert.deepEqual(errors, []);
+  console.log("Server rules, staff code, two devices, electives, offline OK");
+} finally {
+  await b.close();
+}

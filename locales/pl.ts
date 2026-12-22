@@ -85,7 +85,7 @@ export const pl: Record<TextKey, string> = {
   All: "Wszystkie",
   "Mark completed": "Oznacz jako zrealizowane",
   Close: "Zamknij",
-  Outdated: "Nieaktualne",
+  Outdated: "Te zajęcia zmieniły się w międzyczasie. Otwórz je ponownie.",
   Break: "Przerwa",
   Unread: "Nieprzeczytane",
   Logout: "Wyloguj się",
@@ -202,6 +202,15 @@ export const pl: Record<TextKey, string> = {
   "Same class twice":
     "Wybrane szkice zmieniają te same zajęcia. Opublikuj je osobno.",
   Shared: "Wspólne",
+  "Staff code": "Kod pracownika",
+  "Staff code hint":
+    "Plan jest wspólny dla wszystkich, więc zajęcia zmieniają tylko pracownicy. Kod dostaniesz od administratora planu. Podajesz go raz.",
+  "Staff code needed":
+    "Zajęcia zmieniają tylko pracownicy z potwierdzonym kodem.",
+  "Wrong staff code": "Ten kod jest nieprawidłowy.",
+  Confirm: "Potwierdź",
+  "Not saved": "Nie zapisano",
+  "Invalid change": "Serwer nie przyjął tych danych. Sprawdź pola formularza.",
   "Send to administrator": "Wyślij do administratora",
   "Publish change": "Opublikuj zmianę",
   "Free rooms": "Wolne sale",
@@ -291,7 +300,7 @@ export const pl: Record<TextKey, string> = {
   "Stay signed in": "Nie wylogowuj mnie",
   "One moment": "Chwileczkę…",
   "Account hint":
-    "Konto działa na każdym urządzeniu. Imię, e-mail, grupę i zdjęcie zapisujemy na serwerze Supabase we Frankfurcie. Plan, zmiany i fakultety zostają w tej przeglądarce. Zapomnianego hasła na razie nie da się odzyskać.",
+    "Konto działa na każdym urządzeniu. Imię, e-mail, grupę, zdjęcie, wybrane fakultety i zmiany w planie zapisujemy na serwerze Supabase we Frankfurcie. Plan jest wspólny dla wszystkich kont. Zapomnianego hasła na razie nie da się odzyskać.",
   "Or look around first": "Albo najpierw się rozejrzyj",
   "Email taken": "Konto z tym adresem już istnieje. Zaloguj się.",
   "Wrong sign in": "Zły e-mail lub hasło.",
@@ -329,7 +338,7 @@ export const pl: Record<TextKey, string> = {
   "Change password": "Zmień hasło",
   "Delete account": "Usuń konto",
   "Delete account hint":
-    "Usuwa konto z serwera razem z twoimi danymi i zdjęciem, a z tej przeglądarki wybrane fakultety.",
+    "Usuwa konto z serwera razem z twoimi danymi, zdjęciem i wybranymi fakultetami. Opublikowane zmiany zostają w planie.",
   "Delete for good": "Usuń na zawsze",
   "Your own account": "Własne konto",
   "Own account hint":
@@ -370,8 +379,8 @@ export const pl: Record<TextKey, string> = {
     "Nie udało się wysłać e-maila z potwierdzeniem. Spróbuj później.",
   "Too many attempts": "Za dużo prób. Odczekaj kilka minut.",
   "Same password": "Nowe hasło musi różnić się od obecnego.",
-  "No connection": "Brak połączenia z serwerem kont. Spróbuj za chwilę.",
-  "Server error": "Serwer kont nie przyjął tej operacji. Spróbuj później.",
+  "No connection": "Brak połączenia z serwerem. Spróbuj za chwilę.",
+  "Server error": "Serwer nie przyjął tej operacji. Spróbuj później.",
   "Session ended": "Sesja wygasła. Zaloguj się ponownie.",
   "Move hint":
     "Masz konto z tej przeglądarki? Zaloguj się tym samym e-mailem i hasłem, a przeniesiemy je na serwer.",

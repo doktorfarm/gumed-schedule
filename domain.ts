@@ -125,6 +125,8 @@ export type Change = {
 };
 export type Notice = Change & { stamp: number };
 export type Job = {
+  /** The number on the server; requests of the demo have none. */
+  id?: number;
   items: Change[];
   status: string;
   author?: number;

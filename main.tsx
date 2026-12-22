@@ -20,7 +20,7 @@ import {
   seed,
 } from "./demo";
 import { Requests } from "./versions";
-import { closeSession, current, refresh } from "./auth";
+import { AuthError, closeSession, current, refresh } from "./auth";
 import { Avatar, Overview, Settings } from "./profile";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
@@ -42,6 +42,7 @@ import {
   type Conflict,
 } from "./conflicts";
 import { ConflictCheck } from "./conflictCheck";
+import * as cloud from "./cloud";
 import {
   now,
   zone,
@@ -144,8 +145,11 @@ const appRoot = createRoot(root),
   modalRoot = createRoot(dialog);
 
 let today = now().slice(0, 10);
-let db: CampusData = store.read() || seed(today),
-  account = current(),
+// An own account shares one plan on the server; the demo keeps its own here.
+let account = current(),
+  db: CampusData = account
+    ? cloud.cached(account.id) || cloud.empty()
+    : store.read() || seed(today),
   role: number = account?.role ?? Number(sessionStorage.demo),
   page = role === 2 ? "Calendar" : "Home",
   day = today,
@@ -184,6 +188,8 @@ const catalogs: Record<string, string[]> = {
   subjects: [...new Set(db.events.map((e) => e.name))],
 };
 function loadCatalogs() {
+  for (const { name } of db.events)
+    if (!catalogs.subjects.includes(name)) catalogs.subjects.push(name);
   for (const [key, values] of Object.entries(db.catalogs || {}))
     if (catalogs[key])
       for (const x of values)
@@ -206,6 +212,11 @@ const own = () =>
 const muted = () => (account ? !!own()!.muted : !!db.muted?.[role]);
 const studentGroup = () => account?.group || db.studentGroup || "M2/A/1";
 function save() {
+  if (account) {
+    cloud.keep(account.id, db);
+    void saveChoices();
+    return;
+  }
   try {
     store.write(db);
   } catch (error) {
@@ -224,6 +235,85 @@ function save() {
     throw error;
   }
 }
+/** What the server knows about the choices of this person. */
+let choicesThere = account ? JSON.stringify(own()) : "";
+async function saveChoices() {
+  const mine = own(),
+    text = JSON.stringify(mine);
+  if (!mine || text === choicesThere) return;
+  const before = choicesThere;
+  choicesThere = text;
+  try {
+    await cloud.choose(mine);
+  } catch {
+    // Without a connection the next save or refresh tries again.
+    choicesThere = before;
+  }
+}
+/** Takes the newest plan; an open window waits, so nothing moves under it. */
+let syncing: Promise<void> | undefined;
+async function sync(force = false) {
+  if (!account || (!force && (dialog.open || document.hidden))) return;
+  await syncing?.catch(() => {});
+  syncing = (async () => {
+    await saveChoices();
+    if (!account || JSON.stringify(own()) !== choicesThere) return;
+    const before = choicesThere,
+      next = await cloud.load(account.id, loaded ? db.version : undefined);
+    // Chosen while the answer was on its way: the next round sends it first.
+    if (!next || JSON.stringify(own()) !== before) return;
+    if (!force && dialog.open) return;
+    db = next;
+    choicesThere = JSON.stringify(own());
+    loaded = true;
+    cloud.keep(account.id, db);
+    loadCatalogs();
+    selected = selected.filter((id) => get(id));
+    if (!force) render();
+  })();
+  try {
+    await syncing;
+  } finally {
+    syncing = undefined;
+  }
+}
+let loaded = false,
+  sending = false;
+/** Changes the shared plan; the server checks the rules once more. */
+async function send(
+  work: () => Promise<number | void>,
+  done: (request: number) => void = () => {},
+  form?: HTMLFormElement,
+) {
+  if (sending) return;
+  sending = true;
+  dialog.setAttribute("aria-busy", "true");
+  try {
+    const request = await work();
+    // It is saved; without the newest plan now, the next round brings it.
+    await sync(true).catch(() => {});
+    finish();
+    const i = db.jobs.findIndex((j) => j.id === request);
+    if (i >= 0) done(i);
+  } catch (error) {
+    const text = t(error instanceof AuthError ? error.message : "Server error");
+    // The plan may have changed meanwhile, so show it as it is now.
+    await sync(true).catch(() => {});
+    if (form?.isConnected) fail(form, text);
+    else {
+      render();
+      modal("Not saved", <p role="alert">{text}</p>);
+    }
+  } finally {
+    sending = false;
+    dialog.removeAttribute("aria-busy");
+  }
+}
+const decide = (j: Job, step: Parameters<typeof cloud.decide>[1]) =>
+  send(
+    () => cloud.decide(j.id!, step),
+    (i) => step === "publish" && jobPanel(i),
+  );
 save();
 const fmt = (
   d: string,
@@ -1507,6 +1597,11 @@ function mergeDrafts(ids: number[]) {
   const items = ids.flatMap((i) => db.jobs[i].items);
   if (new Set(items.map((x) => x.after.id)).size !== items.length)
     return modal("Conflicts", <p>{t("Same class twice")}</p>);
+  if (account)
+    return void send(
+      () => cloud.merge(ids.map((i) => db.jobs[i].id!)),
+      jobPanel,
+    );
   db.jobs = db.jobs.filter((_, i) => !ids.includes(i));
   db.jobs.unshift({ author: 2, status: "Draft", items });
   audit("Merge drafts", items.length);
@@ -1623,6 +1718,34 @@ function jobPanel(i: number) {
     </>,
   );
 }
+/** Anybody can choose "Employee", so the shared plan asks for a code once. */
+let afterCode = () => {};
+function staffCode(then: () => void) {
+  afterCode = then;
+  modal(
+    "Staff code",
+    <>
+      <p>{t("Staff code hint")}</p>
+      <form id="staffCode" className="form">
+        {field("Staff code", "", "text", { autoComplete: "off" })}
+        <button className="primary">{t("Confirm")}</button>
+      </form>
+    </>,
+  );
+}
+async function confirmCode(form: HTMLFormElement, code: string) {
+  if (sending) return;
+  sending = true;
+  try {
+    await cloud.confirmStaff(code);
+    account = (await refresh()) || account;
+    afterCode();
+  } catch (error) {
+    fail(form, t(error instanceof AuthError ? error.message : "Server error"));
+  } finally {
+    sending = false;
+  }
+}
 let editing: Lesson[] = [],
   copying = false;
 /** Opens the form the assistant filled in; it is sent only by the person. */
@@ -1637,6 +1760,8 @@ function editor(
   fields: Partial<Lesson> = {},
   weekly = 1,
 ) {
+  if (account?.role === 1 && !account.verified)
+    return staffCode(() => editor(ids, copy, target, fields, weekly));
   copying = copy;
   editing = ids.map(get).filter((x): x is Lesson => !!x);
   let e: Partial<Lesson> & {
@@ -1876,11 +2001,24 @@ function proposed(form: HTMLFormElement): Change[] | null {
     return { before: a, after, reason: v.Reason };
   });
 }
+const proposeChanges = (items: Change[], form: HTMLFormElement) =>
+  send(
+    () => cloud.propose(items),
+    (i) => {
+      selected = [];
+      page = "Requests";
+      render();
+      jobPanel(i);
+    },
+    form,
+  );
 function submit(ev: React.FormEvent) {
   const form = ev.target as HTMLFormElement;
   ev.preventDefault();
   const v = formValues(form),
     multi = editing.length > 1;
+  if (form.id === "staffCode")
+    return void confirmCode(form, v["Staff code"] || "");
   if (form.id === "term" && role === 2) {
     db.terms ??= [];
     if (
@@ -1893,6 +2031,7 @@ function submit(ev: React.FormEvent) {
     )
       return fail(form, t("Term problem"));
     db.terms.push({ name: v.Name, from: v.From, to: v.To });
+    if (account) return void send(() => cloud.configure(db));
     audit("Semester", v.Name);
     return finish();
   }
@@ -1925,12 +2064,14 @@ function submit(ev: React.FormEvent) {
       db.catalogs[k].push(name);
       catalogs[k].push(name);
     }
+    if (account) return void send(() => cloud.configure(db));
     audit("Resources", name);
     return finish();
   }
   if (form.id === "copyWeek") {
     const items = copiedWeek(form);
     if (!items.length) return fail(form, t("Empty week"));
+    if (account) return void proposeChanges(items, form);
     db.jobs.unshift({ items, author: 2, status: "Draft" });
     page = "Requests";
     finish();
@@ -1976,10 +2117,10 @@ function submit(ev: React.FormEvent) {
     )
   )
     return fail(form, t("Invalid time"));
+  if (account) return void proposeChanges(items, form);
   const job: Job = {
     items,
     author: role,
-    ...(account && { by: account.id }),
     who: person(),
     status: role === 1 ? "Pending" : "Draft",
   };
@@ -2400,8 +2541,6 @@ function Preferences() {
             render();
           }}
           removed={() => {
-            delete db.people?.[account!.id];
-            save();
             dispatch("logout");
           }}
         />
@@ -2412,11 +2551,15 @@ function Preferences() {
           {btn("register", t("Create an account"), "primary")}
         </article>
       )}
-      <article className="panel">
-        <h2>{t("Demo data")}</h2>
-        <p>{t("Demo data hint")}</p>
-        {btn("reset", t("Reset demo"), "outline")}
-      </article>
+      {account ? (
+        ""
+      ) : (
+        <article className="panel">
+          <h2>{t("Demo data")}</h2>
+          <p>{t("Demo data hint")}</p>
+          {btn("reset", t("Reset demo"), "outline")}
+        </article>
+      )}
     </div>
   );
 }
@@ -2759,6 +2902,7 @@ function dispatch(action: string) {
       return;
     case "logout":
     case "register":
+      if (account) cloud.forget();
       closeSession();
       history.replaceState(
         null,
@@ -2953,6 +3097,7 @@ function dispatch(action: string) {
       );
     case "done":
       if (!e) return;
+      if (account) return void send(() => cloud.complete(e.id));
       audit("Completed", e.name);
       db.events = db.events.map((x) => (x === e ? { ...e, done: true } : x));
       return finish();
@@ -3155,6 +3300,7 @@ function dispatch(action: string) {
     }
     case "reject":
       if (role !== 2 || !open(db.jobs[+v])) return;
+      if (account) return void decide(db.jobs[+v], "reject");
       audit("Rejected", db.jobs[+v].items[0].after.name);
       db.jobs[+v].status = "Rejected";
       return finish();
@@ -3162,12 +3308,14 @@ function dispatch(action: string) {
       const j = db.jobs[+v];
       if (!mayPublish(j)) return;
       if (blocked(j)) return jobPanel(+v);
+      if (account) return void decide(j, "publish");
       publish(j);
       return finish();
     }
     case "withdraw": {
       const j = db.jobs[+v];
       if (!j || !open(j) || !sentByMe(j)) return;
+      if (account) return void decide(j, "withdraw");
       j.status = "Withdrawn";
       return finish();
     }
@@ -3176,6 +3324,7 @@ function dispatch(action: string) {
       if (!mayUndo(j)) return;
       const items = reversed(j);
       if (conflictsOf(items, db.events).length) return jobPanel(+v);
+      if (account) return void decide(j, "undo");
       apply(items);
       audit("Change undone", j.items[0].after.name);
       j.status = "Undone";
@@ -3294,7 +3443,7 @@ function handleChange(ev: React.FormEvent) {
 }
 window.onstorage = (ev) => {
   // Language, theme and feedback also live in localStorage; ignore those.
-  if (ev.key !== null && ev.key !== "campus") return;
+  if (account || (ev.key !== null && ev.key !== "campus")) return;
   db = store.read() || seed(today);
   loadCatalogs();
   selected = selected.filter((id) => get(id));
@@ -3315,6 +3464,14 @@ if (account)
     // An open form keeps what the person is typing.
     if (!dialog.open && !document.querySelector("#details")) render();
   });
+// Changes of others arrive within half a minute, or on coming back to the tab.
+if (account) {
+  const newest = () => void sync().catch(() => {});
+  newest();
+  setInterval(newest, 20000);
+  document.addEventListener("visibilitychange", newest);
+  window.addEventListener("online", newest);
+}
 
 let tick = now();
 setInterval(() => {

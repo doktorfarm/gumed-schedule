@@ -84,7 +84,7 @@ export const en = {
   All: "All",
   "Mark completed": "Mark as completed",
   Close: "Close",
-  Outdated: "Outdated",
+  Outdated: "These classes have changed in the meantime. Open them again.",
   Break: "Break",
   Unread: "Unread",
   Logout: "Log out",
@@ -201,6 +201,14 @@ export const en = {
   "Same class twice":
     "The chosen drafts change the same class. Publish them one by one.",
   Shared: "Shared",
+  "Staff code": "Staff code",
+  "Staff code hint":
+    "Everybody shares this timetable, so only staff change classes. The timetable administrator gives you the code. You enter it once.",
+  "Staff code needed": "Only staff with a confirmed code change classes.",
+  "Wrong staff code": "This code is not correct.",
+  Confirm: "Confirm",
+  "Not saved": "Not saved",
+  "Invalid change": "The server did not accept these details. Check the form.",
   "Send to administrator": "Send to administrator",
   "Publish change": "Publish change",
   "Free rooms": "Free rooms",
@@ -291,7 +299,7 @@ export const en = {
   "Stay signed in": "Stay signed in",
   "One moment": "One moment…",
   "Account hint":
-    "The account works on every device. Your name, e-mail, group and picture are saved on a Supabase server in Frankfurt. The timetable, changes and electives stay in this browser. A forgotten password cannot be recovered yet.",
+    "The account works on every device. Your name, e-mail, group, picture, chosen electives and timetable changes are saved on a Supabase server in Frankfurt. All accounts share one timetable. A forgotten password cannot be recovered yet.",
   "Or look around first": "Or look around first",
   "Email taken": "An account with this e-mail already exists. Sign in instead.",
   "Wrong sign in": "Wrong e-mail or password.",
@@ -329,7 +337,7 @@ export const en = {
   "Change password": "Change password",
   "Delete account": "Delete account",
   "Delete account hint":
-    "Removes the account with your details and picture from the server, and your electives from this browser.",
+    "Removes the account from the server with your details, picture and chosen electives. Published changes stay in the timetable.",
   "Delete for good": "Delete for good",
   "Your own account": "Your own account",
   "Own account hint":

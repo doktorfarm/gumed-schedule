@@ -24,7 +24,21 @@ Polecenie `npm test` samo uruchamia serwer i wszystkie testy przeglądarkowe z k
 
 Reguły są w conflicts.ts: ta sama sala, ten sam prowadzący albo wspólna grupa w nakładających się godzinach. To stałe reguły, nie model AI, więc wynik jest natychmiastowy i zawsze taki sam. Formularz zajęć, formularz wypełniony przez asystenta, przeniesienie w kalendarzu i kopiowanie tygodnia sprawdzają konflikt po każdej zmianie pola. Przy konflikcie formularz podpowiada do trzech wolnych sal i terminów (8:00–20:00, do dwóch tygodni naprzód); jedno naciśnięcie wpisuje je do formularza. Pojemność sal nie jest znana, więc nie jest sprawdzana.
 
-Pracownik zmienia własne zajęcia bez zatwierdzania: zmiana bez konfliktu od razu wchodzi do planu i do powiadomień, a jej autor lub administrator może ją cofnąć. Zmiana z konfliktem czeka poza planem. Opublikuje ją autor albo administrator, gdy konflikt zniknie, a autor może ją też wycofać. Administrator zapisuje swoje zmiany jako szkice i publikuje je sam. Formularz ostrzega też o innych zmianach, które czekają na decyzję. Fakultety nie blokują grup, bo student wybiera je sam i dostaje ostrzeżenie przy dodawaniu do planu. Sprawdzany jest plan zapisany w tej przeglądarce.
+Pracownik zmienia własne zajęcia bez zatwierdzania: zmiana bez konfliktu od razu wchodzi do planu i do powiadomień, a jej autor lub administrator może ją cofnąć. Zmiana z konfliktem czeka poza planem. Opublikuje ją autor albo administrator, gdy konflikt zniknie, a autor może ją też wycofać. Administrator zapisuje swoje zmiany jako szkice i publikuje je sam. Formularz ostrzega też o innych zmianach, które czekają na decyzję. Fakultety nie blokują grup, bo student wybiera je sam i dostaje ostrzeżenie przy dodawaniu do planu.
+
+## Wspólny plan
+
+Wszystkie konta widzą jeden plan z serwera (cloud.ts, supabase/migrations). Role demo mają własny plan w przeglądarce i nigdy nie zapisują na serwerze. Zmiany innych osób pojawiają się w ciągu około 20 sekund albo po powrocie do karty. Bez połączenia widać kopię z ostatniej wizyty, ale nie można nic zmienić.
+
+Serwer sam sprawdza konflikty, właściciela zajęć i to, czy zmiana nie opiera się na starym planie, więc dwie osoby nie zajmą tej samej sali. Reguły konfliktów są w conflicts.ts i w migracji: zmieniaj je razem. Konto pracownika zmienia plan dopiero po podaniu kodu pracownika. Kod ustawia się w bazie, zapisany jest tylko jego skrót:
+
+```sql
+insert into private.staff_code (hash)
+values (sha256(convert_to('KOD-WIELKIMI-LITERAMI', 'UTF8')))
+on conflict (id) do update set hash = excluded.hash;
+```
+
+Administratora też wyznacza się w bazie: `update public.profiles set role = 2 where id = '…';`. Pusty plan wypełnia `node supabase/seed.mjs RRRR-MM-DD`.
 
 ## Kontrola przepływów
 
@@ -36,4 +50,4 @@ Każdy budynek ma jeden kolor we wszystkich widokach, a numer sali wygląda jak 
 
 ## Granice demonstracji
 
-Wszystkie widoki korzystają z React i TypeScript w trybie strict. Warstwa domenowa i zapis danych znajdują się w domain.ts, dane demonstracyjne w demo.ts, a teksty interfejsu w locales/pl.ts i locales/en.ts. Brak polskiego tekstu zatrzymuje kompilację. Polskie odpowiedniki nazw demonstracyjnych (zajęcia, budynki, kierunki) są w locales/names.ts; nazwy wpisane przez użytkownika pozostają bez zmian. Pliki locales/nb.ts, sv.ts, it.ts i de.ts są niepełne i nieużywane. Testy przeglądarkowe pozostają skryptami JavaScript. Dane są przechowywane lokalnie. Konta są na serwerze Supabase we Frankfurcie (auth.ts), więc działają na każdym urządzeniu. Klucz w auth.ts jest publiczny z założenia: reguły dostępu w supabase/migrations pozwalają każdemu czytać i zmieniać tylko własny profil. Konta założone wcześniej w przeglądarce przenoszą się przy pierwszym logowaniu tym samym e-mailem i hasłem. Plan, wnioski i wybrane fakultety nadal są lokalne i nie synchronizują się między urządzeniami. Brak odzyskiwania hasła, powiadomień push i e-mail. W Supabase trzeba wyłączyć „Confirm email” (Authentication, Sign In / Providers) albo podłączyć własny SMTP. Darmowy projekt zatrzymuje się po tygodniu bez użycia. Testy używają zastępczego serwera z tests/lib/supabase.mjs. Przed użyciem uczelnianym konieczne są serwerowe uprawnienia, transakcje, zweryfikowane dane i audyt dostępności.
+Wszystkie widoki korzystają z React i TypeScript w trybie strict. Warstwa domenowa i zapis danych znajdują się w domain.ts, dane demonstracyjne w demo.ts, a teksty interfejsu w locales/pl.ts i locales/en.ts. Brak polskiego tekstu zatrzymuje kompilację. Polskie odpowiedniki nazw demonstracyjnych (zajęcia, budynki, kierunki) są w locales/names.ts; nazwy wpisane przez użytkownika pozostają bez zmian. Pliki locales/nb.ts, sv.ts, it.ts i de.ts są niepełne i nieużywane. Testy przeglądarkowe pozostają skryptami JavaScript. Dane ról demo są przechowywane lokalnie. Konta są na serwerze Supabase we Frankfurcie (auth.ts), więc działają na każdym urządzeniu. Klucz w auth.ts jest publiczny z założenia: reguły dostępu w supabase/migrations pozwalają każdemu czytać i zmieniać tylko własny profil. Konta założone wcześniej w przeglądarce przenoszą się przy pierwszym logowaniu tym samym e-mailem i hasłem. Plan, zmiany i wybrane fakultety kont są wspólne na serwerze (sekcja Wspólny plan). Brak odzyskiwania hasła, powiadomień push i e-mail. W Supabase trzeba wyłączyć „Confirm email” (Authentication, Sign In / Providers) albo podłączyć własny SMTP. Darmowy projekt zatrzymuje się po tygodniu bez użycia. Testy używają zastępczego serwera z tests/lib/supabase.mjs, który uruchamia prawdziwe migracje w Postgresie w pamięci (PGlite). Przed użyciem uczelnianym konieczne są serwerowe uprawnienia, transakcje, zweryfikowane dane i audyt dostępności.

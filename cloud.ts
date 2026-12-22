@@ -1,0 +1,100 @@
+/* The timetable shared by everybody with an own account. It is read as a whole
+   when its version changes, and changed only by functions on the server, which
+   check the rules again (supabase/migrations). Demo roles never come here. */
+import { rest } from "./auth";
+import type { CampusData, Change } from "./domain";
+
+type Choices = { joined: (string | number)[]; read: number; seen: number[] } & {
+  muted?: boolean;
+};
+type Answer = Pick<CampusData, "events" | "changes" | "jobs"> & {
+  version: number;
+  settings: Pick<CampusData, "catalogs" | "terms" | "locations">;
+  choices: Choices | null;
+};
+const call = async (name: string, body: object) =>
+  (await rest("rpc/" + name, "POST", body)).data;
+
+const cache = "gumed-plan";
+export const empty = (): CampusData => ({
+  schema: 2,
+  events: [],
+  changes: [],
+  jobs: [],
+  joined: [],
+  read: [0, 0, 0],
+});
+/** The copy from the last visit opens the app without waiting. */
+export function cached(id: string): CampusData | null {
+  try {
+    const copy = JSON.parse(localStorage.getItem(cache) || "null");
+    return copy?.id === id ? copy.data : null;
+  } catch {
+    return null;
+  }
+}
+export function keep(id: string, data: CampusData) {
+  try {
+    localStorage.setItem(cache, JSON.stringify({ id, data }));
+  } catch {
+    // Without room for a copy the next visit only opens more slowly.
+  }
+}
+export const forget = () => localStorage.removeItem(cache);
+
+/** Electives chosen in this browser before the plan was shared. */
+function chosenHere(id: string): Choices | null {
+  try {
+    const old: CampusData = JSON.parse(localStorage.campus);
+    const mine = old.people?.[id];
+    if (!mine?.joined.length) return null;
+    // The shared plan has other numbers, so electives go by their names.
+    const names = mine.joined.map((x) =>
+      typeof x === "string" ? x : old.events.find((e) => e.id === x)?.name,
+    );
+    return {
+      joined: [...new Set(names)].filter((x) => x !== undefined),
+      read: 0,
+      seen: [],
+      muted: mine.muted,
+    };
+  } catch {
+    return null;
+  }
+}
+/** The newest plan, or null when the known one is still the newest. */
+export async function load(
+  id: string,
+  known?: number,
+): Promise<CampusData | null> {
+  const answer: Answer | null = await call("campus", { known: known ?? null });
+  if (!answer) return null;
+  const { events, changes, jobs, version, settings, choices } = answer;
+  let mine = choices || chosenHere(id);
+  if (mine && !choices) await choose(mine);
+  mine ||= { joined: [], read: 0, seen: [] };
+  return {
+    ...empty(),
+    ...settings,
+    events,
+    changes,
+    jobs,
+    version,
+    people: { [id]: mine },
+  };
+}
+export const choose = ({ joined, read, seen, muted }: Choices) =>
+  call("save_choices", { joined, read, seen, muted: !!muted });
+/** Sends changes and answers with the number of the request. */
+export const propose = (items: Change[]): Promise<number> =>
+  call("propose", { given: items });
+export const decide = (
+  request: number,
+  step: "publish" | "reject" | "withdraw" | "undo",
+): Promise<number> => call("decide", { request, step });
+export const merge = (requests: number[]): Promise<number> =>
+  call("merge_drafts", { requests });
+export const complete = (lesson: number) => call("complete_class", { lesson });
+export const configure = ({ catalogs, terms, locations }: CampusData) =>
+  call("save_settings", { given: { catalogs, terms, locations } });
+export const confirmStaff = (code: string) => call("confirm_staff", { code });
