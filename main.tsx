@@ -2192,6 +2192,12 @@ function staffCode(then: () => void) {
     "Staff code",
     <>
       <p>{t("Staff code hint")}</p>
+      {!account?.verified && (
+        <p>
+          {t("Lecturer in the timetable")}:{" "}
+          <strong>{tn(account?.teacher || "")}</strong>. {t("Lecturer check")}
+        </p>
+      )}
       <form id="staffCode" className="form">
         {field("Staff code", "", "text", { autoComplete: "off" })}
         <button className="primary">{t("Confirm")}</button>

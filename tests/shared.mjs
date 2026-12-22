@@ -71,12 +71,10 @@ for (const sql of [
   await assert.rejects(server.as(lis, sql), { code: "42501" }, sql);
 // Without the code an employee only reads; a student never gets further.
 await refused(propose(nowak, change(lesson())), "Staff code needed");
-await refused(
-  rpc(nowak, "confirm_staff", { code: "guess" }),
-  "Wrong staff code",
-);
+const give = (id, code) => rpc(id, "confirm_staff", { code });
+assert.equal(await give(nowak, "guess"), "Wrong staff code");
 for (const id of [nowak, lis, student])
-  await rpc(id, "confirm_staff", { code: " " + staffCode.toLowerCase() });
+  assert.equal(await give(id, " " + staffCode.toLowerCase()), null);
 await refused(propose(student, change(lesson())), "Staff code needed");
 await refused(
   rpc(nowak, "save_settings", { given: {} }),
@@ -199,6 +197,100 @@ await assert.rejects(
   server.as(nowak, "update public.profiles set planner = true"),
   { code: "42501" },
 );
+// The code settles whose classes an employee changes: nobody becomes another
+// lecturer afterwards, takes one that has an account, or hands a class over.
+const become = (id, teacher) =>
+  server.as(id, `update public.profiles set teacher = '${teacher}'`);
+await refused(become(nowak, "Dr. Julia Lis"), "Lecturer settled");
+await server.as(nowak, "update public.profiles set name = 'Marek'");
+const copy = await person(6, 1, "Dr. Marek Nowak");
+assert.equal(await give(copy, staffCode), "Lecturer taken");
+await refused(propose(copy, change(lesson())), "Staff code needed");
+await become(copy, "Dr. Ewa Wolna");
+assert.equal(await give(copy, staffCode), null);
+const mineNow = (await plan(nowak)).events.find(
+  (e) => e.teacher === "Dr. Marek Nowak" && e.date > "2026-12-23",
+);
+await refused(
+  propose(nowak, change({ ...mineNow, teacher: "Dr. Julia Lis" }, mineNow)),
+  "Series problem",
+);
+// Five wrong codes an hour; then even the right one waits.
+const guesser = await person(7, 1, "Dr. Jan Zgaduj");
+const answers = [];
+for (let i = 0; i < 6; i++) answers.push(await give(guesser, "guess" + i));
+assert.deepEqual(answers, [
+  ...Array(5).fill("Wrong staff code"),
+  "Too many codes",
+]);
+assert.equal(await give(guesser, staffCode), "Too many codes");
+await assert.rejects(server.as(guesser, "delete from private.wrong_codes"), {
+  code: "42501",
+});
+await db.query(
+  "update private.wrong_codes set stamp = stamp - interval '2 hours'",
+);
+assert.equal(await give(guesser, staffCode), null);
+// Shared settings of a wrong shape would stop the app for everybody.
+const needs = {
+  unit: 45,
+  meal: null,
+  courses: [
+    {
+      id: 1,
+      name: "Anatomia",
+      type: "Lecture",
+      group: "M2",
+      teacher: "Dr. Julia Lis",
+      length: 90,
+      hours: 30,
+    },
+  ],
+  groups: { "M2/A/1": 12 },
+  seats: { Library: { type: "Lecture" }, "Collegium A": { seats: 20 } },
+};
+const settings = {
+  catalogs: { teachers: ["Dr. Nowy"] },
+  terms: [{ name: "Lato", from: "2027-03-01", to: "2027-09-30" }],
+  locations: { 0: { number: "201", address: "", verified: true } },
+  needs,
+};
+const configure = (given) => rpc(admin, "save_settings", { given });
+await configure({ ...settings, other: 1 });
+assert.deepEqual((await plan(student)).settings, settings);
+for (const bad of [
+  { catalogs: [] },
+  { catalogs: { teachers: "x" } },
+  { catalogs: { teachers: [{}] } },
+  { catalogs: { teachers: [["x"]] } },
+  { terms: {} },
+  { terms: [{ name: "x", from: "x", to: "2027-01-01" }] },
+  { terms: [null] },
+  { locations: { 0: null } },
+  { locations: { 0: { address: {} } } },
+  { locations: { x: {} } },
+  { needs: null },
+  { needs: {} },
+  { needs: { ...needs, unit: 0 } },
+  { needs: { ...needs, courses: [{ ...needs.courses[0], length: 0 }] } },
+  { needs: { ...needs, courses: [null] } },
+  { needs: { ...needs, groups: { M2: "12" } } },
+  { needs: { ...needs, seats: { Library: null } } },
+])
+  await refused(configure(bad), "Invalid change");
+await configure({ terms: [] });
+// Pictures are bitmaps only.
+await assert.rejects(
+  server.as(
+    student,
+    "update public.profiles set photo = 'data:image/svg+xml;base64,PHN2Zz4='",
+  ),
+  { code: "23514" },
+);
+await server.as(
+  student,
+  "update public.profiles set photo = 'data:image/jpeg;base64,/9j/4A=='",
+);
 // Choices are private; removing an account takes its requests along.
 const mine = { joined: [7], read: 2, seen: [], muted: false };
 await rpc(student, "save_choices", mine);
@@ -247,7 +339,13 @@ try {
   await set("Staff code", "nope");
   await send.click();
   await teacher.getByText("Ten kod jest nieprawidłowy").waitFor();
+  // Somebody else already has the chosen lecturer, until the database says no.
   await set("Staff code", staffCode);
+  await send.click();
+  await teacher.getByText("Ten prowadzący ma już konto").waitFor();
+  await db.query("update public.profiles set verified = false where id = $1", [
+    nowak,
+  ]);
   await send.click();
   await set("Name", "Wspólne zajęcia");
   await set("Date", "2026-12-24");
@@ -338,6 +436,12 @@ try {
   assert.deepEqual(await solve("Moja kolizja"), ["Approved", "Withdrawn"]);
   await waiting("Kolizja dla całego planu");
   // With the planner code the same account arranges the whole timetable.
+  await click(teacher, "Profile");
+  await click(teacher, "Settings");
+  assert.ok(await teacher.locator("[name=teacher]").isDisabled());
+  await teacher.fill("[name=person]", "Marek Nowak");
+  await teacher.click("#details .primary");
+  await teacher.getByText("Zapisano").first().waitFor();
   await click(teacher, "Profile");
   await click(teacher, "code");
   await set("Staff code", plannerCode);

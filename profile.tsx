@@ -268,6 +268,8 @@ export function Settings({
     bad?: boolean;
   }>();
   const [leaving, leave] = useState(false);
+  // With the code given, the server keeps the lecturer as it is.
+  const settled = !!account.verified && !account.planner && account.role === 1;
   const attempt = async (form: string, work: () => unknown) => {
     try {
       await work();
@@ -372,13 +374,18 @@ export function Settings({
           {account.role ? (
             <label>
               {t("Lecturer in the timetable")}
-              <select name="teacher" defaultValue={account.teacher}>
+              <select
+                name="teacher"
+                defaultValue={account.teacher}
+                disabled={settled}
+              >
                 {teachers.map((x) => (
                   <option key={x} value={x}>
                     {tn(x)}
                   </option>
                 ))}
               </select>
+              {settled && <small>{t("Lecturer settled")}</small>}
             </label>
           ) : (
             <label>

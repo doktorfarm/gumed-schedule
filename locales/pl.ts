@@ -206,6 +206,13 @@ export const pl: Record<TextKey, string> = {
     "Plan jest wspólny, więc zajęcia zmieniają tylko pracownicy z kodem. Wpisz go raz. Od kodu zależy, czy zmieniasz swoje zajęcia, czy cały plan.",
   "Staff code needed":
     "Zajęcia zmieniają tylko pracownicy z potwierdzonym kodem.",
+  "Too many codes": "Za dużo błędnych kodów. Spróbuj ponownie za godzinę.",
+  "Lecturer taken":
+    "Ten prowadzący ma już konto w planie. Sprawdź w Profilu, czy wybrano właściwą osobę.",
+  "Lecturer settled":
+    "Po podaniu kodu prowadzącego nie da się tu zmienić. Poproś o to osobę, od której masz kod.",
+  "Lecturer check":
+    "Sprawdź, czy to Ty. Po podaniu kodu nie zmienisz tego samodzielnie, a wcześniej zrobisz to w Profilu.",
   "Wrong staff code": "Ten kod jest nieprawidłowy.",
   Confirm: "Potwierdź",
   "Not saved": "Nie zapisano",

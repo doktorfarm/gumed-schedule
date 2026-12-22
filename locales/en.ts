@@ -204,6 +204,13 @@ export const en = {
   "Staff code hint":
     "Everybody shares this timetable, so only staff with a code change classes. Enter it once. The code decides whether you change your own classes or the whole timetable.",
   "Staff code needed": "Only staff with a confirmed code change classes.",
+  "Too many codes": "Too many wrong codes. Try again in an hour.",
+  "Lecturer taken":
+    "This lecturer already has an account in the timetable. Check in Profile that you chose the right person.",
+  "Lecturer settled":
+    "The lecturer cannot be changed here once the code is given. Ask the person who gave you the code.",
+  "Lecturer check":
+    "Check that this is you. You can change it in Profile now, but not after giving the code.",
   "Wrong staff code": "This code is not correct.",
   Confirm: "Confirm",
   "Not saved": "Not saved",
