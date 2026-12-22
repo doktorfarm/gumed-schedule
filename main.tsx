@@ -1,6 +1,7 @@
 import { initialLanguage, LanguageSwitch } from "./LanguageSwitch";
 import "./app.css";
 import { Companion, Route } from "./companion";
+import { understand, type Draft } from "./commands";
 import {
   iso,
   dt,
@@ -1226,7 +1227,19 @@ function Toolbar() {
           {btn("inspect", t("Conflicts"), "outline")}
         </>
       ) : (
-        btn("electives", t("Elective courses"), "outline")
+        <>
+          {role === 1
+            ? btn(
+                "new",
+                <>
+                  {icon("Plus")}
+                  {t("New event")}
+                </>,
+                "primary",
+              )
+            : ""}
+          {btn("electives", t("Elective courses"), "outline")}
+        </>
       )}
       {btn("export", t("Export"), "outline")}
       <Filters />
@@ -1433,6 +1446,11 @@ function jobPanel(i: number) {
             : errors || btn("publish:" + i, t("Publish"), "primary")}
           {btn("reject:" + i, t("Reject"))}
         </>
+      ) : j.status === "Pending" ? (
+        <>
+          <p>{t("Waiting for approval")}</p>
+          {errors}
+        </>
       ) : (
         ""
       )}
@@ -1441,7 +1459,18 @@ function jobPanel(i: number) {
 }
 let editing: Lesson[] = [],
   copying = false;
-function editor(ids: number[], copy = false, target = "") {
+/** Opens the form the assistant filled in; it is sent only by the person. */
+function propose({ id, fields, weekly }: Draft) {
+  if (id !== undefined && !get(id)) return;
+  editor(id === undefined ? [] : [id], false, "", fields, weekly);
+}
+function editor(
+  ids: number[],
+  copy = false,
+  target = "",
+  fields: Partial<Lesson> = {},
+  weekly = 1,
+) {
   copying = copy;
   editing = ids.map(get).filter((x): x is Lesson => !!x);
   let e: Partial<Lesson> & {
@@ -1449,7 +1478,17 @@ function editor(ids: number[], copy = false, target = "") {
       date: string;
       start: string;
       end: string;
-    } = editing[0] || { name: "", date: day, start: "09:00", end: "10:30" },
+    } = {
+      ...(editing[0] || {
+        name: "",
+        date: day < today ? today : day,
+        start: "09:00",
+        end: "10:30",
+        // Staff propose their own classes, so the lecturer is known.
+        teacher: role === 1 ? lecturer() : undefined,
+      }),
+      ...fields,
+    },
     multi = ids.length > 1;
   modal(
     !ids.length || copy ? "New event" : role === 1 ? "Request change" : "Edit",
@@ -1548,10 +1587,10 @@ function editor(ids: number[], copy = false, target = "") {
           teachers,
           e.teacher,
           "Lecturer",
-          copy && role === 1,
+          role === 1 && (copy || !ids.length),
         )}
         {!ids.length ? (
-          field("Weekly", 1, "number", { min: 1, max: 52 })
+          field("Weekly", weekly, "number", { min: 1, max: 52 })
         ) : e.series && !multi && !copy ? (
           <label>
             <input type="checkbox" name="series" />
@@ -1663,6 +1702,7 @@ function submit(ev: React.FormEvent) {
     v.Type = e.type;
     v.Lecturer = e.teacher;
   }
+  if (!e && role === 1) v.Lecturer = lecturer();
   if (
     !multi &&
     (!validTime(v.Date, v.From) || !validTime(v.Date, v.To) || v.From >= v.To)
@@ -2226,6 +2266,18 @@ function Body() {
           tn={tn}
           icon={icon}
           open={dispatch}
+          propose={propose}
+          understand={(text) =>
+            understand(text, {
+              today,
+              items: events(),
+              subjects: catalogs.subjects,
+              places,
+              teachers: role === 2 ? teachers : [],
+              room: (i) => loc().number(i),
+              ahead: upcoming,
+            })
+          }
         />
       );
     case "Profile":
@@ -2261,9 +2313,21 @@ function Body() {
     case "Requests":
       return (
         <article className="panel">
-          {role === 1
-            ? btn("electives", t("Propose an elective date"), "outline")
-            : ""}
+          {role === 1 ? (
+            <div className="toolbar start">
+              {btn(
+                "new",
+                <>
+                  {icon("Plus")}
+                  {t("New event")}
+                </>,
+                "primary",
+              )}
+              {btn("electives", t("Propose an elective date"), "outline")}
+            </div>
+          ) : (
+            ""
+          )}
           <section id="requests">
             <Requests
               jobs={visibleJobs()}
@@ -2895,6 +2959,7 @@ function dispatch(action: string) {
         ? editor(selected)
         : modal("Edit selected", <p>{t("Bulk hint")}</p>);
     case "new":
+      if (!role) return;
       return editor([]);
     case "job": {
       const jobs = visibleJobs();

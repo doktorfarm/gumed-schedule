@@ -1321,6 +1321,22 @@ td {
   flex-wrap: wrap;
   gap: 8px;
 }
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.examples p {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+.examples button {
+  text-align: left;
+}
+.toolbar.start {
+  justify-content: flex-start;
+  margin-bottom: 12px;
+}
 .feedback {
   display: flex;
   align-items: center;

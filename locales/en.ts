@@ -322,5 +322,26 @@ export const en = {
   "Search hint": "Type a class, a lecturer, a building or a room number.",
   "Campus this week": "Campus this week",
   "Building use": "Building use",
+  "Waiting for approval":
+    "The administrator will check this request. The timetable changes after publishing.",
+  "Commands are for staff":
+    "Only staff can create and change classes. You can add electives to your own plan under Elective courses.",
+  "Command hint":
+    "You can also tell me what to change. I fill in a form, you check it and send it.",
+  "Command help":
+    "Write what to do, for example: “Add biochemistry tomorrow 10:00–11:30, room 104”, “Move physiology to Friday 12:00”, “Change the room of anatomy to 208” or “Cancel histology on Thursday”.",
+  "Command which":
+    "I cannot find such a class ahead of you. Give the subject and, if needed, the day.",
+  "Command what": "What should change? Add a new day, time or room after “to”.",
+  "Request form ready":
+    "I filled in the request. Check it, give a reason and send it.",
+  "Draft form ready":
+    "I filled in the form. Check it, give a reason and save the draft.",
+  "Subject missing":
+    "I did not recognise the subject, so enter it in the form.",
+  "Open form": "Open form",
+  "Example create": "Add biochemistry tomorrow 10:00–11:30, room 104",
+  "Example move": "Move physiology to Friday 12:00",
+  "Example cancel": "Cancel the next biochemistry",
 };
 export type TextKey = keyof typeof en;

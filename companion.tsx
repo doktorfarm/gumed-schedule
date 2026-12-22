@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { add, dt } from "./demo";
 import { upcoming, type Lesson } from "./domain";
+import type { Draft, Understood } from "./commands";
 import { bothNames, translate, localeOf } from "./lang";
 type Props = {
   lang: number;
@@ -11,8 +12,12 @@ type Props = {
   describe: (e: Lesson) => string;
   icon: (name: string) => React.ReactNode;
   open: (a: string) => void;
+  /** Reads a command such as "add biochemistry tomorrow at 10:00". */
+  understand: (text: string) => Understood;
+  /** Opens the filled form for the person to check and send. */
+  propose: (draft: Draft) => void;
 };
-type Turn = { q: string; answer: string; ids: number[] };
+type Turn = { q: string; answer: string; ids: number[]; draft?: Draft };
 export function Companion({
   lang,
   role,
@@ -22,6 +27,8 @@ export function Companion({
   describe,
   icon,
   open,
+  understand,
+  propose,
 }: Props) {
   const t = translate(lang),
     locale = localeOf(lang),
@@ -56,6 +63,8 @@ export function Companion({
   function ask(raw: string) {
     const q = raw.trim();
     if (!q) return;
+    const command = understand(q);
+    if (command) return obey(q, command);
     const l = q.toLowerCase(),
       i = prompts.findIndex((p) => p.toLowerCase() === l);
     if (i === 3 || /zmian|zmien|change|ändr|endring|modific|änder/.test(l)) {
@@ -93,9 +102,56 @@ export function Companion({
           }) +
           ")"
         : t(found ? "No upcoming classes" : "Try one of the suggestions"));
-    set(
-      [...turns, { q, answer, ids: found?.map((e) => e.id) || [] }].slice(-30),
-    );
+    reply({ q, answer, ids: found?.map((e) => e.id) || [] });
+  }
+  /** Commands only fill in a form. Sending it stays with the person. */
+  function obey(q: string, command: NonNullable<Understood>) {
+    if (!role)
+      return reply({ q, answer: t("Commands are for staff"), ids: [] });
+    if ("problem" in command)
+      return reply({
+        q,
+        ids: [],
+        answer: t(
+          {
+            how: "Command help",
+            which: "Command which",
+            what: "Command what",
+          }[command.problem],
+        ),
+      });
+    const { draft } = command,
+      f = draft.fields,
+      e = items.find((x) => x.id === draft.id);
+    const what = [
+      tn(e?.name || f.name || ""),
+      f.date &&
+        dt(f.date).toLocaleDateString(locale, {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+        }),
+      f.start && f.start + " – " + f.end,
+      f.place && tn(f.place),
+      f.cancelled && t("Cancelled").toLowerCase(),
+    ].filter(Boolean);
+    reply({
+      q,
+      ids: [],
+      draft,
+      answer:
+        t(role === 1 ? "Request form ready" : "Draft form ready") +
+        "\n" +
+        what.join(", ") +
+        (draft.action === "create" && !f.name
+          ? "\n" + t("Subject missing")
+          : ""),
+    });
+    propose(draft);
+  }
+  function reply(turn: Turn) {
+    const { answer } = turn;
+    set([...turns, turn].slice(-30));
     write("");
     message("");
     if (read && window.speechSynthesis) {
@@ -160,10 +216,13 @@ export function Companion({
       <section>
         <h2>{t("Ask about your schedule")}</h2>
         <div ref={log} role="log">
-          {turns.map(({ q, answer, ids }, i) => (
+          {turns.map(({ q, answer, ids, draft }, i) => (
             <div key={i}>
               <b>{q}</b>
               <p>{answer}</p>
+              {draft && (
+                <button onClick={() => propose(draft)}>{t("Open form")}</button>
+              )}
               {ids
                 .map((id) => items.find((e) => e.id === id))
                 .map(
@@ -216,6 +275,16 @@ export function Companion({
             </button>
           </div>
         </form>
+        {role > 0 && (
+          <div className="examples">
+            <p>{t("Command hint")}</p>
+            {["Example create", "Example move", "Example cancel"].map((k) => (
+              <button key={k} className="outline" onClick={() => write(t(k))}>
+                {t(k)}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="prompts">
           {prompts.map((p) => (
             <button key={p} className="outline" onClick={() => ask(p)}>

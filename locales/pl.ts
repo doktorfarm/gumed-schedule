@@ -321,4 +321,24 @@ export const pl: Record<TextKey, string> = {
   "Search hint": "Wpisz zajęcia, prowadzącego, budynek lub numer sali.",
   "Campus this week": "Kampus w tym tygodniu",
   "Building use": "Wykorzystanie budynków",
+  "Waiting for approval":
+    "Administrator sprawdzi ten wniosek. Plan zmieni się po publikacji.",
+  "Commands are for staff":
+    "Zajęcia tworzą i zmieniają pracownicy. Do swojego planu możesz dodać fakultety w zakładce Fakultety.",
+  "Command hint":
+    "Możesz też napisać, co zmienić. Wypełnię formularz, a ty go sprawdzisz i wyślesz.",
+  "Command help":
+    "Napisz, co zrobić, na przykład: „Dodaj biochemię jutro 10:00–11:30, sala 104”, „Przenieś fizjologię na piątek 12:00”, „Zmień salę anatomii na 208” albo „Odwołaj histologię w czwartek”.",
+  "Command which":
+    "Nie widzę takich nadchodzących zajęć. Podaj przedmiot i w razie potrzeby dzień.",
+  "Command what":
+    "Co mam zmienić? Po słowie „na” podaj nowy dzień, godzinę albo salę.",
+  "Request form ready": "Wypełniłem wniosek. Sprawdź go, podaj powód i wyślij.",
+  "Draft form ready":
+    "Wypełniłem formularz. Sprawdź go, podaj powód i zapisz szkic.",
+  "Subject missing": "Nie rozpoznałem przedmiotu, więc wpisz go w formularzu.",
+  "Open form": "Otwórz formularz",
+  "Example create": "Dodaj biochemię jutro 10:00–11:30, sala 104",
+  "Example move": "Przenieś fizjologię na piątek 12:00",
+  "Example cancel": "Odwołaj najbliższą biochemię",
 };
