@@ -15,9 +15,10 @@ try {
 
   // Made-up timetables, from almost empty to impossible to finish.
   const wrong = await p.evaluate(async () => {
-    const { solve, holidays } = await import("/solver.ts"),
+    const { solve: steps, finish, holidays } = await import("/solver.ts"),
       { check, demoNeeds } = await import("/arrange.ts"),
       { conflicts } = await import("/conflicts.ts");
+    const solve = (...x) => finish(steps(...x));
     const found = [],
       say = (ok, text) => ok || found.push(text);
     say(holidays(2027).includes("2027-03-29"), "Easter 2027");
@@ -81,6 +82,7 @@ try {
         day: "2026-12-22",
         now: "2026-12-22T08:15",
         semester: (d) => (d < "2027-02-10" ? "W" : "S"),
+        better: i % 3 > 0,
         skip: [],
         first: 1000,
         used: 0,
@@ -111,6 +113,11 @@ try {
           `${i}: ${x.title} ${x.text}`,
         );
       for (const e of lessons) {
+        const old = plan.find((x) => x.id === e.id);
+        say(
+          e.type !== "Laboratory" || e.place === "C" || e.place === old?.place,
+          i + ": laboratory outside its room",
+        );
         say(new Date(e.date).getUTCDay() % 6, i + ": weekend");
         say(
           e.date !== "2027-01-06" && e.date !== "2027-01-01",
@@ -120,6 +127,19 @@ try {
         say(e.date < "2027-02-10", i + ": next semester");
         say(e.id < 1000 || e.date >= "2026-12-29", i + ": too soon");
       }
+      const clash = new Set(conflicts(plan).flatMap((c) => [c.a.id, c.b.id]));
+      const week = (d) => Math.floor((Date.parse(d) / 86400000 + 3) / 7);
+      for (const x of r.rows)
+        for (const [n, a] of x.before.entries()) {
+          say(
+            !x.lessons.length ||
+              x.missing ||
+              week(a.date) === week(x.lessons[n].date),
+            i + ": another week",
+          );
+          say(!x.gain === clash.has(a.id), i + ": moved without a need");
+        }
+      if (!asked.better) say(!r.rows.some((x) => x.gain), i + ": not asked");
       for (const x of r.rows)
         say(!x.missing === !x.why, i + ": a missing class needs a reason");
       // What the person leaves out stays, and the rest is still right.
@@ -135,6 +155,39 @@ try {
       const few = solve(w, plan, { ...asked, used: 397 });
       say(few.rows.flatMap((x) => x.lessons).length <= 3, i + ": full draft");
     }
+    // Two classes in each other's way: only moving both closes the gaps.
+    const day = (id, group, teacher, start, end, more) => ({
+      ...{ id, name: "C" + id, type: "Seminar", group, teacher, start, end },
+      ...{ place: "P" + id, date: "2027-01-12", series: null, async: false },
+      ...more,
+    });
+    const plan = [
+      day(1, "G", "T1", "08:00", "09:30"),
+      day(2, "G", "T2", "14:30", "16:00"),
+      day(3, "H", "T2", "09:45", "11:15"),
+      day(4, "H", "T3", "14:30", "16:00", { type: "Examination" }),
+      day(5, "G", "T4", "18:00", "19:30", { type: "Test" }),
+    ];
+    const small = {
+      ...{ places: [1, 2, 3, 4, 5].map((n) => "P" + n), leaves: ["G", "H"] },
+      ...{ needs: { ...demoNeeds(), courses: [], groups: {}, seats: {} } },
+      ...{ tn: (x) => x, walk: () => 5 },
+    };
+    const asked = {
+      ...{ day: "2026-12-22", now: "2026-12-22T08:15", first: 1000, used: 0 },
+      ...{ skip: [], better: true, semester: () => "W" },
+    };
+    const r = solve(small, plan, asked);
+    say(r.will.gap < r.was.gap / 2, `gaps ${r.was.gap} > ${r.will.gap}`);
+    say(
+      !r.rows.some((x) => x.before.some((e) => e.id > 3)),
+      "examinations and tests stay",
+    );
+    say(
+      r.rows.every((x) => x.lessons[0].place === x.before[0].place),
+      "undescribed rooms are not exchanged",
+    );
+    say(!solve(small, plan, { ...asked, better: false }).rows.length, "off");
     say(solved > 300, "only " + solved + " placed");
     say(missing > 0, "nothing was impossible");
     return found;
@@ -179,11 +232,14 @@ try {
   const count = await rows.count();
   assert.ok(count > 1);
   assert.match(await p.locator(".offers").innerText(), /Żeby usunąć konflikty/);
+  assert.match(await p.locator(".offers").innerText(), /Lepsze miejsca/);
+  assert.match(await p.locator(".offers table").innerText(), /Okienka/);
   assert.match(await p.locator(".offers").innerText(), /Czego nie sprawdzono/);
   assert.ok(await p.locator(".tile.offered").count());
   // It is only a proposal.
   assert.deepEqual(await saved(), before);
   await axe("proposal");
+  await p.getByText(/^Lepsze miejsca/).click();
   // Leaving one out and putting it back.
   await rows.last().getByRole("checkbox").uncheck();
   await p.getByText("Pominięte przez Ciebie").waitFor();
@@ -205,6 +261,7 @@ try {
   await button("Przyjmij propozycję").click();
   await p.getByText("Wszystko z wymogów ma już swoje miejsce.").waitFor();
   await button("Ułóż za mnie").click();
+  await p.getByLabel("Poprawiaj też zajęcia bez konfliktu").uncheck();
   await p.getByText("Nie ma czego zaproponować").waitFor();
   await button("Zamknij").click();
   // Published through the same one draft.
