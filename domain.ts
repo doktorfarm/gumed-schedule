@@ -96,7 +96,21 @@ export function calendarFile(items: Lesson[], location: (e: Lesson) => string) {
 }
 export const store = {
   read(): CampusData | null {
-    return JSON.parse(localStorage.getItem("campus") || "null");
+    const raw = localStorage.getItem("campus");
+    if (!raw) return null;
+    try {
+      const data = JSON.parse(raw);
+      if (
+        ["events", "changes", "jobs", "joined", "read"].every((k) =>
+          Array.isArray(data?.[k]),
+        )
+      )
+        return data;
+    } catch {
+      // Unreadable data is handled below, together with data of the wrong shape.
+    }
+    localStorage.setItem("campus-damaged", raw);
+    return null;
   },
   write(data: CampusData) {
     localStorage.setItem("campus", JSON.stringify(data));

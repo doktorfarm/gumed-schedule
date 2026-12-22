@@ -25,7 +25,9 @@ export function directory({
     db.locations?.[i] || {};
   const roomNumber = (i: number) => meta(i).number || rooms[i] || "—";
   const label = (i: number) =>
-    places[i] + " · " + t("Room") + " " + roomNumber(i);
+    places[i]
+      ? places[i] + " · " + t("Room") + " " + roomNumber(i)
+      : t("Unknown");
   function details(i: number) {
     const l = meta(i),
       address = l.address ? encodeURIComponent(l.address) : "";

@@ -22,11 +22,13 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import React, { useState, type ReactNode } from "react";
 import { nodes, type Translate, type Button, type Field } from "./ui";
-import type { CampusData, Lesson, Notice, Change } from "./domain";
+import type { CampusData, Lesson, Notice, Change, Job } from "./domain";
 
+import { formatInTimeZone } from "date-fns-tz";
 import { directory, lookup } from "./features";
 import {
   now,
+  zone,
   upcoming,
   store,
   calendarFile,
@@ -158,10 +160,13 @@ const catalogs: Record<string, string[]> = {
   units,
   subjects: [...new Set(db.events.map((e) => e.name))],
 };
-for (const [key, values] of Object.entries(db.catalogs || {}))
-  if (catalogs[key])
-    for (const x of values)
-      if (!catalogs[key].includes(x)) catalogs[key].push(x);
+function loadCatalogs() {
+  for (const [key, values] of Object.entries(db.catalogs || {}))
+    if (catalogs[key])
+      for (const x of values)
+        if (!catalogs[key].includes(x)) catalogs[key].push(x);
+}
+loadCatalogs();
 const yearOf = (e: Pick<Lesson, "group" | "year">) =>
   e.year || e.group.match(/^M(\d+)/)?.[1] || "2";
 const programOf = (e: Pick<Lesson, "group" | "program">) =>
@@ -203,6 +208,14 @@ const fmt = (
     year: "numeric",
   },
 ) => dt(d).toLocaleDateString(locale, options);
+// Published times follow the campus clock, not the time zone of the device.
+const moment = (at: number) => {
+  const day = formatInTimeZone(at, zone, "yyyy-MM-dd");
+  const clock = formatInTimeZone(at, zone, "HH:mm");
+  return day === today
+    ? clock
+    : fmt(day, { day: "numeric", month: "short" }) + ", " + clock;
+};
 const clocks = new Map<string, string>();
 function time(v: string) {
   const key = locale + v;
@@ -221,7 +234,11 @@ const hours = (e: Lesson) =>
   e.async ? t("Asynchronous") : time(e.start) + " – " + time(e.end);
 const loc = () => directory({ db, places, rooms, field, btn, t, role });
 const room = (e: Lesson) =>
-  e.async ? "Online" : loc().label(places.indexOf(e.place));
+  e.async
+    ? "Online"
+    : places.includes(e.place)
+      ? loc().label(places.indexOf(e.place))
+      : e.place;
 function icon(n: string) {
   const paths = icons[n as keyof typeof icons];
   return (
@@ -834,13 +851,7 @@ function note(x: Notice & { i: number }) {
           {val(a)}
         </div>
       </span>
-      <small>
-        {new Date(stamp).toLocaleTimeString(locale, {
-          hour: "2-digit",
-          minute: "2-digit",
-          hourCycle: "h23",
-        })}
-      </small>
+      <small>{moment(stamp)}</small>
     </>,
     unread(x) ? "note unseen" : "note",
   );
@@ -1046,7 +1057,7 @@ function compare(x: Change) {
       </p>
       {x.stamp ? (
         <p>
-          {t("Published")} · {new Date(x.stamp).toLocaleString(locale)}
+          {t("Published")} · {moment(x.stamp)}
         </p>
       ) : (
         ""
@@ -1097,9 +1108,8 @@ function mergeDrafts(ids: number[]) {
   finish();
   jobPanel(0);
 }
-function jobPanel(i: number) {
-  let j = db.jobs[i],
-    ids = j.items.map((x) => x.after.id),
+function review(j: Job) {
+  const ids = j.items.map((x) => x.after.id),
     arr = db.events
       .filter((e) => !ids.includes(e.id))
       .concat(j.items.map((x) => x.after));
@@ -1120,6 +1130,15 @@ function jobPanel(i: number) {
     (x) =>
       x.before && JSON.stringify(get(x.before.id)) !== JSON.stringify(x.before),
   );
+  return { errors, stale };
+}
+const blocked = (j: Job) => {
+  const { errors, stale } = review(j);
+  return stale || !!errors;
+};
+function jobPanel(i: number) {
+  const j = db.jobs[i],
+    { errors, stale } = review(j);
   modal(
     "Preview",
     <>
@@ -1291,7 +1310,7 @@ function submit(ev: React.FormEvent) {
         (x) => x.name === v.Name || (x.from <= v.To && v.From <= x.to),
       )
     )
-      return modal("Conflicts", t("Semester"));
+      return fail(form, t("Term problem"));
     db.terms.push({ name: v.Name, from: v.From, to: v.To });
     audit(t("Semester") + " · " + v.Name);
     return finish();
@@ -1306,7 +1325,7 @@ function submit(ev: React.FormEvent) {
       /[<>&"\\]/.test(name + (v.Room || "")) ||
       ((k !== "places" || i === places.length) && catalogs[k].includes(name))
     )
-      return modal("Conflicts", name);
+      return fail(form, t("Name problem"));
     if (k === "places") {
       db.locations ??= {};
       db.locations[i] = {
@@ -1342,7 +1361,7 @@ function submit(ev: React.FormEvent) {
         },
         reason: v.Reason,
       }));
-    if (!items.length) return modal("Copy", empty());
+    if (!items.length) return fail(form, t("Empty week"));
     db.jobs.unshift({ items, author: 2, status: "Draft" });
     page = "Requests";
     finish();
@@ -1371,10 +1390,12 @@ function submit(ev: React.FormEvent) {
         ? editing
         : range(+v.Weekly).map(() => null);
   if (role === 1 && sources.some((a) => a && !belongs(a)))
-    return modal("Group", t("Entire series") + " · " + t("Administrator"));
+    return fail(form, t("Series problem"));
   let items = sources.map((a, i) => {
     const common = {
-      cancelled: !!v.cancelled,
+      // An untouched box must not cancel or restore the other selected classes.
+      cancelled:
+        a && !!v.cancelled === !!e.cancelled ? !!a.cancelled : !!v.cancelled,
       place: multi && a && e.place === v.Location ? a.place : v.Location,
       teacher: multi && a && e.teacher === v.Lecturer ? a.teacher : v.Lecturer,
     };
@@ -1408,8 +1429,10 @@ function submit(ev: React.FormEvent) {
             group: v.Group,
             async: !!v.async,
             series: a ? a.series : +v.Weekly > 1 ? id : null,
-            done: a?.done || false,
+            done: false,
           };
+    // A completed class moved to a later time is no longer completed.
+    after.done = !!a?.done && after.date + "T" + after.end <= now();
     return { before: a, after, reason: v.Reason };
   });
   if (
@@ -1432,14 +1455,14 @@ function submit(ev: React.FormEvent) {
         ),
     )
   )
-    return modal("Schedule", t("No results"));
+    return fail(form, t("Nothing changed"));
   if (
     items.some(
       ({ after: x }) =>
         !x.async && (!validTime(x.date, x.start) || !validTime(x.date, x.end)),
     )
   )
-    return modal("Invalid time", t("Invalid time"));
+    return fail(form, t("Invalid time"));
   db.jobs.unshift({
     items,
     author: role,
@@ -1614,6 +1637,7 @@ function Body() {
     case "Assistant":
       return (
         <Companion
+          key={lang}
           lang={lang}
           role={role}
           today={today}
@@ -1690,7 +1714,7 @@ function Body() {
           {nodes(
             [...(db.audit || [])].reverse().map((x) => (
               <p>
-                {new Date(x.at).toLocaleString(locale)}
+                {moment(x.at)}
                 {" · "}
                 {x.action}
                 {" · "}
@@ -1843,6 +1867,25 @@ function finish() {
   clearTimeout(timer);
   timer = window.setTimeout(() => toastRoot.render(null), 2000);
 }
+function download(name: string, type: string, content: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+// Shows the problem inside the open form, so nothing typed so far is lost.
+function fail(form: HTMLFormElement, text: string) {
+  let box = form.querySelector<HTMLElement>(".formError");
+  if (!box) {
+    box = document.createElement("p");
+    box.className = "formError";
+    box.setAttribute("role", "alert");
+    form.append(box);
+  }
+  box.textContent = text;
+  box.scrollIntoView({ block: "nearest" });
+}
 let modalKey = 0;
 function modal(title: string, html: ReactNode) {
   flushSync(() =>
@@ -1959,16 +2002,11 @@ function dispatch(action: string) {
                     : true,
           );
       if (!items.length) return modal("ICS", empty());
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(
-        new Blob([calendarFile(items, room)], {
-          type: "text/calendar;charset=utf-8",
-        }),
+      return download(
+        "GUMed.ics",
+        "text/calendar;charset=utf-8",
+        calendarFile(items, room),
       );
-      a.download = "GUMed.ics";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-      return;
     }
     case "history":
       return modal(
@@ -2208,12 +2246,15 @@ function dispatch(action: string) {
       return jobPanel(db.jobs.indexOf(jobs[+v]));
     }
     case "reject":
+      if (role !== 2 || !["Draft", "Pending"].includes(db.jobs[+v]?.status))
+        return;
       audit(t("Rejected") + " · " + db.jobs[+v].items[0].after.name);
       db.jobs[+v].status = "Rejected";
       return finish();
     case "publish": {
       let j = db.jobs[+v];
-      if (role !== 2 || !["Draft", "Pending"].includes(j.status)) return;
+      if (role !== 2 || !["Draft", "Pending"].includes(j?.status)) return;
+      if (blocked(j)) return jobPanel(+v);
       for (let x of j.items) {
         if (JSON.stringify(x.before) === JSON.stringify(x.after)) continue;
         x.after = {
@@ -2240,11 +2281,11 @@ function dispatch(action: string) {
       window.print();
       return;
     case "csv": {
-      let a = document.createElement("a");
-      a.download = "schedule.csv";
-      a.href =
-        "data:text/csv;charset=utf-8," +
-        encodeURIComponent(
+      // The byte order mark makes Excel read Polish letters correctly.
+      return download(
+        "schedule.csv",
+        "text/csv;charset=utf-8",
+        "\uFEFF" +
           [
             ["Name", "Date", "From", "To", "Hours", "Completed"].map(t),
             ...reports()
@@ -2255,7 +2296,7 @@ function dispatch(action: string) {
                 e.start,
                 e.end,
                 duration(e),
-                e.done,
+                e.done ? "✓" : "",
               ]),
           ]
             .map((r) =>
@@ -2264,15 +2305,14 @@ function dispatch(action: string) {
                   (x) =>
                     '"' +
                     String(x)
-                      .replace(/^([=+@-])/, "'$1")
+                      .replace(/^([=+@\t\r-])/, "'$1")
                       .replaceAll('"', '""') +
                     '"',
                 )
                 .join(","),
             )
-            .join("\n"),
-        );
-      return a.click();
+            .join("\r\n"),
+      );
     }
     default:
       page = a;
@@ -2322,8 +2362,11 @@ function handleChange(ev: React.FormEvent) {
     save();
   } else if (n === "Appearance") localStorage.theme = theme = v;
   else if (dialog.open) return;
-  else if (n.startsWith("filter-")) filters[n.slice(7)] = v;
-  else if (n === "From") from = v;
+  else if (n.startsWith("filter-")) {
+    filters[n.slice(7)] = v;
+    // Classes hidden by a filter must not stay selected for a bulk edit.
+    selected = [];
+  } else if (n === "From") from = v;
   else if (n === "To") to = v;
   else if (f.dataset.id) {
     let id = +f.dataset.id;
@@ -2336,8 +2379,12 @@ function handleChange(ev: React.FormEvent) {
   render();
   document.getElementsByName(n)[0]?.focus();
 }
-window.onstorage = () => {
+window.onstorage = (ev) => {
+  // Language, theme and feedback also live in localStorage; ignore those.
+  if (ev.key !== null && ev.key !== "campus") return;
   db = store.read() || seed(today);
+  loadCatalogs();
+  selected = selected.filter((id) => get(id));
   dialog.close();
   render();
 };
@@ -2349,10 +2396,11 @@ let tick = now();
 setInterval(() => {
   const stamp = now();
   if (stamp === tick || dialog.open) return;
+  const newDay = today !== stamp.slice(0, 10);
   if (day === today) day = stamp.slice(0, 10);
   today = stamp.slice(0, 10);
   tick = stamp;
-  if (page === "Home") {
+  if (page === "Home" || page === "Calendar" || newDay) {
     const focus = (document.activeElement as HTMLElement)?.dataset.a;
     render();
     if (focus)

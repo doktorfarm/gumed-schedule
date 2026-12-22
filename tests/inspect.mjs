@@ -1,9 +1,6 @@
-import { chromium } from "playwright";
+import { launch } from "./browser.mjs";
 import assert from "node:assert/strict";
-const browser = await chromium.launch({
-  executablePath: "/usr/bin/chromium",
-  args: ["--no-sandbox"],
-});
+const browser = await launch();
 try {
   const p = await browser.newPage();
   const errors = [];

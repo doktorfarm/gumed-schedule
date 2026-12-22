@@ -88,7 +88,10 @@ export function seed(today: string): CampusData {
       before:
         i === 1
           ? { ...e, start: "13:00", end: "14:30" }
-          : { ...e, place: places[i + 1] },
+          : {
+              ...e,
+              place: places[(places.indexOf(e.place) + 1) % places.length],
+            },
       reason: i === 1 ? "Staff meeting" : "Room maintenance",
       stamp: Date.now() - (i + 1) * 3600000,
     }));

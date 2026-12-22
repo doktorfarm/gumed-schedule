@@ -8,7 +8,7 @@ Aplikacja służy do testów na danych fikcyjnych. Wybór roli zmienia widok w k
 
 Użyj Node.js 22.12 lub nowszego, wykonaj `npm ci`, potem `npm run dev`. Polecenie `npm run build` sprawdza TypeScript i tworzy katalog dist. Zmiany na main uruchamiają GitHub Actions.
 
-Testy korzystają z odizolowanych kontekstów Chromium pod /usr/bin/chromium. Przy działającym serwerze wykonaj `TEST_URL=http://localhost:5173 npm test`. Zegar testowy jest niezależny od aktualnej daty. Testy zmieniają tylko lokalne dane demo.
+Polecenie `npm test` samo uruchamia serwer i wszystkie testy przeglądarkowe z katalogu tests w odizolowanych kontekstach Chromium. Jeden test uruchomisz przez `npm test -- fixes`. Przeglądarkę zainstaluj raz poleceniem `npx playwright install chromium` albo wskaż ją zmienną CHROMIUM_PATH. Zegar testowy jest niezależny od aktualnej daty. Testy zmieniają tylko lokalne dane demo.
 
 ## Przepływy
 

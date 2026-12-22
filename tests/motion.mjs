@@ -1,9 +1,6 @@
-import { chromium } from "playwright";
+import { launch } from "./browser.mjs";
 import assert from "node:assert/strict";
-const b = await chromium.launch({
-  executablePath: "/usr/bin/chromium",
-  args: ["--no-sandbox"],
-});
+const b = await launch();
 try {
   const p = await b.newPage();
   const url = process.env.TEST_URL || "http://localhost:5192";
@@ -40,7 +37,12 @@ try {
     "draw",
   );
   await p.emulateMedia({ reducedMotion: "reduce" });
-  assert.equal(await transform(), "none");
+  // The page reacts to the preference change asynchronously.
+  await p.waitForFunction(
+    () =>
+      getComputedStyle(document.querySelector(".livePlan .orbit")).transform ===
+      "none",
+  );
   assert.equal(
     await p
       .locator(".step path")

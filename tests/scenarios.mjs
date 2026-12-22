@@ -1,9 +1,6 @@
-import { chromium } from "playwright";
+import { launch } from "./browser.mjs";
 import assert from "node:assert/strict";
-const b = await chromium.launch({
-  executablePath: "/usr/bin/chromium",
-  args: ["--no-sandbox"],
-});
+const b = await launch();
 try {
   const p = await b.newPage({ timezoneId: "America/New_York" });
   p.setDefaultTimeout(10000);

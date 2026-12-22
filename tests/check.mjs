@@ -1,8 +1,5 @@
-import { chromium } from "playwright";
-let browser = await chromium.launch({
-  executablePath: "/usr/bin/chromium",
-  args: ["--no-sandbox"],
-});
+import { launch } from "./browser.mjs";
+let browser = await launch();
 let p = await browser.newPage();
 p.setDefaultTimeout(8000);
 p.on("pageerror", console.error);

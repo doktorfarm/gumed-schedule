@@ -24,9 +24,13 @@ export function Companion({
   const t = translate(lang),
     locale = languages[lang].toLowerCase(),
     key = "campus-chat-" + role + "-" + locale;
-  const [turns, set] = useState<Turn[]>(() =>
-    JSON.parse(sessionStorage.getItem(key) || "[]"),
-  );
+  const [turns, set] = useState<Turn[]>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(key) || "[]");
+    } catch {
+      return [];
+    }
+  });
   const [query, write] = useState(""),
     [live, listen] = useState(false),
     [status, message] = useState(""),
@@ -76,13 +80,9 @@ export function Companion({
           : null;
     const answer =
       found?.map(describe).join("\n") ||
-      t(
-        found
-          ? date
-            ? "Daily agenda"
-            : "No upcoming classes"
-          : "Try one of the suggestions",
-      ) + (date ? " · " + date + " · 0" : "");
+      (date
+        ? t("No classes that day") + " (" + date + ")"
+        : t(found ? "No upcoming classes" : "Try one of the suggestions"));
     set(
       [...turns, { q, answer, ids: found?.map((e) => e.id) || [] }].slice(-30),
     );

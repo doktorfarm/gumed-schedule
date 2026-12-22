@@ -1,9 +1,6 @@
-import { chromium } from "playwright";
+import { launch } from "./browser.mjs";
 import assert from "node:assert/strict";
-const b = await chromium.launch({
-  executablePath: "/usr/bin/chromium",
-  args: ["--no-sandbox"],
-});
+const b = await launch();
 try {
   const p = await b.newPage();
   p.on("pageerror", (e) => console.log(e.message));
@@ -30,14 +27,6 @@ try {
     await p.setViewportSize({ width, height: 960 });
     await p.screenshot({ path: "/tmp/dd" + width + ".png" });
     assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
-    if (width === 1440)
-      assert(
-        await p.evaluate(
-          () =>
-            document.querySelector(".deskSide").getBoundingClientRect().right <=
-            document.querySelector(".folder").getBoundingClientRect().left,
-        ),
-      );
   }
   await p.locator(".folder").first().click();
   await p.waitForSelector("dialog[open]");

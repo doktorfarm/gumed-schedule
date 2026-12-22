@@ -8,8 +8,34 @@ Home|Calendario|Campus|Notifiche|Profilo|Buongiorno|Prossima|Dettagli|Agenda gio
 Start|Kalender|Campus|Mitteilungen|Profil|Guten Morgen|Als Nächstes|Details|Tagesplan|Heute|Letzte Änderungen|Alle ansehen|Wahlfächer|Kurse ansehen|Vorlesung|Seminar|Klinik|Labor|Wahlfach|Prüfung|Raum|Zeit|geändert|Student|Mitarbeiter|Administrator|Demo|Anträge|Berichte|Tag|Woche|Monat|Agenda|Suche|Darstellung|System|Hell|Dunkel|Sprache|Speichern|Abbrechen|Grund|Datum|Gruppe|Entwurf|Offen|Genehmigt|Abgelehnt|Veröffentlichen|Vorschau|Neuer Termin|Bearbeiten|Änderung beantragen|Ablehnen|Konflikte|Keine Ergebnisse|Vorher|Aktuell|Einheit|Veröffentlicht|Ort|Etage|Eingang|Zugang|Unbekannt|Wöchentlich|Gesamte Serie|Abgeschlossen|Geplant|Stunden|Von|Bis|Auswahl|Alle als gelesen markieren|Name|Typ|Lehrkraft|Anmelden|Abmelden|Gespeichert|Asynchron|Haupt|Aufzug|Stundenplan|Konto wählen|Alle|Als erledigt markieren|Zurück|Weiter|Schließen|Veraltet|Pause|Ungelesen`
     .split("\n")
     .map((r) => r.split("|"));
+// Newer texts, [English, Polish]. The other languages fall back to English.
+const texts: Record<string, [string, string]> = {
+  "Term problem": [
+    "Use a new name and dates that do not overlap another semester.",
+    "Podaj nową nazwę i daty, które nie nachodzą na inny semestr.",
+  ],
+  "Name problem": [
+    'This name is empty, already used, or contains < > & " \\.',
+    'Nazwa jest pusta, już istnieje albo zawiera znak < > & " \\.',
+  ],
+  "Empty week": [
+    "There are no classes to copy in this week.",
+    "W tym tygodniu nie ma zajęć do skopiowania.",
+  ],
+  "Series problem": [
+    "This series includes classes of another lecturer. Ask an administrator to change it.",
+    "Seria obejmuje zajęcia innego prowadzącego. O zmianę poproś administratora.",
+  ],
+  "Nothing changed": [
+    "Change at least one field before saving.",
+    "Przed zapisaniem zmień co najmniej jedno pole.",
+  ],
+  "No classes that day": ["No classes that day", "Brak zajęć tego dnia"],
+};
 export const translate = (l: number) => (k: string) =>
-  rows[l][rows[0].indexOf(k)] || k;
+  Object.hasOwn(texts, k)
+    ? texts[k][l === 1 ? 1 : 0]
+    : rows[l][rows[0].indexOf(k)] || k;
 const extra = `Logout|Reset demo|Semester|Cancelled|Restore|Copy|Year|Program|Notes|Resources|Print|Simulation|Test|Other|Practice|Direction|History|Room use|Add to calendar|Remove from calendar|Invalid time|Hours by subject|Notify|Address|Not registered|Online link
 Wyloguj|Przywróć dane demo|Semestr|Odwołane|Przywróć|Kopiuj|Rok|Kierunek|Uwagi|Zasoby|Drukuj|Symulacja|Kolokwium|Inne|Ćwiczenia|Jak dotrzeć?|Historia|Wykorzystanie sal|Dodaj do kalendarza|Usuń z kalendarza|Nieprawidłowa godzina|Godziny według przedmiotu|Powiadamiaj|Adres|Dodanie do planu nie oznacza zapisu na zajęcia|Link online
 Logg ut|Tilbakestill demo|Semester|Avlyst|Gjenopprett|Kopier|År|Studium|Merknader|Ressurser|Skriv ut|Simulering|Prøve|Annet|Øvelse|Veibeskrivelse|Historikk|Rombruk|Legg til i kalender|Fjern fra kalender|Ugyldig tid|Timer per fag|Varsle|Adresse|Kalenderen gir ingen påmelding|Nettlenke
