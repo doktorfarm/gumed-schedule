@@ -307,7 +307,9 @@ export function Settings({
                 ev.currentTarget.value = "";
                 if (file)
                   void attempt("details", async () =>
-                    changed(update(account.id, { photo: await square(file) })),
+                    changed(
+                      await update(account.id, { photo: await square(file) }),
+                    ),
                   );
               }}
             />
@@ -316,8 +318,8 @@ export function Settings({
             <button
               type="button"
               onClick={() =>
-                void attempt("details", () =>
-                  changed(update(account.id, { photo: undefined })),
+                void attempt("details", async () =>
+                  changed(await update(account.id, { photo: undefined })),
                 )
               }
             >
@@ -333,9 +335,9 @@ export function Settings({
             const v = Object.fromEntries(
               new FormData(ev.currentTarget),
             ) as Record<string, string>;
-            void attempt("details", () =>
+            void attempt("details", async () =>
               changed(
-                update(account.id, {
+                await update(account.id, {
                   name: v.person.trim(),
                   email: v.email,
                   ...(account.role
@@ -403,7 +405,7 @@ export function Settings({
             const v = new FormData(form);
             void attempt("password", () =>
               changePassword(
-                account.id,
+                account.email,
                 String(v.get("old")),
                 String(v.get("next")),
               ),
@@ -443,8 +445,8 @@ export function Settings({
               type="button"
               className="primary delete"
               onClick={() =>
-                void attempt("delete", () => {
-                  remove(account.id);
+                void attempt("delete", async () => {
+                  await remove();
                   removed();
                 })
               }

@@ -1,6 +1,6 @@
 import { gsap } from "gsap";
 import React from "react";
-import { AuthError, signIn, signUp, type Account } from "./auth";
+import { AuthError, signIn, signUp, waiting, type Account } from "./auth";
 import { groups, names, roles, teachers } from "./demo";
 import { translate, translateName } from "./lang";
 import { lively } from "./transitions";
@@ -8,7 +8,7 @@ import { lively } from "./transitions";
 type Props = {
   mode: "signin" | "signup";
   lang: number;
-  done: (account: Account, stay: boolean) => void;
+  done: (account: Account) => void;
   demo: (role: number) => void;
 };
 /** Signing in and creating an account share one card. */
@@ -45,18 +45,21 @@ export function Sign({ mode, lang, done, demo }: Props) {
     tell("");
     try {
       const account = fresh
-        ? await signUp({
-            name: v.name,
-            email: v.email,
-            password: v.password,
-            role,
-            group: v.group || "M2/A/1",
-            teacher: v.teacher || teachers[0],
-          })
-        : await signIn(v.email, v.password);
-      done(account, !!v.stay);
+        ? await signUp(
+            {
+              name: v.name,
+              email: v.email,
+              password: v.password,
+              role,
+              group: v.group || "M2/A/1",
+              teacher: v.teacher || teachers[0],
+            },
+            !!v.stay,
+          )
+        : await signIn(v.email, v.password, !!v.stay);
+      done(account);
     } catch (error) {
-      tell(error instanceof AuthError ? error.message : "Storage error");
+      tell(error instanceof AuthError ? error.message : "Server error");
     } finally {
       work(false);
     }
@@ -70,6 +73,7 @@ export function Sign({ mode, lang, done, demo }: Props) {
           {t(fresh ? "Sign in" : "Create an account")}
         </a>
       </p>
+      {!fresh && waiting() && <p className="moving">{t("Move hint")}</p>}
       <form onSubmit={submit}>
         {fresh && (
           <label>

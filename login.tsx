@@ -157,8 +157,8 @@ const enterDemo = (
   color?: string,
   page?: string,
 ) => enter(() => openDemo(role), label, color, page);
-const enterAccount = (account: Account, stay: boolean) =>
-  enter(() => openSession(account, stay), account.name.split(" ")[0]);
+const enterAccount = (account: Account) =>
+  enter(openSession, account.name.split(" ")[0]);
 
 /** Back into the session that is already open. */
 const goBack = (color?: string, page?: string) =>

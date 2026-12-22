@@ -686,6 +686,13 @@ main.landing {
   font-size: inherit;
   text-decoration: underline;
 }
+.entryCard .moving {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--bg);
+  font-size: 15px;
+}
 .entryCard form {
   display: grid;
   gap: 14px;
