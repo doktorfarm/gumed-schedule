@@ -30,6 +30,12 @@ Reguły są w conflicts.ts: ta sama sala, ten sam prowadzący albo wspólna grup
 
 Pracownik zmienia własne zajęcia bez zatwierdzania: zmiana bez konfliktu od razu wchodzi do planu i do powiadomień, a jej autor lub administrator może ją cofnąć. Zmiana z konfliktem czeka poza planem. Opublikuje ją autor albo administrator, gdy konflikt zniknie, a autor może ją też wycofać. Administrator zapisuje swoje zmiany jako szkice i publikuje je sam. Formularz ostrzega też o innych zmianach, które czekają na decyzję. Fakultety nie blokują grup, bo student wybiera je sam i dostaje ostrzeżenie przy dodawaniu do planu.
 
+## Układanie całego planu
+
+Osoba z dostępem do całego planu ma w Kalendarzu widok „Układanie” (arrange-view.tsx, reguły w arrange.ts). Zajęcia przeciąga się na siatkę grup, sal albo prowadzących, a kolizje widać przed upuszczeniem. Na telefonie dotyka się zajęć i wybiera wolny termin lub salę. Zmiany zostają w karcie przeglądarki, dopóki nie zapisze się ich jako jednego szkicu w zakładce Zmiany; stamtąd publikuje się je tak jak inne. Szkicu z konfliktem nie da się zapisać z tego widoku.
+
+Wymogi (godziny przedmiotu w semestrze, osoby w grupach, miejsca i rodzaje sal, przerwa na posiłek) wpisuje się w tym samym widoku. Są częścią ustawień wspólnego planu, więc nie potrzebują osobnej migracji. Czas dojścia pochodzi z walks.ts. Niespełniony wymóg tylko ostrzega: serwer sprawdza wyłącznie konflikty z conflicts.ts. Role demo mają przykładowe wymogi, wspólny plan zaczyna bez nich.
+
 ## Wspólny plan
 
 Wszystkie konta widzą jeden plan z serwera (cloud.ts, supabase/migrations). Role demo mają własny plan w przeglądarce i nigdy nie zapisują na serwerze. Zmiany innych osób pojawiają się w ciągu około 20 sekund albo po powrocie do karty. Bez połączenia widać kopię z ostatniej wizyty, ale nie można nic zmienić.

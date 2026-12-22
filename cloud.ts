@@ -9,7 +9,7 @@ type Choices = { joined: (string | number)[]; read: number; seen: number[] } & {
 };
 type Answer = Pick<CampusData, "events" | "changes" | "jobs"> & {
   version: number;
-  settings: Pick<CampusData, "catalogs" | "terms" | "locations">;
+  settings: Pick<CampusData, "catalogs" | "terms" | "locations" | "needs">;
   choices: Choices | null;
 };
 const call = async (name: string, body: object) =>
@@ -113,6 +113,6 @@ export async function solve(
 export const merge = (requests: number[]): Promise<number> =>
   call("merge_drafts", { requests });
 export const complete = (lesson: number) => call("complete_class", { lesson });
-export const configure = ({ catalogs, terms, locations }: CampusData) =>
-  call("save_settings", { given: { catalogs, terms, locations } });
+export const configure = ({ catalogs, terms, locations, needs }: CampusData) =>
+  call("save_settings", { given: { catalogs, terms, locations, needs } });
 export const confirmStaff = (code: string) => call("confirm_staff", { code });

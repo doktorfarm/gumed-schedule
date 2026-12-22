@@ -1,0 +1,375 @@
+/* Arranging the whole timetable (arrange-view.tsx). Tokens come from style.css. */
+.arrange {
+  --caution: #9a5b00;
+}
+.dark .arrange {
+  --caution: #ffc46b;
+}
+.arrange .status {
+  margin: 14px 0;
+}
+.arrange .status p {
+  margin-right: auto;
+}
+.arrange .work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  align-items: start;
+  gap: 20px;
+}
+.arrange .switch {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.arrange .switch button {
+  flex: none;
+  gap: 6px;
+  padding-inline: 12px;
+  font-size: 15px;
+}
+.arrange .badge {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--alert);
+  color: #fff;
+  font: 700 13px/22px var(--font);
+}
+.arrange .badge.quiet {
+  background: color-mix(in srgb, var(--muted) 22%, var(--surface));
+  color: var(--text);
+}
+.arrange .bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.arrange .scroller {
+  overflow-x: auto;
+}
+.arrange .clock {
+  position: relative;
+  height: 24px;
+}
+.arrange .clock span {
+  position: absolute;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.arrange .board {
+  position: relative;
+  border-bottom: 1px solid var(--border);
+  background: repeating-linear-gradient(
+      90deg,
+      var(--border) 0 1px,
+      transparent 1px var(--hour)
+    )
+    var(--label) 0 no-repeat;
+}
+.arrange .board.whole {
+  background: none;
+}
+.arrange .dayLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--muted);
+  opacity: 0.5;
+}
+.arrange .rowLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--border);
+}
+.arrange .rowLine.year {
+  border-top: 2px solid var(--muted);
+}
+/* The names stay in view when a narrow board scrolls sideways. */
+.arrange .rowLine > strong {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  width: calc(var(--label) - 6px);
+  height: 100%;
+  background: var(--surface);
+}
+.arrange .rowLine strong {
+  font-size: 14px;
+  line-height: 1.2;
+}
+.arrange .tile {
+  position: absolute;
+  z-index: 1;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  min-height: 0;
+  margin: 2px;
+  padding: 6px 8px;
+  overflow: hidden;
+  border-radius: 12px;
+  text-align: left;
+  background: color-mix(in srgb, var(--tone) 17%, var(--surface));
+  cursor: grab;
+  user-select: none;
+}
+.arrange .tile:hover {
+  background: color-mix(in srgb, var(--tone) 30%, var(--surface));
+}
+.arrange .tile[aria-pressed="true"] {
+  z-index: 2;
+  box-shadow: 0 0 0 3px var(--text);
+}
+.arrange .tile > * {
+  max-width: 100%;
+}
+.arrange .tile > span:not(.sr) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.arrange .tile strong,
+.arrange .tile small {
+  display: block;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.arrange .tile small {
+  font-size: 13px;
+  color: color-mix(in srgb, var(--text) 82%, var(--surface));
+}
+.arrange .tile strong {
+  font-weight: 650;
+}
+.arrange .number {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 7px;
+  background: var(--tone);
+  color: #fff;
+  font: 750 condensed 15px/21px var(--font);
+}
+.arrange .tile.low {
+  padding: 2px 6px;
+}
+.arrange .tile.low > span:not(.sr) {
+  display: none;
+}
+.arrange .whole .tile {
+  padding: 0;
+  border-radius: 8px;
+  align-items: center;
+  justify-content: center;
+}
+.arrange .whole .number {
+  padding: 0;
+  background: none;
+  color: var(--text);
+  font-size: 13px;
+}
+.arrange .tile.clash {
+  outline: 2.5px solid var(--alert);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--alert) 18%, var(--surface));
+}
+.arrange .tile.warn {
+  outline: 2px dashed var(--caution);
+  outline-offset: -2px;
+}
+.arrange .tile:focus-visible {
+  outline: 3px solid #7d8fff;
+  outline-offset: 0;
+}
+.arrange .tile.moved {
+  opacity: 0.35;
+}
+.arrange .tile.new .number::after {
+  content: " •";
+}
+.arrange .tile.fixed {
+  cursor: default;
+  opacity: 0.6;
+}
+.arrange .taken {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--alert) 20%, transparent) 0 5px,
+    transparent 5px 10px
+  );
+}
+.arrange .landing {
+  position: absolute;
+  z-index: 2;
+  margin: 2px;
+  border-radius: 12px;
+  border: 3px solid var(--teal);
+  background: color-mix(in srgb, var(--teal) 30%, transparent);
+  pointer-events: none;
+}
+.arrange .landing.bad {
+  border-color: var(--alert);
+  background: color-mix(in srgb, var(--alert) 30%, transparent);
+}
+.arrange.dragging,
+.arrange.dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+.arrange .bubble {
+  position: fixed;
+  z-index: 10;
+  width: 280px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #00604f;
+  color: #fff;
+  font-size: 14px;
+  pointer-events: none;
+}
+.arrange .bubble.bad {
+  background: #a5172f;
+}
+.arrange .bubble > * {
+  display: block;
+}
+.arrange .tray {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.arrange .tabs button {
+  flex: 1 0 auto;
+  padding-inline: 8px;
+  gap: 5px;
+  font-size: 14px;
+}
+.arrange .list {
+  display: grid;
+  gap: 8px;
+  max-height: 620px;
+  margin-top: 12px;
+  overflow-y: auto;
+}
+.arrange .card {
+  display: block;
+  padding: 10px 14px;
+  text-align: left;
+  background: var(--bg);
+}
+.arrange .card[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px var(--text);
+}
+.arrange .list .card[data-course] {
+  cursor: grab;
+  user-select: none;
+}
+.arrange .card strong {
+  display: block;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.arrange .card.clash,
+.arrange .note.clash {
+  background: color-mix(in srgb, var(--alert) 13%, var(--surface));
+}
+.arrange .card.warn,
+.arrange .note.warn {
+  background: color-mix(in srgb, #ffb020 18%, var(--surface));
+}
+.arrange .card.clash small,
+.arrange .card.warn small {
+  color: var(--text);
+}
+.arrange .chosen {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 2px var(--border);
+}
+.arrange .chosen .between {
+  flex-wrap: nowrap;
+}
+.arrange .chosen select,
+.arrange .needs select {
+  width: 100%;
+}
+.arrange h4 {
+  margin: 0;
+  font-size: 15px;
+}
+.arrange .free {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.arrange .free .outline {
+  padding-inline: 14px;
+  font-size: 14px;
+}
+.arrange .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.arrange .check input {
+  width: 22px;
+  min-height: 22px;
+  margin: 0;
+}
+.arrange .needs {
+  display: grid;
+  gap: 10px;
+  font-size: 15px;
+}
+.arrange .needs summary {
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.arrange .num {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  align-items: center;
+  gap: 8px;
+}
+.arrange .num,
+.arrange .course {
+  margin-bottom: 8px;
+}
+.arrange .num input {
+  width: 100%;
+}
+.arrange .addCourse {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--bg);
+}
+.arrange .addCourse input {
+  width: 100%;
+}
+@media (max-width: 1050px) {
+  .arrange .work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .arrange .list {
+    max-height: none;
+  }
+}

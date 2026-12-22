@@ -362,6 +362,25 @@ try {
   await newest(pupil);
   await pupil.locator(".note", { hasText: "Od planisty" }).waitFor();
   await teacher.keyboard.press("Escape");
+  // Arranging: requirements are kept on the server, the classes go as one draft.
+  await click(teacher, "Calendar");
+  await click(teacher, "mode:Arrange");
+  await click(teacher, "next");
+  await teacher.getByRole("button", { name: "Wpisz wymogi" }).click();
+  await teacher.locator(".addCourse [name=total]").fill("3");
+  await teacher.locator(".addCourse button").click();
+  await teacher.locator(".tabs button", { hasText: "Do ułożenia" }).click();
+  await teacher.locator("[data-course]").click();
+  await teacher.locator(".chosen .free .outline").first().click();
+  assert.equal(await teacher.locator(".arrange .status b").innerText(), "2");
+  const lessonsBefore = (await plan(me)).events.length;
+  await teacher.getByRole("button", { name: "Zapisz i przejdź" }).click();
+  await teacher.locator('dialog[open] [data-a^="publish:"]').click();
+  await teacher.getByText("Zmiana jest już w planie").waitFor();
+  const arranged = await plan(me);
+  assert.equal(arranged.settings.needs.courses.length, 1);
+  assert.equal(arranged.events.length, lessonsBefore + 2);
+  await teacher.keyboard.press("Escape");
   // Own classes are one press away, and stay chosen after a reload.
   await click(teacher, "Calendar");
   await click(teacher, "scope:own");
