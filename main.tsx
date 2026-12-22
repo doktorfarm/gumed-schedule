@@ -62,7 +62,14 @@ import {
   validTime,
   instant,
 } from "./domain";
-import { Plate, Timetable, minutes, type Look, type Moving } from "./timetable";
+import {
+  Plate,
+  Timetable,
+  lanes,
+  minutes,
+  type Look,
+  type Moving,
+} from "./timetable";
 import {
   languages,
   localeOf,
@@ -887,7 +894,9 @@ function NextClass() {
     from = Math.min(...dayList.map((x) => minutes(x.start))),
     to = Math.max(...dayList.map((x) => minutes(x.end))),
     at = (m: number) => (100 * (m - from)) / (to - from) + "%",
-    current = minutes(stamp.slice(11));
+    current = minutes(stamp.slice(11)),
+    // One class at a time leaves room for names on the line of the day.
+    named = lanes(dayList).every((x) => x.of === 1);
   return (
     <section className={"sign hero " + l.tone}>
       <div className="signRoom">
@@ -910,8 +919,8 @@ function NextClass() {
         </div>
       </div>
       {dayList.length > 1 && (
-        <div className="dayRail" aria-hidden="true">
-          {time(dayList.map((x) => x.start).sort()[0])}
+        <div className={"dayRail" + (named ? " named" : "")} aria-hidden="true">
+          <b>{time(dayList.map((x) => x.start).sort()[0])}</b>
           <span>
             {dayList.map((x) => (
               <i
@@ -927,18 +936,30 @@ function NextClass() {
                   left: at(minutes(x.start)),
                   right: `calc(100% - ${at(minutes(x.end))})`,
                 }}
-              />
+              >
+                {named && (
+                  <>
+                    <strong>{tn(x.name)}</strong>
+                    <small>
+                      {time(x.start)}, {t("Room").toLowerCase()}{" "}
+                      {look(x).number}
+                    </small>
+                  </>
+                )}
+              </i>
             ))}
             {e.date === today && current >= from && current <= to && (
               <i className="nowMark" style={{ left: at(current) }} />
             )}
           </span>
-          {time(
-            dayList
-              .map((x) => x.end)
-              .sort()
-              .at(-1)!,
-          )}
+          <b>
+            {time(
+              dayList
+                .map((x) => x.end)
+                .sort()
+                .at(-1)!,
+            )}
+          </b>
         </div>
       )}
       {after && (
