@@ -537,6 +537,42 @@ export const en = {
   "For any classes": "For any classes",
   "Save the requirements": "Save the requirements",
   "Timetable arranged": "Timetable arranged",
+  "Arrange for me": "Arrange for me",
+  Proposal: "Proposed classes",
+  "Nothing to propose": "There is nothing to propose",
+  "Nothing changed yet": "Nothing has changed yet.",
+  "Drop the proposal": "Discard the proposal",
+  "Accept the proposal": "Accept the proposal",
+  "To solve the conflicts": "To solve the conflicts",
+  "New classes": "New classes",
+  "Left out by you": "Left out by you",
+  "Moved from": "Now",
+  Stays: "Stays",
+  "Classes in total": "Classes in total",
+  "the last one": "the last one",
+  "Not placed": "Did not fit",
+  "Group is busy": "The group has other classes then",
+  "Lecturer is busy": "The lecturer has other classes then",
+  "Rooms are taken": "The suitable rooms are taken",
+  "No suitable room": "No room is suitable: too few seats or another type",
+  "No days left": "The semester has no free days left",
+  "The draft is full": "The draft is full",
+  "Draft limit":
+    "One draft holds 400 classes. Publish this one, then ask for the rest.",
+  "What was not checked": "What was not checked",
+  "No course hours":
+    "Nobody entered the hours of the courses, so only conflicts can be solved",
+  "No group sizes":
+    "Whether the room is big enough, because group sizes are missing",
+  "No room sizes":
+    "Whether the room is big enough, because the seats are missing",
+  "No meal length": "The meal break, because its length is missing",
+  "No walking times": "Walking times, because they are not known for",
+  "No breaks known":
+    "Holidays of the university, examination sessions and when lecturers are available, because the app does not have them",
+  "How it is arranged": "How the proposal is made",
+  "Solver rules":
+    "Fixed rules, no artificial intelligence. Classes go from Monday to Friday, between 8:00 and 20:00, not on public holidays, at the same time every week where possible. New ones start in 7 days at the earliest. Short gaps and even days count. Classes without a conflict stay where they are.",
   "Changed by others":
     "Somebody else changed some of these classes, so those changes were dropped.",
 };

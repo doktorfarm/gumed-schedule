@@ -27,6 +27,21 @@ export const minutes = (v: string) => +v.slice(0, 2) * 60 + +v.slice(3);
 export const clock = (n: number) =>
   [Math.floor(n / 60), n % 60].map((x) => String(x).padStart(2, "0")).join(":");
 export const length = (e: Lesson) => minutes(e.end) - minutes(e.start);
+/** A course as a class that has no place yet. */
+export const lesson = (e: Course): Lesson => ({
+  id: -e.id,
+  name: e.name,
+  type: e.type,
+  group: e.group,
+  teacher: e.teacher,
+  date: "",
+  start: "08:00",
+  end: clock(480 + e.length),
+  place: "",
+  async: false,
+  series: null,
+  done: false,
+});
 export const noNeeds = (): Needs => ({
   unit: 45,
   meal: null,
@@ -92,16 +107,20 @@ export const current = (work: Change[], plan: Lesson[]) =>
       JSON.stringify(x.before),
   );
 
+/** The undivided groups that have this class. */
+export const leavesOf = (w: World, e: Lesson) =>
+  w.leaves.filter((g) => assigned(e).some((x) => matches(x, g)));
 export const people = (w: World, e: Lesson) => {
-  const all = w.leaves.filter((g) => assigned(e).some((x) => matches(x, g)));
+  const all = leavesOf(w, e);
   // One unknown group makes the whole number unknown.
-  return all.length && all.every((g) => w.needs.groups[g])
-    ? all.reduce((n, g) => n + w.needs.groups[g], 0)
-    : 0;
+  return all.every((g) => w.needs.groups[g]) ? atLeast(w, e) : 0;
 };
+/** Enough to say that a room is too small, even when some groups are unknown. */
+export const atLeast = (w: World, e: Lesson) =>
+  leavesOf(w, e).reduce((n, g) => n + (w.needs.groups[g] || 0), 0);
 export function suits(w: World, e: Lesson, place: string) {
   const { seats, type } = w.needs.seats[place] || {};
-  return (!seats || seats >= people(w, e)) && (!type || type === e.type);
+  return (!seats || seats >= atLeast(w, e)) && (!type || type === e.type);
 }
 /** How many classes a course still needs, out of how many. */
 export function left(w: World, c: Course, semester: Lesson[]) {
@@ -155,7 +174,7 @@ export function checkDay(w: World, date: string, plan: Lesson[]): Issue[] {
   }
   for (const e of items) {
     const { seats, type } = w.needs.seats[e.place] || {},
-      n = people(w, e);
+      n = atLeast(w, e);
     if (seats && n > seats)
       add(
         "seats",

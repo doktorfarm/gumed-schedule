@@ -11,6 +11,7 @@ import {
   later as laterOf,
   left,
   length,
+  lesson,
   mealFrom,
   mealTo,
   minutes,
@@ -26,6 +27,7 @@ import {
   type Issue,
   type World,
 } from "./arrange";
+import { solve, type Proposal, type Row } from "./solver";
 import { Bubble, useDrag, type Drag as Dragged } from "./drag";
 import { lanes, type Look } from "./timetable";
 import type { Translate } from "./ui";
@@ -68,20 +70,8 @@ type Props = {
 /** A class on the board, or a course from the list that becomes one. */
 type Held = { e: Lesson; course?: Course };
 type Drag = Dragged<Held>;
-const course = (e: Course): Lesson => ({
-  id: -e.id,
-  name: e.name,
-  type: e.type,
-  group: e.group,
-  teacher: e.teacher,
-  date: "",
-  start: "08:00",
-  end: clock(480 + e.length),
-  place: "",
-  async: false,
-  series: null,
-  done: false,
-});
+/** When and with what the proposal was asked for. */
+type Asked = { day: string; now: string; skip: string[]; first: number };
 
 /** What stops a class from standing there, or nothing. */
 export function whyNot(
@@ -177,10 +167,36 @@ export function Arrange(props: Props) {
     seen.observe(scroller.current!);
     return () => seen.disconnect();
   }, []);
-  const all = useMemo(() => changed(plan, work), [plan, work]);
+  const settled = useMemo(() => changed(plan, work), [plan, work]);
+  // The proposal is worked out again when the timetable changes under it.
+  const [asked, ask] = useState<Asked | null>(null),
+    proposal = useMemo(
+      () =>
+        asked &&
+        solve(world, settled, {
+          ...asked,
+          semester: props.semester,
+          used: work.length,
+        }),
+      [asked, world, asked && JSON.stringify(settled)],
+    ),
+    offered = useMemo(
+      () => proposal?.rows.flatMap((x) => x.lessons) || [],
+      [proposal],
+    );
+  /** What the board shows: with the proposal, as long as it is open. */
+  const all = useMemo(
+    () =>
+      offered.length ? changed(settled, record([], settled, offered)) : settled,
+    [settled, offered],
+  );
   // Besides this week, every day that the unsaved changes touch.
   const checked = [
-    ...new Set([...dates, ...work.map((x) => x.after.date)]),
+    ...new Set([
+      ...dates,
+      ...work.map((x) => x.after.date),
+      ...offered.map((e) => e.date),
+    ]),
   ].sort();
   const issues = useMemo(
       () => check(world, checked, all),
@@ -198,12 +214,12 @@ export function Arrange(props: Props) {
     })),
     waiting = courses.filter((x) => x.left);
   const selected: Held | undefined =
-    chosen === null
+    chosen === null || proposal
       ? undefined
       : chosen < 0
         ? waiting
             .filter((x) => x.c.id === -chosen)
-            .map(({ c }) => ({ e: course(c), course: c }))[0]
+            .map(({ c }) => ({ e: lesson(c), course: c }))[0]
         : all.filter((e) => e.id === chosen).map((e) => ({ e }))[0];
   const fixed = (e: Lesson) => over(e, now);
 
@@ -329,8 +345,8 @@ export function Arrange(props: Props) {
   /** Minutes from the start of a tile to the hand. */
   const hold = (ev: React.PointerEvent) =>
     ((ev.clientX - ev.currentTarget.getBoundingClientRect().left) / hour) * 60;
-  const latest = useRef({ drag, undo: props.undo });
-  latest.current = { drag, undo: props.undo };
+  const latest = useRef({ drag, proposal, undo: props.undo });
+  latest.current = { drag, proposal, undo: props.undo };
   useEffect(() => {
     const key = (ev: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
@@ -338,25 +354,50 @@ export function Arrange(props: Props) {
       if (ev.key === "Escape" && !latest.current.drag) choose(null);
       if ((ev.ctrlKey || ev.metaKey) && ev.key === "z" && !typing) {
         ev.preventDefault();
-        latest.current.undo();
+        if (!latest.current.proposal) latest.current.undo();
       }
     };
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
   }, []);
   const details = useRef<HTMLDivElement>(null);
+  const propose = () => {
+    choose(null);
+    const today = now.slice(0, 10);
+    ask({
+      // The whole rest of the semester, whichever week is open.
+      day: props.semester(today) === props.semester(day) ? today : day,
+      now,
+      skip: [],
+      first: Math.max(Date.now(), ...settled.map((e) => e.id + 1)),
+    });
+  };
+  // Open the board on the first class of a new proposal.
+  useEffect(() => {
+    const first = offered.map((e) => e.date).sort()[0];
+    if (first) props.setDay(first);
+  }, [asked?.now, asked?.first]);
+  const accept = () => {
+    props.change(record(work, plan, offered));
+    ask(null);
+  };
   const pick = (id: number) => {
     if (dropped.current) return;
+    if (proposal && !offered.some((e) => e.id === id)) return;
     choose(id === chosen ? null : id);
   };
   // On a phone the chosen class opens below the board, so bring it into view.
   useEffect(() => {
-    if (chosen !== null && matchMedia("(max-width: 1050px)").matches)
+    if (
+      chosen !== null &&
+      !proposal &&
+      matchMedia("(max-width: 1050px)").matches
+    )
       details.current?.scrollIntoView({ block: "center" });
   }, [chosen]);
   const nudge = (ev: React.KeyboardEvent, e: Lesson) => {
     const by = { ArrowLeft: -step, ArrowRight: step }[ev.key];
-    if (!by || fixed(e)) return;
+    if (!by || proposal || fixed(e)) return;
     ev.preventDefault();
     const start = minutes(e.start) + by,
       there = put(world, all, e, e.date, start);
@@ -431,12 +472,38 @@ export function Arrange(props: Props) {
       // Its fields are not the filters of the calendar.
       onChange={(ev) => ev.stopPropagation()}
     >
-      <Status
-        count={work.length}
-        blocking={blocking}
-        solve={() => setTab("issues")}
-        {...props}
-      />
+      {proposal ? (
+        <div className="between status" role="status">
+          <p>
+            <b>
+              {offered.length
+                ? `${t("Proposal")}: ${offered.length}`
+                : t("Nothing to propose")}
+            </b>
+            {offered.length > 0 && (
+              <>
+                <br />
+                {t("Nothing changed yet")}
+              </>
+            )}
+          </p>
+          <button type="button" className="outline" onClick={() => ask(null)}>
+            {t(offered.length ? "Drop the proposal" : "Close")}
+          </button>
+          {offered.length > 0 && (
+            <button type="button" className="primary" onClick={accept}>
+              {t("Accept the proposal")}
+            </button>
+          )}
+        </div>
+      ) : (
+        <Status
+          count={work.length}
+          blocking={blocking}
+          solve={() => setTab("issues")}
+          {...props}
+        />
+      )}
       <div className="work">
         <section aria-label={t("Whole timetable")}>
           <div className="bar">
@@ -552,6 +619,10 @@ export function Arrange(props: Props) {
                     look(e).tone +
                     state(e) +
                     (work.some((x) => x.after.id === e.id) ? " new" : "") +
+                    (offered.some((x) => x.id === e.id) ? " offered" : "") +
+                    (proposal && !offered.some((x) => x.id === e.id)
+                      ? " quiet"
+                      : "") +
                     (fixed(e) ? " fixed" : "") +
                     (height < 40 && !whole ? " low" : "") +
                     (drag?.moving && drag.e.id === e.id ? " moved" : "")
@@ -562,7 +633,12 @@ export function Arrange(props: Props) {
                     height: height - 4,
                     width: wide(e),
                   }}
-                  onPointerDown={(ev) => grab(ev, { e }, hold(ev))}
+                  aria-disabled={
+                    proposal && !offered.some((x) => x.id === e.id)
+                      ? true
+                      : undefined
+                  }
+                  onPointerDown={(ev) => !proposal && grab(ev, { e }, hold(ev))}
                   onClick={() => pick(e.id)}
                   onKeyDown={(ev) => nudge(ev, e)}
                 >
@@ -602,131 +678,160 @@ export function Arrange(props: Props) {
           </div>
         </section>
         <aside className="tray" aria-label={t("Classes and requirements")}>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={weekly}
-              onChange={(ev) => setWeekly(ev.target.checked)}
+          {proposal ? (
+            <Offer
+              {...props}
+              proposal={proposal}
+              chosen={chosen}
+              skip={(key, on) =>
+                ask(
+                  (x) =>
+                    x && {
+                      ...x,
+                      skip: on
+                        ? x.skip.filter((k) => k !== key)
+                        : [...x.skip, key],
+                    },
+                )
+              }
+              show={(e) => {
+                props.setDay(e.date);
+                choose(e.id);
+              }}
             />
-            {t("Also the following weeks")}
-          </label>
-          {selected && (
-            <div ref={details}>
-              <Details
-                key={selected.e.id}
-                {...props}
-                held={selected}
-                all={all}
-                fixed={fixed(selected.e)}
-                issues={issues.filter((x) => x.ids.includes(selected.e.id))}
-                place={(there) => {
-                  place(selected, there);
-                  props.setDay(there.date);
-                }}
-                remove={() => remove(selected.e)}
-                open={
-                  plan.some((e) => e.id === selected.e.id)
-                    ? () => props.details(selected.e.id)
-                    : undefined
-                }
-                close={() => choose(null)}
-              />
-            </div>
-          )}
-          {toggle(
-            [
-              [
-                "waiting",
-                <>
-                  {t("To arrange")}
-                  {badge(waiting.length, true)}
-                </>,
-                tab === "waiting",
-                () => setTab("waiting"),
-              ],
-              [
-                "issues",
-                <>
-                  {t("Problems")}
-                  {badge(issues.length, !hard.length)}
-                </>,
-                tab === "issues",
-                () => setTab("issues"),
-              ],
-              [
-                "needs",
-                t("Requirements"),
-                tab === "needs",
-                () => setTab("needs"),
-              ],
-            ],
-            "Classes and requirements",
-            "tabs",
-          )}
-          {tab === "waiting" && (
-            <div className="list">
-              <p>
-                {t(
-                  waiting.length
-                    ? "Drag a course"
-                    : courses.length
-                      ? "All courses arranged"
-                      : "No courses yet",
-                )}
-              </p>
-              {waiting.map(({ c, all, done }) => (
-                <button
-                  type="button"
-                  key={c.id}
-                  data-course={c.id}
-                  className="card"
-                  aria-pressed={-c.id === chosen}
-                  onPointerDown={(ev) =>
-                    grab(ev, { e: course(c), course: c }, 15)
-                  }
-                  onClick={() => pick(-c.id)}
-                >
-                  <strong>{tn(c.name)}</strong>
-                  <small>
-                    {t(c.type)}, {c.group}, {c.length} min
-                  </small>
-                  <small>{tn(c.teacher)}</small>
-                  <small>
-                    {t("Arranged")}: {done} / {all}
-                  </small>
-                </button>
-              ))}
-              {!courses.length && (
-                <button
-                  type="button"
-                  className="outline"
-                  onClick={() => setTab("needs")}
-                >
-                  {t("Enter the requirements")}
-                </button>
+          ) : (
+            <>
+              <button type="button" className="outline ask" onClick={propose}>
+                {t("Arrange for me")}
+              </button>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={weekly}
+                  onChange={(ev) => setWeekly(ev.target.checked)}
+                />
+                {t("Also the following weeks")}
+              </label>
+              {selected && (
+                <div ref={details}>
+                  <Details
+                    key={selected.e.id}
+                    {...props}
+                    held={selected}
+                    all={all}
+                    fixed={fixed(selected.e)}
+                    issues={issues.filter((x) => x.ids.includes(selected.e.id))}
+                    place={(there) => {
+                      place(selected, there);
+                      props.setDay(there.date);
+                    }}
+                    remove={() => remove(selected.e)}
+                    open={
+                      plan.some((e) => e.id === selected.e.id)
+                        ? () => props.details(selected.e.id)
+                        : undefined
+                    }
+                    close={() => choose(null)}
+                  />
+                </div>
               )}
-            </div>
+              {toggle(
+                [
+                  [
+                    "waiting",
+                    <>
+                      {t("To arrange")}
+                      {badge(waiting.length, true)}
+                    </>,
+                    tab === "waiting",
+                    () => setTab("waiting"),
+                  ],
+                  [
+                    "issues",
+                    <>
+                      {t("Problems")}
+                      {badge(issues.length, !hard.length)}
+                    </>,
+                    tab === "issues",
+                    () => setTab("issues"),
+                  ],
+                  [
+                    "needs",
+                    t("Requirements"),
+                    tab === "needs",
+                    () => setTab("needs"),
+                  ],
+                ],
+                "Classes and requirements",
+                "tabs",
+              )}
+              {tab === "waiting" && (
+                <div className="list">
+                  <p>
+                    {t(
+                      waiting.length
+                        ? "Drag a course"
+                        : courses.length
+                          ? "All courses arranged"
+                          : "No courses yet",
+                    )}
+                  </p>
+                  {waiting.map(({ c, all, done }) => (
+                    <button
+                      type="button"
+                      key={c.id}
+                      data-course={c.id}
+                      className="card"
+                      aria-pressed={-c.id === chosen}
+                      onPointerDown={(ev) =>
+                        grab(ev, { e: lesson(c), course: c }, 15)
+                      }
+                      onClick={() => pick(-c.id)}
+                    >
+                      <strong>{tn(c.name)}</strong>
+                      <small>
+                        {t(c.type)}, {c.group}, {c.length} min
+                      </small>
+                      <small>{tn(c.teacher)}</small>
+                      <small>
+                        {t("Arranged")}: {done} / {all}
+                      </small>
+                    </button>
+                  ))}
+                  {!courses.length && (
+                    <button
+                      type="button"
+                      className="outline"
+                      onClick={() => setTab("needs")}
+                    >
+                      {t("Enter the requirements")}
+                    </button>
+                  )}
+                </div>
+              )}
+              {tab === "issues" && (
+                <div className="list">
+                  {!issues.length && <p>{t("No problems")}</p>}
+                  {issues.map((x) => (
+                    <button
+                      type="button"
+                      key={x.key}
+                      className={"card " + (x.hard ? "clash" : "warn")}
+                      onClick={() => show(x)}
+                    >
+                      <small>
+                        {t(x.hard ? "Conflict" : "Warning")},{" "}
+                        {date(x.date, true)}
+                      </small>
+                      <strong>{t(x.title)}</strong>
+                      <small>{x.text}</small>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {tab === "needs" && <Requirements {...props} courses={courses} />}
+            </>
           )}
-          {tab === "issues" && (
-            <div className="list">
-              {!issues.length && <p>{t("No problems")}</p>}
-              {issues.map((x) => (
-                <button
-                  type="button"
-                  key={x.key}
-                  className={"card " + (x.hard ? "clash" : "warn")}
-                  onClick={() => show(x)}
-                >
-                  <small>
-                    {t(x.hard ? "Conflict" : "Warning")}, {date(x.date, true)}
-                  </small>
-                  <strong>{t(x.title)}</strong>
-                  <small>{x.text}</small>
-                </button>
-              ))}
-            </div>
-          )}
-          {tab === "needs" && <Requirements {...props} courses={courses} />}
         </aside>
       </div>
       {drag?.moving && (
@@ -747,6 +852,115 @@ export function Arrange(props: Props) {
           }
         />
       )}
+    </div>
+  );
+}
+
+/** What the solver proposes, what it could not place, and what it did not know. */
+function Offer({
+  proposal,
+  chosen,
+  skip,
+  show,
+  setDay: _,
+  date,
+  t,
+  tn,
+}: Props & {
+  proposal: Proposal;
+  chosen: number | null;
+  /** Takes a row out of the proposal or puts it back. */
+  skip: (key: string, on: boolean) => void;
+  show: (e: Lesson) => void;
+}) {
+  const spot = (e: Lesson) =>
+      `${date(e.date, true)}, ${e.start}–${e.end}, ${tn(e.place)}`,
+    /** Classes at the same time and in the same room, week after week. */
+    patterns = (lessons: Lesson[]) => {
+      const found = new Map<string, Lesson[]>();
+      for (const e of lessons) {
+        const key = [new Date(e.date).getUTCDay(), e.start, e.place].join();
+        found.set(key, [...(found.get(key) || []), e]);
+      }
+      return [...found.values()];
+    };
+  const row = (x: Row, on: boolean) => {
+    const { name, type, group, teacher } = x.course || x.before[0];
+    return (
+      <div
+        key={x.key}
+        className={
+          "card offer" +
+          (x.missing && on ? " warn" : "") +
+          (x.lessons.some((e) => e.id === chosen) ? " chosenRow" : "")
+        }
+      >
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={on}
+            onChange={(ev) => skip(x.key, ev.target.checked)}
+          />
+          <strong>
+            {tn(name)}, {group}
+          </strong>
+        </label>
+        <small>
+          {t(type)}, {tn(teacher)}
+        </small>
+        {x.before.length > 0 && (
+          <small>
+            {t(on ? "Moved from" : "Stays")}: {spot(x.before[0])}
+            {x.before.length > 1 && ` (×${x.before.length})`}
+          </small>
+        )}
+        {patterns(x.lessons).map((list) => (
+          <button
+            type="button"
+            className="link"
+            key={list[0].id}
+            onClick={() => show(list[0])}
+          >
+            {spot(list[0])}
+            {list.length > 1 &&
+              `. ${t("Classes in total")}: ${list.length}, ${t("the last one")}: ${date(list[list.length - 1].date, true)}`}
+          </button>
+        ))}
+        {on && x.missing > 0 && (
+          <p>
+            <b>
+              {t("Not placed")}: {x.missing}.
+            </b>{" "}
+            {t(x.why)}.
+          </p>
+        )}
+      </div>
+    );
+  };
+  const moved = proposal.rows.filter((x) => !x.course),
+    added = proposal.rows.filter((x) => x.course);
+  return (
+    <div className="offers">
+      {moved.length > 0 && <h3>{t("To solve the conflicts")}</h3>}
+      {moved.map((x) => row(x, true))}
+      {added.length > 0 && <h3>{t("New classes")}</h3>}
+      {added.map((x) => row(x, true))}
+      {proposal.skipped.length > 0 && <h3>{t("Left out by you")}</h3>}
+      {proposal.skipped.map((x) => row(x, false))}
+      {proposal.full && <p>{t("Draft limit")}</p>}
+      <h3>{t("What was not checked")}</h3>
+      <ul>
+        {proposal.unknown.map((x) => (
+          <li key={x.title}>
+            {t(x.title)}
+            {x.text && ": " + x.text}
+          </li>
+        ))}
+      </ul>
+      <details>
+        <summary>{t("How it is arranged")}</summary>
+        <p>{t("Solver rules")}</p>
+      </details>
     </div>
   );
 }
