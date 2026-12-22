@@ -92,6 +92,13 @@ export function Timetable({
           "event block " +
           l.tone +
           (e.cancelled ? " off" : "") +
+          (!e.async &&
+          !e.cancelled &&
+          e.date === today &&
+          e.start <= clock &&
+          e.end > clock
+            ? " running"
+            : "") +
           (e.date + "T" + e.end <= today + "T" + clock ? " past" : "")
         }
         style={style}

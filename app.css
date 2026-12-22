@@ -395,7 +395,12 @@ summary {
 }
 .timetableBody .block {
   position: absolute;
+  z-index: 1;
   margin-top: 2px;
+}
+/* The time line passes behind the text of a running class. */
+.block.running {
+  box-shadow: inset 0 0 0 2px var(--tone);
 }
 .block strong {
   display: block;
@@ -433,7 +438,6 @@ summary {
   position: absolute;
   left: -4px;
   right: 0;
-  z-index: 1;
   border-top: 2px solid #d8342b;
   pointer-events: none;
 }
@@ -445,6 +449,7 @@ summary {
   border-radius: 4px;
   background: #c62a22;
   color: #fff;
+  white-space: nowrap;
   font: 600 13px/18px var(--font);
 }
 .timetableHead {

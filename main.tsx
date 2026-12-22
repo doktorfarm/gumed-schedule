@@ -757,7 +757,10 @@ function Home() {
               {day === today
                 ? t("Today") +
                   ", " +
-                  fmt(day, { day: "numeric", month: "long" })
+                  fmt(day, { day: "numeric", month: "long" }).replace(
+                    " ",
+                    "\u00a0",
+                  )
                 : fmt(day, { weekday: "long", day: "numeric", month: "long" })}
             </h2>
             <Controls />

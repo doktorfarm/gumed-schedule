@@ -26,6 +26,11 @@ try {
   const box = async (sel) => p.locator(sel).boundingBox();
   const block = await box(".timetable .event >> nth=0");
   const line = await box(".nowLine");
+  assert.equal(await p.locator(".timetable .running").count(), 1);
+  assert.ok(
+    (await box(".nowLine b")).height < 26,
+    "the time stays on one line",
+  );
   const share = (line.y - block.y) / block.height;
   assert.ok(share > 0.28 && share < 0.4, "now line at " + share);
 
