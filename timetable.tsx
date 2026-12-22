@@ -168,7 +168,7 @@ export function Timetable({
   );
   const offset = (v: string) =>
     `calc(var(--hour) * ${(minutes(v) - first * 60) / 60})`;
-  const block = (e: Lesson, style?: React.CSSProperties) => {
+  const block = (e: Lesson, style?: React.CSSProperties, shared = false) => {
     const l = look(e),
       mine = !!moving && !e.async && !e.cancelled;
     return (
@@ -180,6 +180,7 @@ export function Timetable({
         className={
           "event block " +
           l.tone +
+          (shared ? " shared" : "") +
           (e.cancelled ? " off" : "") +
           (!e.async &&
           !e.cancelled &&
@@ -296,12 +297,16 @@ export function Timetable({
                 />
               )}
               {lanes(c.items.filter((e) => !e.async)).map(({ e, lane, of }) =>
-                block(e, {
-                  top: offset(e.start),
-                  height: `calc(var(--hour) * ${(minutes(e.end) - minutes(e.start)) / 60} - 4px)`,
-                  left: `${(100 * lane) / of}%`,
-                  width: `calc(${100 / of}% - 4px)`,
-                }),
+                block(
+                  e,
+                  {
+                    top: offset(e.start),
+                    height: `calc(var(--hour) * ${(minutes(e.end) - minutes(e.start)) / 60} - 4px)`,
+                    left: `${(100 * lane) / of}%`,
+                    width: `calc(${100 / of}% - 4px)`,
+                  },
+                  of > 1,
+                ),
               )}
               {c.date === today &&
                 minutes(clock) >= first * 60 &&

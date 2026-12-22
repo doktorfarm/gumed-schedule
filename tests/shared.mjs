@@ -485,6 +485,19 @@ try {
   assert.equal(arranged.settings.needs.courses.length, 1);
   assert.equal(arranged.events.length, lessonsBefore + 2);
   await teacher.keyboard.press("Escape");
+  // On the shared plan a class moves in the week with the mouse as well.
+  await click(teacher, "Calendar");
+  await click(teacher, "mode:Week");
+  const block = teacher.locator(".timetable .movable").first();
+  await block.scrollIntoViewIfNeeded();
+  const at = await block.boundingBox();
+  await teacher.mouse.move(at.x + 20, at.y + 10);
+  await teacher.mouse.down();
+  await teacher.mouse.move(at.x + 24, at.y + 20);
+  await teacher.mouse.move(at.x + 20, at.y + 54);
+  await teacher.mouse.up();
+  await teacher.locator(".moves .status b").waitFor();
+  await teacher.getByRole("button", { name: "Odrzuć zmiany" }).click();
   // Own classes are one press away, and stay chosen after a reload.
   await click(teacher, "Calendar");
   await click(teacher, "scope:own");
