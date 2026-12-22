@@ -124,15 +124,11 @@ export const nb: Partial<Record<TextKey, string>> = {
   "Additional groups": "Flere grupper",
   "Registration link": "Påmeldingslenke",
   Rotation: "Rotasjon",
-  "How it works": "Slik fungerer det",
   "Your classes,": "Timeplanen din",
   "all in one place.": "på ett sted.",
   "Check your schedule, see room changes and find your next class.":
     "Se tider, romendringer og veien til neste time.",
   "Open demo": "Åpne demo",
-  "Choose your role": "Velg rolle",
-  "Check your day": "Se dagen",
-  "Find the room": "Finn rommet",
   Assistant: "Assistent",
   "Ask about your schedule": "Spør om timeplanen",
   Tomorrow: "I morgen",
@@ -145,8 +141,6 @@ export const nb: Partial<Record<TextKey, string>> = {
   "Voice unavailable": "Stemme utilgjengelig",
   "New conversation": "Ny samtale",
   "Type a question": "Skriv et spørsmål",
-  "Choose a demo account to see your own view.":
-    "Velg en demokonto for å se din visning.",
   "Open a class to see its time, group and latest changes.":
     "Åpne en time for å se tid, gruppe og endringer.",
   Send: "Send",
@@ -154,10 +148,5 @@ export const nb: Partial<Record<TextKey, string>> = {
   "Try one of the suggestions": "Prøv et forslag",
   "Pause animation": "Stopp animasjon",
   "Play animation": "Spill animasjon",
-  "Previous class": "Forrige time",
-  "Next class slide": "Neste time",
-  "Compare the old and new times before you leave.":
-    "Sammenlign gammel og ny tid før du går.",
-  "Day by day, class by class.": "Se dagens timeplan.",
   "No classes today": "Ingen timer i dag",
 };

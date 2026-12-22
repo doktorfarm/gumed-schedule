@@ -124,15 +124,11 @@ export const it: Partial<Record<TextKey, string>> = {
   "Additional groups": "Gruppi aggiuntivi",
   "Registration link": "Link iscrizione",
   Rotation: "Rotazione",
-  "How it works": "Come funziona",
   "Your classes,": "Le tue lezioni",
   "all in one place.": "in un solo posto.",
   "Check your schedule, see room changes and find your next class.":
     "Consulta orari, cambi di aula e percorsi per le lezioni.",
   "Open demo": "Apri demo",
-  "Choose your role": "Scegli il ruolo",
-  "Check your day": "Consulta il giorno",
-  "Find the room": "Trova l’aula",
   Assistant: "Assistente",
   "Ask about your schedule": "Chiedi informazioni sugli orari",
   Tomorrow: "Domani",
@@ -145,8 +141,6 @@ export const it: Partial<Record<TextKey, string>> = {
   "Voice unavailable": "Voce non disponibile",
   "New conversation": "Nuova conversazione",
   "Type a question": "Scrivi una domanda",
-  "Choose a demo account to see your own view.":
-    "Scegli un account demo per vedere il tuo piano.",
   "Open a class to see its time, group and latest changes.":
     "Apri una lezione per vedere orario, gruppo e modifiche.",
   Send: "Invia",
@@ -154,10 +148,5 @@ export const it: Partial<Record<TextKey, string>> = {
   "Try one of the suggestions": "Prova un suggerimento",
   "Pause animation": "Pausa animazione",
   "Play animation": "Avvia animazione",
-  "Previous class": "Lezione precedente",
-  "Next class slide": "Lezione successiva",
-  "Compare the old and new times before you leave.":
-    "Confronta il vecchio e il nuovo orario prima di uscire.",
-  "Day by day, class by class.": "Scopri le lezioni di oggi.",
   "No classes today": "Nessuna lezione oggi",
 };

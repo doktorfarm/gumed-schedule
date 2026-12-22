@@ -123,15 +123,11 @@ export const en = {
   "Additional groups": "Additional groups",
   "Registration link": "Registration link",
   Rotation: "Rotation",
-  "How it works": "How it works",
   "Your classes,": "Your classes,",
   "all in one place.": "all in one place.",
   "Check your schedule, see room changes and find your next class.":
     "Check your schedule, see room changes and find your next class.",
   "Open demo": "Open demo",
-  "Choose your role": "Choose your role",
-  "Check your day": "Check your day",
-  "Find the room": "Find the room",
   Assistant: "Assistant",
   "Ask about your schedule": "Ask about your schedule",
   Tomorrow: "Tomorrow",
@@ -144,8 +140,6 @@ export const en = {
   "Voice unavailable": "Voice unavailable",
   "New conversation": "New conversation",
   "Type a question": "Type a question",
-  "Choose a demo account to see your own view.":
-    "Choose a demo account to see your own view.",
   "Open a class to see its time, group and latest changes.":
     "Open a class to see its time, group and latest changes.",
   Send: "Send",
@@ -153,11 +147,6 @@ export const en = {
   "Try one of the suggestions": "Try one of the suggestions",
   "Pause animation": "Pause animation",
   "Play animation": "Play animation",
-  "Previous class": "Previous class",
-  "Next class slide": "Next class slide",
-  "Compare the old and new times before you leave.":
-    "Compare the old and new times before you leave.",
-  "Day by day, class by class.": "Day by day, class by class.",
   "No classes today": "No classes today",
   Menu: "Menu",
   "Search classes, people and rooms": "Search classes, people and rooms",
@@ -235,5 +224,28 @@ export const en = {
   "Series problem":
     "This series includes classes of another lecturer. Ask an administrator to change it.",
   "Nothing changed": "Change at least one field before saving.",
+  "Scroll through a day": "Scroll through a day",
+  "Start in the right room": "Start in the right room",
+  "Your next class shows its room like a door sign and counts down.":
+    "Your next class shows its room like a door sign and counts down.",
+  "See who is teaching": "See who is teaching",
+  "Know about a change before you leave":
+    "Know about a change before you leave",
+  "The old and new time stand side by side, with the reason.":
+    "The old and new time stand side by side, with the reason.",
+  "Get to the next building": "Get to the next building",
+  "Each building has its own colour. Campus lets you compare walking routes.":
+    "Each building has its own colour. Campus lets you compare walking routes.",
+  "Finish today, look at what is next": "Finish today, look at what is next",
+  "After the last class, Home shows the next one, even on another day.":
+    "After the last class, Home shows the next one, even on another day.",
+  "Class ended": "Class ended",
+  "Open your own day": "Open your own day",
+  "This is a demo with sample data. Choose a role, no password needed. Your changes stay in this browser.":
+    "This is a demo with sample data. Choose a role, no password needed. Your changes stay in this browser.",
+  "Timetable, room changes and electives":
+    "Timetable, room changes and electives",
+  "Your classes and change requests": "Your classes and change requests",
+  "Planning, conflicts and publishing": "Planning, conflicts and publishing",
 };
 export type TextKey = keyof typeof en;

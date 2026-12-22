@@ -27,7 +27,9 @@ try {
   await p.click("[data-lang=PL]");
   await p.click('.pitch a[href="#plan"]');
   await p.waitForURL("**/#plan");
-  await p.click('#how a[href="#demo"]');
+  await p.goBack();
+  await p.click('.pitch a[href="#demo"]');
+  await p.waitForURL("**/#demo");
   await p.click('[data-login="0"]');
   await p.waitForSelector(".hero");
   await p.locator("[data-a=Calendar]:visible").first().click();

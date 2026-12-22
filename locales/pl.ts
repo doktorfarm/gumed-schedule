@@ -124,15 +124,11 @@ export const pl: Record<TextKey, string> = {
   "Additional groups": "Dodatkowe grupy",
   "Registration link": "Link do zapisów",
   Rotation: "Rotacja",
-  "How it works": "Jak to działa",
   "Your classes,": "Twój plan zajęć",
   "all in one place.": "w jednym miejscu.",
   "Check your schedule, see room changes and find your next class.":
     "Sprawdź godziny zajęć, zmiany sal i drogę na kolejne zajęcia.",
   "Open demo": "Otwórz demo",
-  "Choose your role": "Wybierz rolę",
-  "Check your day": "Sprawdź plan dnia",
-  "Find the room": "Znajdź salę",
   Assistant: "Asystent",
   "Ask about your schedule": "Zapytaj o plan zajęć",
   Tomorrow: "Jutro",
@@ -145,8 +141,6 @@ export const pl: Record<TextKey, string> = {
   "Voice unavailable": "Głos niedostępny",
   "New conversation": "Nowa rozmowa",
   "Type a question": "Wpisz pytanie",
-  "Choose a demo account to see your own view.":
-    "Wybierz konto demo, aby zobaczyć plan dla swojej roli.",
   "Open a class to see its time, group and latest changes.":
     "Otwórz zajęcia, aby sprawdzić godzinę, grupę i ostatnie zmiany.",
   Send: "Wyślij",
@@ -154,11 +148,6 @@ export const pl: Record<TextKey, string> = {
   "Try one of the suggestions": "Wybierz jedną z podpowiedzi",
   "Pause animation": "Wstrzymaj animację",
   "Play animation": "Włącz animację",
-  "Previous class": "Poprzednie zajęcia",
-  "Next class slide": "Następne zajęcia",
-  "Compare the old and new times before you leave.":
-    "Przed wyjściem porównaj poprzednią i nową godzinę zajęć.",
-  "Day by day, class by class.": "Zobacz, co masz dziś w planie.",
   "No classes today": "Dzień bez zajęć",
   Menu: "Menu",
   "Search classes, people and rooms": "Szukaj zajęć, osób i sal",
@@ -237,4 +226,26 @@ export const pl: Record<TextKey, string> = {
   "Series problem":
     "Seria obejmuje zajęcia innego prowadzącego. O zmianę poproś administratora.",
   "Nothing changed": "Przed zapisaniem zmień co najmniej jedno pole.",
+  "Scroll through a day": "Przewiń dzień zajęć",
+  "Start in the right room": "Zacznij od właściwej sali",
+  "Your next class shows its room like a door sign and counts down.":
+    "Najbliższe zajęcia mają numer sali jak na drzwiach i odliczanie do startu.",
+  "See who is teaching": "Sprawdź, kto prowadzi",
+  "Know about a change before you leave": "Zobacz zmianę, zanim wyjdziesz",
+  "The old and new time stand side by side, with the reason.":
+    "Poprzednia i nowa godzina są obok siebie, razem z powodem.",
+  "Get to the next building": "Dojdź do następnego budynku",
+  "Each building has its own colour. Campus lets you compare walking routes.":
+    "Każdy budynek ma swój kolor, a na stronie Kampus porównasz trasy piesze.",
+  "Finish today, look at what is next": "Skończ dzień i sprawdź następny",
+  "After the last class, Home shows the next one, even on another day.":
+    "Po ostatnich zajęciach Start pokazuje kolejne, także z innego dnia.",
+  "Class ended": "Zajęcia zakończone",
+  "Open your own day": "Otwórz swój plan",
+  "This is a demo with sample data. Choose a role, no password needed. Your changes stay in this browser.":
+    "To demo z przykładowymi danymi. Wybierz rolę, hasło nie jest potrzebne. Zmiany zostają w tej przeglądarce.",
+  "Timetable, room changes and electives": "Plan, zmiany sal i fakultety",
+  "Your classes and change requests": "Twoje zajęcia i wnioski o zmianę",
+  "Planning, conflicts and publishing":
+    "Układanie planu, konflikty i publikacja",
 };
