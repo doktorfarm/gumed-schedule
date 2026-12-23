@@ -28,7 +28,7 @@ try {
   };
   const action = async (kind, id) => {
     await click("Home");
-    await p.locator(".white").click();
+    await p.locator('.nextUp [data-a^="event:"]').click();
     if (id) assert.ok(await p.isVisible(`[data-a="${kind}:${id}"]`));
     await p.locator(`dialog[open] [data-a^="${kind}:"]`).click();
   };

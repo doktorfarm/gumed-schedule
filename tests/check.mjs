@@ -49,10 +49,10 @@ let role = async (r) => {
   await click("role:" + r);
 };
 await role(1);
-await p.locator(".white").press("Enter");
+await p.locator('.nextUp [data-a^="event:"]').press("Enter");
 await p.keyboard.press("Escape");
 console.log(await p.evaluate(() => document.activeElement.className));
-await p.locator(".white").click();
+await p.locator('.nextUp [data-a^="event:"]').click();
 await p.locator('[data-a^="edit:"]').click();
 await p.fill("[name=Name]", "Changed");
 await p.fill("[name=Reason]", "Correction");
@@ -60,7 +60,7 @@ await p.click("form .primary");
 await click("close");
 for (let i of [1, 0]) {
   await role(i);
-  console.log(await p.innerText(".hero h2"));
+  console.log(await p.innerText(":is(.hero, .nextUp) h2"));
 }
 await p.clock.setFixedTime(new Date("2026-12-21T20:00:00Z"));
 await p.reload();

@@ -208,11 +208,14 @@ try {
   await p.selectOption("[name=teacher]", "Dr. Julia Lis");
   await p.click(".enter");
   await p.waitForSelector(".workspace");
-  assert.match(await p.innerText(".hero"), /Julia Lis|Biochemia/);
+  assert.match(
+    await p.innerText(".nextUp"),
+    /Fizjologia|Biochemia|Etyka|Choroby/,
+  );
   await click("Requests");
   assert.equal(await p.locator("#requests .request").count(), 0);
   await click("Home");
-  await p.locator(".white").click();
+  await p.locator('.nextUp [data-a^="event:"]').click();
   // The short form asks for the code first and sends the change to the server.
   await p.locator('[data-a^="room:"]').click();
   await p.fill('dialog [name="Staff code"]', staffCode);

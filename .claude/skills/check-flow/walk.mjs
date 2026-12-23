@@ -56,7 +56,7 @@ const flows = {
   // One change by the employee, to the student, and taken back.
   request: [
     ["employee home", demo(1)],
-    ["class details", (p) => p.locator(".white").click()],
+    ["class details", (p) => p.locator('.nextUp [data-a^="event:"]').click()],
     ["change form", (p) => p.locator('[data-a^="edit:"]').click()],
     [
       "change published",
@@ -92,7 +92,7 @@ const flows = {
   // The three short changes, from the class itself and from the assistant.
   actions: [
     ["employee home", demo(1)],
-    ["class details", (p) => p.locator(".white").click()],
+    ["class details", (p) => p.locator('.nextUp [data-a^="event:"]').click()],
     ["change room", (p) => p.locator('[data-a^="room:"]').click()],
     [
       "room published",
@@ -104,7 +104,7 @@ const flows = {
       },
     ],
     ["home again", (p) => goTo(p, "Home")],
-    ["the same class", (p) => p.locator(".white").click()],
+    ["the same class", (p) => p.locator('.nextUp [data-a^="event:"]').click()],
     ["move", (p) => p.locator('[data-a^="move:"]').click()],
     [
       "move to a taken time",
@@ -313,6 +313,8 @@ async function walk(flow, screen) {
         const area = document.querySelector("dialog[open]") || document.body;
         if (phone)
           for (const el of area.querySelectorAll("button, a[href]")) {
+            // What a closed list holds has a size but cannot be seen.
+            if (!el.checkVisibility()) continue;
             const { width, height } = el.getBoundingClientRect();
             // Links inside a sentence are allowed to be small.
             if (width && !el.closest("p") && Math.min(width, height) < 24)

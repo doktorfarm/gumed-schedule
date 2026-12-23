@@ -199,6 +199,28 @@ try {
     await p.close();
   };
 
+  // The big sign with a room is for students only.
+  const staff = async () => {
+    const small = { width: 390, height: 844 };
+    const [student, taught, whole] = await Promise.all(
+      ["0", "1", "2"].map((r) => start(r, "Home", small)),
+    );
+    const size = await student
+      .locator(".signRoom b")
+      .evaluate((x) => parseFloat(getComputedStyle(x).fontSize));
+    assert.ok(size <= 24, "a small room number on a phone");
+    assert.equal(await taught.locator(".hero").count(), 0);
+    assert.match(await taught.locator(".nextUp").innerText(), /M2/);
+    assert.equal(await whole.locator(".hero, .nextUp").count(), 0);
+    const top = async (s) => (await whole.locator(s).boundingBox()).y;
+    assert.ok((await top(".myWork")) < (await top(".agenda")));
+    for (const p of [student, taught, whole]) {
+      await axe(p, "Start on a phone");
+      await fits(p, "Start on a phone");
+      await p.close();
+    }
+  };
+
   const changes = async () => {
     const p = await start("2", "Requests");
     const groups = p.locator("details.status");
@@ -226,7 +248,12 @@ try {
   };
 
   await Promise.all([planner(), filters(), changes()]);
-  await Promise.all([home(), home({ width: 390, height: 844 }), phone()]);
+  await Promise.all([
+    home(),
+    home({ width: 390, height: 844 }),
+    phone(),
+    staff(),
+  ]);
   assert.deepEqual(errors, []);
   console.log("planner: field, panel, counts, lists, Start, changes, axe");
 } finally {
