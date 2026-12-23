@@ -46,6 +46,8 @@ body {
   --accent: #b3c0ff;
   --soft: #28335a;
   --danger: #ffacb6;
+  /* How much lighter a building's colour gets on small marks. */
+  --lift: 40%;
 }
 .tone0 {
   --tone: var(--blue);

@@ -16,6 +16,14 @@ export type Moving = {
   date: (d: string) => string;
   /** Classes with unsaved changes; true when they collide. */
   changed: Map<number, boolean>;
+  /** Gives a class without a room one that is free then. */
+  fit: (there: Lesson) => Lesson;
+  /** The panel next to the timetable. A class let go over it waits there. */
+  tray?: (
+    grab: (ev: React.PointerEvent, e: Lesson, name: string) => void,
+    over: boolean,
+  ) => ReactNode;
+  aside: (e: Lesson) => void;
 };
 type Props = {
   columns: Column[];
@@ -56,6 +64,20 @@ export function lanes(items: Lesson[]) {
   return placed;
 }
 
+/** Hours at which nothing is planned as a rule, from Monday to Friday. */
+const opening = 480,
+  closing = 1200;
+/** The parts of a day that are over or outside the usual hours, in minutes. */
+function idle(date: string, today: string, clock: string) {
+  if (date < today || [0, 6].includes(new Date(date + "T12:00").getDay()))
+    return [[0, 1440]];
+  const gone = date === today ? minutes(clock) : 0;
+  return [
+    [0, Math.max(opening, gone)],
+    [Math.max(closing, gone), 1440],
+  ];
+}
+
 /** Room number set like the plate next to a door, in the building's colour. */
 export function Plate({ look, big }: { look: Look; big?: boolean }) {
   return (
@@ -92,13 +114,13 @@ export function Timetable({
   const first = Math.floor(
       Math.min(
         ...timed.map((e) => minutes(e.start)),
-        ...(moving || !timed.length ? [480] : []),
+        ...(moving || !timed.length ? [opening] : []),
       ) / 60,
     ),
     last = Math.ceil(
       Math.max(
         ...timed.map((e) => minutes(e.end)),
-        ...(moving ? [1200] : timed.length ? [] : [960]),
+        ...(moving ? [closing] : timed.length ? [] : [960]),
       ) / 60,
     );
   const body = useRef<HTMLDivElement>(null);
@@ -119,20 +141,31 @@ export function Timetable({
           last * 60 - length(d.e),
           Math.max(first * 60, Math.round(wanted / step) * step),
         );
-      return {
+      return moving!.fit({
         ...d.e,
         date: column.dataset.drop!,
         start: timeOf(start),
         end: timeOf(start + length(d.e)),
-      };
+      });
     }
     // Another day in the strip above: the same time on that day.
     const day = document
       .elementFromPoint(d.x, d.y)
       ?.closest<HTMLElement>('[data-a^="date:"]');
-    return day ? { ...d.e, date: day.dataset.a!.slice(5) } : null;
+    // Something without a time needs an hour as well.
+    return day && d.e.date ? { ...d.e, date: day.dataset.a!.slice(5) } : null;
   };
-  const { drag, grab, dropped } = useDrag<{ e: Lesson; name: string }>((d) => {
+  const overTray = (d: { x: number; y: number }) =>
+    !!document.elementFromPoint(d.x, d.y)?.closest(".tray");
+  const { drag, grab, dropped } = useDrag<{
+    e: Lesson;
+    name: string;
+    waiting?: boolean;
+  }>((d) => {
+    if (overTray(d)) {
+      if (moving && !d.waiting && !fixed(d.e, moving.now)) moving.aside(d.e);
+      return;
+    }
     const there = moving && !fixed(d.e, moving.now) ? target(d) : null;
     if (
       there &&
@@ -143,7 +176,8 @@ export function Timetable({
   });
   const held = moving && drag?.moving ? drag : null,
     stuck = !!held && fixed(held.e, moving!.now),
-    landing = held && !stuck ? target(held) : null,
+    over = !!held && !stuck && !held.waiting && overTray(held),
+    landing = held && !stuck && !over ? target(held) : null,
     reason = stuck
       ? t("Past classes stay")
       : landing
@@ -196,6 +230,7 @@ export function Timetable({
           (held?.e.id === e.id ? " moved" : "")
         }
         style={style}
+        title={compact ? [e.name, detail(e)].join("\n") : undefined}
         onPointerDown={
           mine
             ? (ev) =>
@@ -225,7 +260,7 @@ export function Timetable({
       </button>
     );
   };
-  return (
+  const table = (
     <div
       className={
         "timetable" + (compact ? " compact" : "") + (held ? " dragging" : "")
@@ -249,7 +284,7 @@ export function Timetable({
           ))}
         </div>
       )}
-      {timed.length > 0 && (
+      {(timed.length > 0 || moving) && (
         <div
           className="timetableBody"
           ref={body}
@@ -277,6 +312,22 @@ export function Timetable({
               data-drop={c.date}
               className={c.date === today ? "column now" : "column"}
             >
+              {idle(c.date, today, clock).map(([from, to]) => {
+                const top = Math.max(from, first * 60),
+                  end = Math.min(to, last * 60);
+                return (
+                  end > top && (
+                    <i
+                      key={from}
+                      className="idle"
+                      style={{
+                        top: `calc(var(--hour) * ${top / 60 - first})`,
+                        height: `calc(var(--hour) * ${(end - top) / 60})`,
+                      }}
+                    />
+                  )
+                );
+              })}
               {busy[i]?.map((x) => (
                 <i
                   key={x.start}
@@ -333,10 +384,26 @@ export function Timetable({
             reason ||
             (landing
               ? t("Free") + ": " + moving!.room(landing).replace(" · ", ", ")
-              : t("Drag onto the board"))
+              : t(over ? "Drop here to move later" : "Drag onto the board"))
           }
         />
       )}
+    </div>
+  );
+  if (!moving?.tray) return table;
+  return (
+    <div className="planner">
+      {table}
+      <div
+        className={"arrange" + (held ? " dragging" : "")}
+        // Letting go of a card is not a click on it.
+        onClickCapture={(ev) => dropped.current && ev.stopPropagation()}
+      >
+        {moving.tray(
+          (ev, e, name) => grab(ev, { e, name, waiting: true }, 15),
+          over,
+        )}
+      </div>
     </div>
   );
 }
