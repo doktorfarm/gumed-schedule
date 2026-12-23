@@ -66,6 +66,16 @@ try {
     await axe(p, "week with the panel");
     await fits(p, "week");
 
+    // The command field stays clear of the panel, also on a tablet.
+    for (const width of [1273, 1100, 1920, 800]) {
+      await p.setViewportSize({ width, height: 1000 });
+      const bar = await p.locator(".command").boundingBox(),
+        tray = await p.locator(".tray").boundingBox();
+      assert.ok(bar.x + bar.width <= tray.x, "field beside panel at " + width);
+      assert.ok(bar.width > 250, "field is wide enough at " + width);
+    }
+    await p.setViewportSize({ width: 1273, height: 1000 });
+
     // "/" leads to the field. It finds rooms, days, classes and commands.
     await p.keyboard.press("/");
     assert.ok(await field.evaluate((x) => x === document.activeElement));
