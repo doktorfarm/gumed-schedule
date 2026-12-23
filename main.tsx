@@ -950,7 +950,27 @@ function startDay() {
   );
   return left ? today : comingNext()?.date || today;
 }
-/** The next class as a door sign: the room first, then everything else. */
+/** For a lecturer: the next class they teach, in one quiet row. */
+function NextTaught({ e }: { e: Lesson }) {
+  return (
+    <section className="panel nextUp">
+      <Plate look={look(e)} />
+      <div className="grow">
+        <p className="signWhen">{countdown(e)}</p>
+        <h2>{tn(e.name)}</h2>
+        <p>
+          {[hours(e), look(e).place, ...assigned(e)].filter(Boolean).join(", ")}
+        </p>
+      </div>
+      <div className="flex">
+        {btn("event:" + e.id, t("View details"), "outline")}
+        {e.async ? "" : btn(placeOf(e), t("Directions"), "outline")}
+      </div>
+    </section>
+  );
+}
+/** A student's next class as a door sign: the room first. With the whole plan
+    there is no "next class" of one's own, so the tasks come first instead. */
 function NextClass() {
   const list = events(),
     stamp = now(),
@@ -971,6 +991,8 @@ function NextClass() {
       </section>
     );
   }
+  if (role === 2) return null;
+  if (role) return <NextTaught e={e} />;
   const l = look(e);
   // During a class the next question is where to go after it.
   const after =
@@ -1000,7 +1022,7 @@ function NextClass() {
           <strong>{hours(e)}</strong>
         </p>
         <p>
-          {t(e.type)}, {role === 1 ? assigned(e).join(", ") : tn(e.teacher)}
+          {t(e.type)}, {tn(e.teacher)}
         </p>
         <div className="signActions">
           {btn("event:" + e.id, t("View details"), "white")}
@@ -1105,6 +1127,8 @@ function MyWork() {
         (e.async ? e.date >= today : e.date + "T" + e.end > now()),
     ),
     later = ahead.filter((e) => e.date > today),
+    // In the whole plan it matters whose class it is.
+    whose = (e: Lesson) => (role === 2 ? ", " + tn(e.teacher) : ""),
     jobs = visibleJobs()
       .map((j, i) => ({ j, i }))
       .filter(({ j }) => open(j));
@@ -1154,24 +1178,27 @@ function MyWork() {
       {group(
         "Today",
         left.length,
-        nodes(left.slice(0, 4).map((e) => line(e, hours(e)))),
+        nodes(left.slice(0, 4).map((e) => line(e, hours(e) + whose(e)))),
         "Nothing left today",
       )}
       {group(
         "Up next",
         later.length,
-        nodes(later.slice(0, 4).map((e) => line(e, shortWhen(e)))),
+        nodes(later.slice(0, 4).map((e) => line(e, shortWhen(e) + whose(e)))),
         "No upcoming classes",
       )}
     </article>
   );
 }
 function Home() {
-  const items = events().filter((e) => e.date === day);
+  const items = events().filter((e) => e.date === day),
+    // On a phone the tasks stand above the plan, not below it.
+    early = useNarrow() && role === 2;
   return (
     <>
       {role === 2 ? <AdminDesk /> : ""}
       <NextClass />
+      {early ? <MyWork /> : ""}
       <div className={agenda === "Day" ? "desk" : "desk broad"}>
         <article className="panel agenda">
           <div className="between">
@@ -1208,7 +1235,7 @@ function Home() {
           )}
         </article>
         <div>
-          <MyWork />
+          {early ? "" : <MyWork />}
           <article className="panel">
             <div className="between">
               <h2>{t("Recent changes")}</h2>
