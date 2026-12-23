@@ -193,22 +193,99 @@ summary {
 .more > div button {
   justify-content: flex-start;
 }
-.filters[open] {
-  flex-basis: 100%;
-}
-.filters[open] summary {
-  width: max-content;
-  margin-left: auto;
+/* Over the calendar, so every tick shows its effect at once. */
+.filters {
+  position: relative;
 }
 .filterGrid {
+  position: absolute;
+  right: 0;
+  z-index: 6;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: end;
   gap: 4px 14px;
-  margin-top: 10px;
-  padding: 12px 20px 18px;
+  width: min(720px, calc(100vw - 32px));
+  max-height: calc(100dvh - 150px);
+  margin-top: 6px;
+  padding: 18px 20px;
+  overflow-y: auto;
   border-radius: 22px;
   background: var(--surface);
+  box-shadow: 0 12px 32px #0c122638;
+}
+.calendars {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding-bottom: 12px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.calendars fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.calendars legend {
+  padding: 0;
+  font-weight: 700;
+}
+.calendarList {
+  max-height: 208px;
+  overflow-y: auto;
+}
+.calendarRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.calendars .check {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 34px;
+  margin: 0;
+  font-weight: 400;
+  cursor: pointer;
+}
+.calendars .check input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+}
+.calendars .calendarRow .check input {
+  accent-color: color-mix(in srgb, var(--tone), #fff var(--lift, 0%));
+}
+.calendarRow .link {
+  min-width: 0;
+  min-height: 30px;
+  padding: 2px 8px;
+  font-size: 13px;
+}
+/* With a mouse the shortcut appears on the row it belongs to. */
+@media (hover: hover) {
+  .calendarRow .link {
+    position: absolute;
+    right: 0;
+    background: var(--surface);
+  }
+  .calendarRow:not(:hover, :focus-within) .link {
+    opacity: 0;
+  }
+}
+.colours {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.colours > span {
+  font-weight: 700;
 }
 
 .workspace :is(h1, h2, h3):first-letter,
@@ -236,6 +313,66 @@ summary {
   grid-template-columns: minmax(0, 1.9fr) minmax(300px, 1fr);
   align-items: start;
   gap: 20px;
+}
+
+/* A week or a month needs the whole width; the cards go below it. */
+.desk.broad {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.desk.broad > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  align-items: start;
+  gap: 0 20px;
+}
+.agenda > .between h2 {
+  margin-right: auto;
+}
+.myGroup {
+  border-top: 1px solid var(--border);
+}
+.myWork > h2 {
+  margin-bottom: 10px;
+}
+.myGroup summary,
+.status summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+.myGroup summary b,
+.status summary b {
+  color: var(--muted);
+  font-weight: 500;
+}
+.myGroup > p {
+  padding: 0 0 12px 21px;
+  color: var(--muted);
+}
+.short {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 6px 6px 6px 4px;
+  text-align: left;
+}
+.short .grow {
+  flex: 1;
+  min-width: 0;
+}
+.short strong {
+  display: block;
+  font-weight: 600;
+}
+.short .plate {
+  height: 28px;
+  font-size: calc(18px * var(--fit, 1));
+}
+.short .tag {
+  display: inline-block;
+  margin-top: 2px;
 }
 
 /* Next class, set like the sign beside a lecture hall door */
@@ -519,23 +656,48 @@ summary {
   justify-content: flex-start;
   gap: 14px;
   min-height: 0;
-  padding: 12px 14px;
+  padding: 10px 14px;
   overflow: hidden;
-  border-radius: 18px;
+  border: 0;
+  border-left: 3px solid var(--tone);
+  border-radius: 6px;
   text-align: left;
-  background: color-mix(in srgb, var(--tone) 15%, var(--surface));
+  --fill: color-mix(in srgb, var(--tone) 11%, var(--surface));
+  background: var(--fill);
 }
 .block:hover {
-  background: color-mix(in srgb, var(--tone) 25%, var(--surface));
+  --fill: color-mix(in srgb, var(--tone) 20%, var(--surface));
 }
 .timetableBody .block {
   position: absolute;
-  z-index: 1;
   margin-top: 2px;
 }
-/* The time line passes behind the text of a running class. */
+/* The time line passes over a running class but under its text. */
 .block.running {
-  box-shadow: inset 0 0 0 2px var(--tone);
+  --fill: color-mix(in srgb, var(--tone) 20%, var(--surface));
+}
+.running > * {
+  position: relative;
+  z-index: 2;
+}
+.running .blockText :is(strong, small) {
+  width: fit-content;
+  background: var(--fill);
+}
+/* Time that is over or outside the usual hours */
+.idle,
+.month .gone {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--muted) 16%, transparent) 0 1px,
+    transparent 1px 7px
+  );
+}
+.idle {
+  position: absolute;
+  left: -4px;
+  right: 0;
+  pointer-events: none;
 }
 .block strong {
   display: block;
@@ -558,9 +720,15 @@ summary {
   flex-wrap: wrap;
   gap: 6px;
 }
-.block.off,
 .block.past {
-  background: color-mix(in srgb, var(--muted) 10%, var(--surface));
+  --fill: color-mix(in srgb, var(--tone) 5%, var(--surface));
+  border-left-color: color-mix(in srgb, var(--tone) 55%, var(--surface));
+}
+.block.past strong {
+  font-weight: 500;
+}
+.block.off {
+  --fill: color-mix(in srgb, var(--muted) 10%, var(--surface));
 }
 .off strong,
 .struck {
@@ -573,8 +741,19 @@ summary {
   position: absolute;
   left: -4px;
   right: 0;
+  z-index: 1;
   border-top: 2px solid var(--alert);
   pointer-events: none;
+}
+.compact .nowLine:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--alert);
 }
 .nowLine b {
   position: absolute;
@@ -618,8 +797,181 @@ summary {
   font-size: calc(20px * var(--fit, 1));
   font-weight: 600;
 }
-.timetableHead .today {
-  color: var(--accent);
+.timetableHead > div > button:not(.event) {
+  flex-direction: column;
+  gap: 2px;
+  padding-inline: 4px;
+}
+.timetableHead .today b {
+  display: inline-block;
+  min-width: 28px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--text);
+  color: var(--surface);
+  line-height: 28px;
+}
+/* The timetable and what waits next to it */
+.planner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 232px;
+  gap: 18px;
+}
+.planner .tray {
+  align-content: start;
+  gap: 6px;
+  height: 100%;
+  padding: 14px 0 0 16px;
+  border-left: 1px solid var(--border);
+}
+.planner .tray.over {
+  border-radius: 14px;
+  background: var(--soft);
+  outline: 2px dashed var(--accent);
+}
+.planner summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+.planner summary:before,
+.status summary:before,
+.myGroup summary:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: 0 3px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  rotate: -45deg;
+}
+.planner summary::-webkit-details-marker,
+.status summary::-webkit-details-marker,
+.myGroup summary::-webkit-details-marker {
+  display: none;
+}
+:is(.planner, .status, .myGroup)[open] > summary:before,
+.planner [open] > summary:before {
+  rotate: 45deg;
+}
+.planner details > p {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.trayItem {
+  position: relative;
+  margin-bottom: 6px;
+}
+.trayItem .card {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+.trayItem .held {
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.trayItem .drop {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 6px;
+  color: var(--muted);
+}
+.trayItem:has(.drop) strong {
+  padding-right: 26px;
+}
+/* One field for finding things and for commands, always in reach. */
+.command {
+  position: sticky;
+  bottom: 20px;
+  z-index: 4;
+  width: min(520px, 100%);
+  margin: 18px auto 0;
+}
+.commandField {
+  position: relative;
+}
+.commandField svg {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--muted);
+  pointer-events: none;
+}
+.commandField input {
+  height: 46px;
+  margin: 0;
+  padding: 0 48px 0 46px;
+  border-radius: 99px;
+  text-overflow: ellipsis;
+  box-shadow: 0 6px 24px #0c12262e;
+}
+.commandField input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.commandField kbd {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  translate: 0 -50%;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--muted);
+  font: 13px/22px var(--font);
+}
+.commandField input:focus + kbd {
+  display: none;
+}
+.commandList {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  max-height: min(420px, 60dvh);
+  padding: 8px;
+  overflow-y: auto;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 12px 40px #0c122645;
+}
+.commandList [role="group"] > span {
+  display: block;
+  padding: 8px 10px 2px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.commandList [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.commandList [aria-selected="true"] {
+  background: var(--soft);
+}
+.commandList strong {
+  font-weight: 600;
+}
+.commandList small {
+  margin-left: auto;
+  color: color-mix(in srgb, var(--text) 80%, var(--surface));
+  text-align: right;
+}
+.commandList .plate {
+  height: 26px;
+  font-size: calc(18px * var(--fit, 1));
 }
 .flexible .block {
   width: 100%;
@@ -629,7 +981,6 @@ summary {
   --hour: 78px;
 }
 .compact .block {
-  border-radius: 14px;
   flex-direction: column;
   gap: 5px;
   padding: 7px 8px;
@@ -838,6 +1189,10 @@ summary {
   background: #b3261e;
   color: #fff;
 }
+.tag.blue {
+  background: #d6deff;
+  color: #1c2f9e;
+}
 .tag.green {
   background: #c5ecd9;
   color: #08402f;
@@ -933,10 +1288,6 @@ summary {
   border-radius: 16px;
   text-align: left;
 }
-.request .tag {
-  display: table;
-  margin-bottom: 8px;
-}
 .request strong {
   font-size: calc(17px * var(--fit, 1));
   font-weight: 600;
@@ -954,7 +1305,7 @@ summary {
 .nextStep .primary {
   margin-top: 10px;
 }
-#requests h2 + .row {
+#requests summary + .row {
   border-top: 0;
 }
 #requests section > h2 {
@@ -2179,7 +2530,7 @@ dd {
   }
   .named.dayRail i.gone > * {
     text-decoration: none;
-    opacity: 0.85;
+    color: rgb(255 255 255 / 0.85);
   }
   .desk .between:has(> .link) {
     flex-wrap: nowrap;
@@ -2188,7 +2539,8 @@ dd {
     white-space: nowrap;
   }
   .desk .link {
-    padding-inline: 0;
+    min-height: 26px;
+    padding: 0;
     font-size: 13px;
   }
   .desk > div .panel {
@@ -2257,11 +2609,65 @@ dd {
     .compact .block:not(.shared) .labels {
       grid-column: auto;
     }
+    .compact .block .tag {
+      padding: 1px 6px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    /* Half of a narrow day: one line that ends early, not broken words. */
+    .compact .shared {
+      padding-left: 6px;
+    }
+    .compact .shared .plate {
+      white-space: nowrap;
+    }
+    .compact .shared :is(strong, small) {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  /* Seven days next to the panel */
+  @container (max-width: 110px) {
+    .compact .block:not(.shared) {
+      padding: 6px 2px 6px 6px;
+    }
+    .compact .block :is(strong, small) {
+      font-size: 12px;
+      letter-spacing: -0.02em;
+      hyphens: auto;
+      -webkit-hyphens: auto;
+    }
+    .compact .block small {
+      white-space: nowrap;
+    }
+    .compact .shared {
+      padding-inline: 4px 0;
+    }
+    .compact .shared .plate {
+      padding: 0 3px;
+    }
+    /* No room for the word: a dot, still read aloud. */
+    .compact .block .tag {
+      width: 10px;
+      height: 10px;
+      padding: 0;
+      overflow: hidden;
+      font-size: 0;
+    }
   }
 }
 @media (max-width: 1050px) {
   .workspace {
     display: block;
+  }
+  /* Above the menu that floats at the bottom */
+  .command {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px);
+  }
+  .planner {
+    grid-template-columns: minmax(0, 1fr) 200px;
   }
   .side {
     position: fixed;
@@ -2443,6 +2849,22 @@ dd {
   }
   .count b {
     font-size: 28px;
+  }
+  .calendars,
+  .filterGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .filterGrid {
+    position: fixed;
+    inset: auto 12px max(96px, env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 70dvh;
+  }
+  .calendars .check {
+    min-height: 44px;
+  }
+  .commandField kbd {
+    display: none;
   }
   .timetable {
     --axis: 46px;
@@ -2628,6 +3050,8 @@ dd {
   .side,
   .top,
   .toolbar,
+  .command,
+  .planner > .arrange,
   .reportBar,
   .legend,
   .switch,

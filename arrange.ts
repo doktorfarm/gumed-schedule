@@ -325,6 +325,35 @@ export function move(
     })),
   ]);
 }
+/** The changes after a course got its place, also in the following weeks as
+    long as it needs classes and the semester lasts. */
+export function plant(
+  w: World,
+  plan: Lesson[],
+  work: Change[],
+  c: Course,
+  there: Lesson,
+  weekly: boolean,
+  semester: (date: string) => string,
+) {
+  const all = changed(plan, work),
+    now = semester(there.date),
+    first = Math.max(Date.now(), ...all.map((e) => e.id + 1)),
+    term = all.filter((e) => semester(e.date) === now),
+    many = weekly ? Math.max(1, left(w, c, term).left) : 1,
+    added: Lesson[] = [];
+  for (let i = 0; i < many; i++) {
+    const date = shift(there.date, 7 * i);
+    if (semester(date) !== now) break;
+    added.push({
+      ...there,
+      id: first + i,
+      date,
+      series: many > 1 ? first : null,
+    });
+  }
+  return { first, work: record(work, plan, added) };
+}
 /** The first suitable room that is free then, or the best there is. */
 export function roomFor(w: World, plan: Lesson[], e: Lesson) {
   const seats = (p: string) => w.needs.seats[p]?.seats || 9999,

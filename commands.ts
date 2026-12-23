@@ -25,7 +25,7 @@ type Known = {
   ahead: (e: Lesson) => boolean;
 };
 
-const plain = (s: string) =>
+export const plain = (s: string) =>
   s
     .toLowerCase()
     .replaceAll("ł", "l")
@@ -68,6 +68,17 @@ function best(text: string[], names: string[], forms = bothNames) {
   return list[0]?.points && list[0].points !== list[1]?.points
     ? list[0].name
     : undefined;
+}
+
+/** Whether every word is there, with any ending: "fizjologię" finds
+    "Fizjologia", and the beginning of a word is enough while typing. */
+export function mentions(query: string, texts: string[]) {
+  const there = words(texts.join(" "));
+  const wanted = words(query);
+  return (
+    wanted.length > 0 &&
+    wanted.every((w) => there.some((x) => x.startsWith(w) || same(w, x)))
+  );
 }
 
 const weekdays = [
@@ -160,6 +171,32 @@ function takeTime(text: string) {
   return {
     start,
     end: length && start + length < 1440 ? start + length : undefined,
+  };
+}
+
+/** When somebody wants a free room, as in "wolna sala jutro 14:00". Without a
+    time it is now, or nine o'clock on another day; without an end 90 minutes. */
+export function askedRoom(raw: string, stamp: string) {
+  const text = plain(raw);
+  if (
+    !/\bwoln\w*\s+(sal|pokoj)|\bsal\w*\s+(jest\s+|sa\s+)?woln|\b(free|empty)\s+rooms?\b|\brooms?\s+(is\s+|are\s+)?free\b/.test(
+      text,
+    )
+  )
+    return null;
+  const today = stamp.slice(0, 10),
+    wanted = takeDate(text, today),
+    date = wanted.date || today,
+    hours = takeTime(wanted.text),
+    // "wolna sala 14": a lone number is an hour here.
+    bare = wanted.text.match(/(?<![\d:.,-])([01]?\d|2[0-3])(?![\d:.,-])/),
+    start =
+      hours.start ??
+      (bare ? +bare[1] * 60 : date === today ? minutes(stamp.slice(11)) : 540);
+  return {
+    date,
+    start: clock(start),
+    end: clock(Math.min(hours.end ?? start + 90, 1439)),
   };
 }
 

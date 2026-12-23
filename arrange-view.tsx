@@ -17,9 +17,9 @@ import {
   minutes,
   move,
   people,
+  plant,
   put,
   record,
-  shift,
   step,
   suggest,
   suits,
@@ -329,20 +329,16 @@ export function Arrange(props: Props) {
   /** Puts a class or a new one on the board, with the following weeks. */
   const place = ({ e, course: c }: Held, there: Lesson) => {
     if (c) {
-      const first = Math.max(Date.now(), ...all.map((e) => e.id + 1)),
-        many = weekly ? left(world, c, term).left : 1,
-        added: Lesson[] = [];
-      for (let i = 0; i < many; i++) {
-        const d = shift(there.date, 7 * i);
-        if (props.semester(d) !== props.semester(there.date)) break;
-        added.push({
-          ...there,
-          id: first + i,
-          date: d,
-          series: many > 1 ? first : null,
-        });
-      }
-      props.change(record(work, plan, added));
+      const { first, work: next } = plant(
+        world,
+        plan,
+        work,
+        c,
+        there,
+        weekly,
+        props.semester,
+      );
+      props.change(next);
       choose(first);
       return;
     }

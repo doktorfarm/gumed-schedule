@@ -18,6 +18,10 @@ type Props = {
   open: (a: string) => void;
   /** Reads a command such as "add biochemistry tomorrow at 10:00". */
   understand: (text: string) => Understood;
+  /** Free rooms, when the question is about them. */
+  rooms: (text: string) => string | null;
+  /** A question typed under the calendar, asked as soon as this page opens. */
+  first?: string;
   /** Opens the filled form for the person to check and send. */
   propose: (draft: Draft) => void;
 };
@@ -33,6 +37,8 @@ export function Companion({
   icon,
   open,
   understand,
+  rooms,
+  first,
   propose,
 }: Props) {
   const t = translate(lang),
@@ -77,6 +83,8 @@ export function Companion({
     if (!q) return;
     const command = understand(q);
     if (command) return obey(q, command);
+    const free = rooms(q);
+    if (free) return reply({ q, answer: free, ids: [] });
     const l = q.toLowerCase(),
       i = prompts.findIndex((p) => p.toLowerCase() === l);
     if (i === 3 || /zmian|zmien|change|ändr|endring|modific|änder/.test(l)) {
@@ -110,6 +118,11 @@ export function Companion({
         : t(found ? "No upcoming classes" : "Try one of the suggestions"));
     reply({ q, answer, ids: found?.map((e) => e.id) || [] });
   }
+  useEffect(() => {
+    if (!first) return;
+    const soon = setTimeout(() => ask(first));
+    return () => clearTimeout(soon);
+  }, []);
   /** Commands only fill in a form. Sending it stays with the person. */
   function obey(q: string, command: NonNullable<Understood>) {
     if (!role)

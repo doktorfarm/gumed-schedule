@@ -3,7 +3,16 @@ import "./app.css";
 import { Companion } from "./companion";
 import { CampusMap, PlaceMap } from "./campus";
 import { walk } from "./walks";
-import { understand, type Draft } from "./commands";
+import {
+  askedDay,
+  askedRoom,
+  mentions,
+  understand,
+  type Draft,
+} from "./commands";
+import { CommandBar, type Option } from "./commandBar";
+import { Calendars, kinds, type Kind } from "./filters";
+import { Tray, type Task, type Tasks } from "./tray";
 import {
   iso,
   dt,
@@ -190,10 +199,15 @@ let account = current(),
   // Until a day is chosen by hand, Start shows the day of the next class.
   chosen = false,
   mode = "Week",
+  // The same choice for the agenda on Start.
+  agenda = "Day",
   lang = initialLanguage(),
   theme = localStorage.theme || "System",
   collapsed = false,
   filters: Record<string, string> = {},
+  // Rooms, lecturers and groups without a tick, and which of them give colour.
+  hidden: Record<Kind, string[]> = { place: [], teacher: [], group: [] },
+  colours: Kind = "place",
   selected: number[] = [],
   from = add(today, -7),
   to = add(today, 7),
@@ -397,6 +411,23 @@ const look = (e: Lesson): Look => {
     tone: tone(i),
   };
 };
+/** Every room, lecturer or group; its position decides about its colour. */
+const everyone = (kind: Kind) => [
+  ...new Set([
+    ...catalogs[
+      { place: "places", teacher: "teachers", group: "groups" }[kind]
+    ],
+    ...db.events.map((e) => e[kind]),
+  ]),
+];
+/** In the calendar the colours can stand for lecturers or groups instead. */
+const paint = (e: Lesson): Look =>
+  colours === "place" || e.async
+    ? look(e)
+    : {
+        ...look(e),
+        tone: tone(everyone(colours).indexOf(storedName(e[colours]))),
+      };
 const room = (e: Lesson) =>
   e.async
     ? "Online"
@@ -531,6 +562,15 @@ const events = (from = db.events) =>
                   ? term(e.date)
                   : e[k as keyof Lesson]) === v ||
             (k === "group" && assigned(e).some((g) => matches(g, v))),
+        ),
+    )
+    .filter(
+      (e) =>
+        !["Calendar", "Reports"].includes(page) ||
+        !(
+          (!e.async && hidden.place.includes(e.place)) ||
+          hidden.teacher.includes(e.teacher) ||
+          assigned(e).every((g) => hidden.group.includes(g))
         ),
     )
     .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
@@ -697,7 +737,7 @@ function EventCard({ e }: { e: Lesson }) {
               </>
             )}
           </span>
-          <Plate look={look(e)} />
+          <Plate look={page === "Calendar" ? paint(e) : look(e)} />
           <span className="grow">
             <strong className={e.cancelled ? "struck" : ""}>
               {tn(e.name)}
@@ -730,7 +770,7 @@ const board = (
       clock={now().slice(11)}
       movable={role === 2}
       moving={moving}
-      look={look}
+      look={page === "Calendar" ? paint : look}
       badges={(e) => <Badges e={e} />}
       detail={whereabouts}
       open={(a) =>
@@ -837,6 +877,33 @@ const Controls = () => (
     {btn("next", arrow, "", "Later")}
   </div>
 );
+/** What the calendar or the agenda on Start shows now. */
+const view = () => (page === "Home" ? agenda : mode);
+const Views = ({ list }: { list: string[] }) => (
+  <div className="switch">
+    {list.map((m) => (
+      <button
+        type="button"
+        key={m}
+        data-a={"mode:" + m}
+        aria-pressed={view() === m}
+        className={view() === m ? "active" : ""}
+        onClick={() => dispatch("mode:" + m)}
+      >
+        {t(m === "Agenda" ? "List" : m)}
+      </button>
+    ))}
+  </div>
+);
+/** "3 zajęcia", "5 zajęć" */
+const howMany = (n: number) =>
+  n +
+  " " +
+  t(
+    { one: "class one", few: "class few" }[
+      new Intl.PluralRules(locale).select(n) as string
+    ] || "class many",
+  );
 const span = (total: number) =>
   [
     Math.floor(total / 60) ? Math.floor(total / 60) + " h" : "",
@@ -1030,31 +1097,118 @@ function AdminDesk() {
     </div>
   );
 }
+/** What is left today, what comes later and, for staff, what waits for them. */
+function MyWork() {
+  const ahead = events().filter(
+      (e) =>
+        !e.cancelled &&
+        (e.async ? e.date >= today : e.date + "T" + e.end > now()),
+    ),
+    later = ahead.filter((e) => e.date > today),
+    jobs = visibleJobs()
+      .map((j, i) => ({ j, i }))
+      .filter(({ j }) => open(j));
+  const line = (e: Lesson, when: string) =>
+    btn(
+      "event:" + e.id,
+      <>
+        <Plate look={look(e)} />
+        <span className="grow">
+          <strong>{tn(e.name)}</strong>
+          <small>{when}</small>
+        </span>
+      </>,
+      "short",
+    );
+  const group = (name: string, count: number, rows: ReactNode, none = "") => (
+    <details open className="myGroup">
+      <summary>
+        {t(name)} <b>{count}</b>
+      </summary>
+      {count ? rows : <p>{t(none)}</p>}
+    </details>
+  );
+  const left = ahead.filter((e) => e.date === today);
+  return (
+    <article className="panel myWork">
+      <h2>{t(role === 2 ? "Classes and tasks" : "My classes")}</h2>
+      {role > 0 &&
+        group(
+          "To do",
+          jobs.length,
+          nodes(
+            jobs.slice(0, 3).map(({ j, i }) => {
+              const { label, tone } = stage(j);
+              return btn(
+                "job:" + i,
+                <span className="grow">
+                  <strong>{tn(j.items[0].after.name)}</strong>
+                  <span className={"tag " + tone}>{t(label)}</span>
+                </span>,
+                "short",
+              );
+            }),
+          ),
+          "Nothing to do",
+        )}
+      {group(
+        "Today",
+        left.length,
+        nodes(left.slice(0, 4).map((e) => line(e, hours(e)))),
+        "Nothing left today",
+      )}
+      {group(
+        "Up next",
+        later.length,
+        nodes(later.slice(0, 4).map((e) => line(e, shortWhen(e)))),
+        "No upcoming classes",
+      )}
+    </article>
+  );
+}
 function Home() {
   const items = events().filter((e) => e.date === day);
   return (
     <>
       {role === 2 ? <AdminDesk /> : ""}
       <NextClass />
-      <div className="desk">
-        <article className="panel">
+      <div className={agenda === "Day" ? "desk" : "desk broad"}>
+        <article className="panel agenda">
           <div className="between">
             <h2>
-              {day === today || day === add(today, 1)
-                ? t(day === today ? "Today" : "Tomorrow") +
-                  ", " +
-                  fmt(day, { day: "numeric", month: "long" }).replace(
-                    " ",
-                    "\u00a0",
-                  )
-                : fmt(day, { weekday: "long", day: "numeric", month: "long" })}
+              {agenda !== "Day"
+                ? period()
+                : day === today || day === add(today, 1)
+                  ? t(day === today ? "Today" : "Tomorrow") +
+                    ", " +
+                    fmt(day, { day: "numeric", month: "long" }).replace(
+                      " ",
+                      "\u00a0",
+                    )
+                  : fmt(day, {
+                      weekday: "long",
+                      day: "numeric",
+                      month: "long",
+                    })}
             </h2>
             <Controls />
+            <Views list={["Day", "Week", "Month"]} />
           </div>
-          <Week />
-          {items.length ? board([{ date: day }]) : empty("No classes that day")}
+          {agenda === "Month" ? (
+            <MonthGrid />
+          ) : agenda === "Week" ? (
+            <WeekGrid />
+          ) : (
+            <>
+              <Week />
+              {items.length
+                ? board([{ date: day }])
+                : empty("No classes that day")}
+            </>
+          )}
         </article>
         <div>
+          <MyWork />
           <article className="panel">
             <div className="between">
               <h2>{t("Recent changes")}</h2>
@@ -1188,7 +1342,7 @@ function MonthGrid() {
             key={d}
             data-a={"date:" + d}
             className={
-              (d === today ? "today " : "") +
+              (d === today ? "today " : d < today ? "gone " : "") +
               (d.slice(0, 7) === day.slice(0, 7) ? "" : "outside")
             }
             onClick={() => dispatch("date:" + d)}
@@ -1196,7 +1350,10 @@ function MonthGrid() {
             <b>{+d.slice(-2)}</b>
             <span className="sr">{fmt(d, { month: "long" })}</span>
             {items.slice(0, 4).map((e) => (
-              <small key={e.id} className={look(e).tone}>
+              <small
+                key={e.id}
+                className={(page === "Calendar" ? paint(e) : look(e)).tone}
+              >
                 <span className={e.cancelled ? "struck" : ""}>
                   {tn(e.name)}
                 </span>
@@ -1215,7 +1372,9 @@ function WeekGrid({ moving }: { moving?: Moving }) {
   const list = events(small ? undefined : moving?.all),
     busy = new Set(list.map((e) => e.date));
   const days = range(7).map((i) => add(monday(day), i));
-  if (!days.some((d) => busy.has(d))) return empty("No classes this week");
+  // An empty week is still a place to drag classes to.
+  if (!days.some((d) => busy.has(d)) && (small || !moving))
+    return empty("No classes this week");
   if (small) {
     // The current week opens on today; the days before it are one tap away.
     const gone = days.filter(
@@ -1255,8 +1414,13 @@ function WeekGrid({ moving }: { moving?: Moving }) {
         heading: btn(
           "date:" + d,
           <>
-            {fmt(d, { weekday: "short" })} <b>{+d.slice(-2)}</b>
-            <span className="sr">{fmt(d, { month: "long" })}</span>
+            <span>
+              {fmt(d, { weekday: "short" })} <b>{+d.slice(-2)}</b>
+              <span className="sr">{fmt(d, { month: "long" })}</span>
+            </span>
+            <small>
+              {howMany(list.filter((e) => e.date === d && !e.cancelled).length)}
+            </small>
           </>,
           d === today ? "today" : "",
         ),
@@ -1266,8 +1430,8 @@ function WeekGrid({ moving }: { moving?: Moving }) {
   );
 }
 function period() {
-  if (mode === "Month") return fmt(day, { month: "long", year: "numeric" });
-  if (!["Week", "Arrange"].includes(mode))
+  if (view() === "Month") return fmt(day, { month: "long", year: "numeric" });
+  if (!["Week", "Arrange"].includes(view()))
     return fmt(day, { weekday: "long", day: "numeric", month: "long" });
   const a = dt(monday(day)),
     b = dt(add(monday(day), 6));
@@ -1285,7 +1449,24 @@ function Calendar() {
       role && (mode === "Day" || (mode === "Week" && !small))
         ? movingHere()
         : undefined,
+    tasks = moving && !small ? waitingTasks(moving.all) : undefined,
     list = events(moving?.all);
+  if (moving && tasks && trayOpen)
+    moving.tray = (grab, over) => (
+      <Tray
+        tasks={tasks}
+        grab={grab}
+        over={over}
+        close={() => showTray(false)}
+        icon={icon}
+        t={t}
+      />
+    );
+  const reopen = tasks && !trayOpen && (
+    <button type="button" className="outline" onClick={() => showTray(true)}>
+      {t("Waiting")} ({kindsOfTasks.reduce((n, k) => n + tasks[k].length, 0)})
+    </button>
+  );
   const days = [
     ...new Set(list.filter((e) => e.date >= day).map((e) => e.date)),
   ];
@@ -1295,31 +1476,21 @@ function Calendar() {
       <div className="between">
         <h2>{period()}</h2>
         <Controls />
-        <div className="switch">
-          {[
+        <Views
+          list={[
             "Day",
             "Week",
             "Month",
             "Agenda",
             ...(role === 2 ? ["Arrange"] : []),
-          ].map((m) => (
-            <button
-              type="button"
-              key={m}
-              data-a={"mode:" + m}
-              aria-pressed={mode === m}
-              className={mode === m ? "active" : ""}
-              onClick={() => dispatch("mode:" + m)}
-            >
-              {t(m === "Agenda" ? "List" : m)}
-            </button>
-          ))}
-        </div>
+          ]}
+        />
       </div>
-      {moving && role === 2 && <Moves />}
+      {moving && role === 2 && <Moves>{reopen}</Moves>}
       {moving && role === 1 && (
-        <div className="arrange moves">
+        <div className="arrange moves between">
           <p className="hint">{t("Drag to move")}</p>
+          {reopen}
         </div>
       )}
       {mode === "Arrange" ? (
@@ -1331,7 +1502,7 @@ function Calendar() {
       ) : mode === "Day" ? (
         <>
           <Week />
-          {list.some((e) => e.date === day)
+          {list.some((e) => e.date === day) || moving?.tray
             ? board([{ date: day }], false, moving)
             : empty("No classes that day")}
         </>
@@ -1362,20 +1533,31 @@ function Calendar() {
         </>
       )}
       <div className="legend" hidden={mode === "Arrange"}>
-        {places
+        {everyone(colours)
           .map((p, i) => ({ p, i }))
-          .filter(({ p }) => list.some((e) => !e.async && e.place === p))
+          .filter(({ p }) => list.some((e) => !e.async && e[colours] === p))
           .map(({ p, i }) => (
             <button
               type="button"
               key={p}
               className={tone(i)}
-              onClick={() => dispatch("place:" + i)}
+              onClick={() =>
+                colours === "place" ? dispatch("place:" + i) : only(colours, p)
+              }
             >
               {tn(p)}
             </button>
           ))}
       </div>
+      {mode !== "Arrange" && (
+        <CommandBar
+          key={lang}
+          find={options}
+          hint={t(role ? "Command field staff" : "Command field")}
+          icon={icon}
+          t={t}
+        />
+      )}
     </article>
   );
 }
@@ -1475,6 +1657,151 @@ function useWork() {
     },
   };
 }
+/** Classes put aside until they get another time. They stay in the timetable;
+    the list lasts as long as the tab and forgets a class once it was moved. */
+type Aside = { who: string; id: number; date: string; start: string };
+let trayOpen = localStorage.getItem("gumed-tray") !== "closed";
+const kindsOfTasks = ["conflicts", "roomless", "aside"] as const;
+function showTray(on: boolean) {
+  trayOpen = on;
+  localStorage.setItem("gumed-tray", on ? "open" : "closed");
+  render();
+}
+const asideList = (): Aside[] => {
+  try {
+    return JSON.parse(sessionStorage.aside).filter(
+      (x: Aside) => x.who === (account?.id || "demo" + role),
+    );
+  } catch {
+    return [];
+  }
+};
+function setAside(list: Aside[]) {
+  sessionStorage.aside = JSON.stringify(list);
+  render();
+}
+const putAside = ({ id, date, start }: Lesson) =>
+  setAside([
+    ...asideList().filter((x) => x.id !== id),
+    { who: account?.id || "demo" + role, id, date, start },
+  ]);
+const withWork = () =>
+  arranging.changed(
+    db.events,
+    role === 2 ? arranging.current(mineWork().items, db.events) : [],
+  );
+/** Everything ahead that needs another time or a room. */
+function waitingTasks(all: Lesson[]): Tasks {
+  const ahead = all.filter(
+      (e) => !e.async && !e.cancelled && !arranging.fixed(e, now()),
+    ),
+    days = new Map<string, Lesson[]>();
+  for (const e of ahead) days.set(e.date, [...(days.get(e.date) || []), e]);
+  const show = (e: Lesson) => () => {
+    chosen = true;
+    day = e.date;
+    render();
+    dispatch("event:" + e.id);
+  };
+  const card = (e: Lesson, key: string, lines: string[]): Task => ({
+    key,
+    title: tn(e.name),
+    lines: [shortWhen(e) + "–" + time(e.end), ...lines],
+    e,
+    open: show(e),
+  });
+  const wants = needsNow();
+  return {
+    conflicts: [
+      ...[...days]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .flatMap(([, list]) => conflicts(list))
+        .filter(({ a, b }) => belongs(a) || belongs(b))
+        .map((x) => {
+          const [e, other] = belongs(x.b) ? [x.b, x.a] : [x.a, x.b];
+          return {
+            ...card(e, x.a.id + "-" + x.b.id, [
+              collision([{ ...x, a: e, b: other }]),
+            ]),
+            tone: "clash",
+          };
+        }),
+      // A change that waits because of a conflict has its own way out.
+      ...visibleJobs()
+        .filter((j) => open(j) && conflictsOf(j.items, db.events).length)
+        .map((j) => ({
+          key: "job" + db.jobs.indexOf(j),
+          title: tn(j.items[0].after.name),
+          lines: [
+            t(stage(j).label),
+            collision(conflictsOf(j.items, db.events)),
+          ],
+          tone: "clash",
+          open: () => dispatch("solve:" + db.jobs.indexOf(j)),
+        })),
+    ],
+    roomless: [
+      ...ahead
+        .filter((e) => belongs(e) && !places.includes(e.place))
+        .map((e) => card(e, "e" + e.id, [])),
+      // Courses from the requirements have neither a room nor a time yet.
+      ...(role === 2 ? wants.courses : [])
+        .map((c) => ({
+          c,
+          ...arranging.left(
+            { needs: wants } as arranging.World,
+            c,
+            all.filter((e) => term(e.date) === term(day)),
+          ),
+        }))
+        .filter((x) => x.left)
+        .map(({ c, done, all }) => ({
+          key: "c" + c.id,
+          title: tn(c.name),
+          lines: [
+            `${t(c.type)}, ${c.group}, ${c.length} min`,
+            `${t("Arranged")}: ${done} / ${all}`,
+          ],
+          e: arranging.lesson(c),
+          open: () => dispatch("mode:Arrange"),
+        })),
+    ],
+    aside: asideList().flatMap((x) =>
+      ahead
+        .filter(
+          (e) =>
+            e.id === x.id &&
+            e.date === x.date &&
+            e.start === x.start &&
+            belongs(e),
+        )
+        .map((e) => ({
+          ...card(e, "a" + e.id, []),
+          drop: () => setAside(asideList().filter((y) => y.id !== e.id)),
+        })),
+    ),
+  };
+}
+/** The panel stands only next to the day and the week of a wide calendar. */
+const canPutAside = () =>
+  page === "Calendar" && ["Day", "Week"].includes(mode) && !narrow.matches;
+const needsNow = () =>
+  db.needs || (account ? arranging.noNeeds() : arranging.demoNeeds());
+const worldNow = (): arranging.World => ({
+  needs: needsNow(),
+  places,
+  leaves: leaves(),
+  walk: (a, b) => walk(places.indexOf(a), places.indexOf(b))?.minutes,
+  tn,
+});
+/** A class without a room gets a suitable one that is free at that time. */
+const fit = (all: Lesson[]) => {
+  let world: arranging.World | undefined;
+  return (e: Lesson) =>
+    places.includes(e.place)
+      ? e
+      : { ...e, place: arranging.roomFor((world ??= worldNow()), all, e) };
+};
 const longDay = (d: string) =>
   fmt(d, { weekday: "long", day: "numeric", month: "long" });
 /** Moving classes straight in the day and the week. */
@@ -1488,8 +1815,10 @@ function movingHere(): Moving {
       room,
       date: longDay,
       changed: new Map(),
-      place: ({ id, date, start, end }) =>
-        editor([id], false, date, { start, end }),
+      fit: fit(db.events),
+      aside: putAside,
+      place: ({ id, date, start, end, place }) =>
+        editor([id], false, date, { start, end, place }),
     };
   const { items: saved, past } = mineWork(),
     items = arranging.current(saved, db.events),
@@ -1506,7 +1835,23 @@ function movingHere(): Moving {
         !e.cancelled && arranging.against(all, e).length > 0,
       ]),
     ),
+    fit: fit(all),
+    aside: putAside,
     place: (there) => {
+      const course = needsNow().courses.find((c) => c.id === -there.id);
+      if (course)
+        return setWork(
+          arranging.plant(
+            worldNow(),
+            db.events,
+            items,
+            course,
+            there,
+            weekly,
+            term,
+          ).work,
+          [...past, items],
+        );
       const e = all.find((x) => x.id === there.id)!;
       setWork(
         arranging.move(
@@ -1523,7 +1868,7 @@ function movingHere(): Moving {
     },
   };
 }
-function Moves() {
+function Moves({ children }: { children?: ReactNode }) {
   const { items, ...work } = useWork();
   return (
     <div className="arrange moves" onChange={(ev) => ev.stopPropagation()}>
@@ -1546,28 +1891,22 @@ function Moves() {
           />
           {t("Also the following weeks")}
         </label>
+        {children}
       </Status>
     </div>
   );
 }
 function Arranging() {
   const { items, past, ...work } = useWork(),
-    needs = db.needs || (account ? arranging.noNeeds() : arranging.demoNeeds());
-  const wanted = (k: string) => (filters[k] === "All" ? "" : filters[k] || ""),
-    groupRows = leaves(),
-    everyone = [
-      ...new Set([...catalogs.teachers, ...db.events.map((e) => e.teacher)]),
-    ];
-  const world = React.useMemo<arranging.World>(
-    () => ({
-      needs,
-      places,
-      leaves: groupRows,
-      walk: (a, b) => walk(places.indexOf(a), places.indexOf(b))?.minutes,
-      tn,
-    }),
-    [JSON.stringify(needs), groupRows.join(), places.length, lang],
-  );
+    needs = needsNow();
+  const year = filters.year === "All" ? "" : filters.year,
+    groupRows = leaves();
+  const world = React.useMemo<arranging.World>(worldNow, [
+    JSON.stringify(needs),
+    groupRows.join(),
+    places.length,
+    lang,
+  ]);
   const week = range(7).map((i) => add(monday(day), i));
   return (
     <Arrange
@@ -1591,17 +1930,17 @@ function Arranging() {
       rows={{
         groups: groupRows.filter(
           (g) =>
-            (!wanted("group") || matches(g, wanted("group"))) &&
-            (!wanted("year") || yearOf({ group: g }) === wanted("year")),
+            !hidden.group.includes(g) &&
+            (!year || yearOf({ group: g }) === year),
         ),
-        rooms: places.filter((p) => !wanted("place") || p === wanted("place")),
-        teachers: everyone.filter(
-          (x) => !wanted("teacher") || x === wanted("teacher"),
+        rooms: places.filter((p) => !hidden.place.includes(p)),
+        teachers: everyone("teacher").filter(
+          (x) => !hidden.teacher.includes(x),
         ),
       }}
       types={types.filter((x) => x !== "Elective")}
       names={catalogs.subjects}
-      look={look}
+      look={paint}
       room={room}
       date={(d, long) =>
         fmt(
@@ -1648,8 +1987,34 @@ function CommonFilters() {
     ),
   );
 }
+/** The rooms, lecturers and groups of the classes this person sees. */
+const listed = (kind: Kind) => {
+  const used = new Set(
+    withWork()
+      .filter(belongs)
+      .flatMap((e) => (kind === "group" ? assigned(e) : [e[kind]])),
+  );
+  return everyone(kind).filter((x) => used.has(x));
+};
+function hide(kind: Kind, list: string[]) {
+  hidden = { ...hidden, [kind]: list };
+  // Classes hidden by a filter must not stay selected for a bulk edit.
+  selected = [];
+  render();
+}
+/** One room or lecturer; for a group also the lectures it has with others. */
+const only = (kind: Kind, value: string) =>
+  hide(
+    kind,
+    listed(kind).filter((x) =>
+      kind === "group" ? !matches(x, value) : x !== value,
+    ),
+  );
+const showAll = () => (hidden = { place: [], teacher: [], group: [] });
 function Filters() {
-  const active = Object.values(filters).filter((v) => v !== "All").length;
+  const active =
+    Object.values(filters).filter((v) => v !== "All").length +
+    kinds.filter((k) => hidden[k].length).length;
   return (
     <details className="filters" key={filterKey}>
       <summary>
@@ -1657,28 +2022,221 @@ function Filters() {
         {active ? " (" + active + ")" : ""}
       </summary>
       <div className="filterGrid">
+        <Calendars
+          lists={{
+            place: listed("place"),
+            teacher: listed("teacher"),
+            group: listed("group"),
+          }}
+          hidden={hidden}
+          colours={colours}
+          tone={(kind, x) => tone(everyone(kind).indexOf(x))}
+          name={(kind, x) =>
+            kind === "place" && places.includes(x)
+              ? tn(x) + ", " + loc().number(places.indexOf(x))
+              : tn(x) || t("Unknown")
+          }
+          only={only}
+          change={hide}
+          paint={(kind) => {
+            colours = kind;
+            render();
+          }}
+          t={t}
+        />
         <CommonFilters />
-        {role === 2
-          ? nodes(
-              Object.entries({
-                place: places,
-                group: groups,
-                teacher: teachers,
-              }).map(([k, a], i) =>
-                select(
-                  ["Location", "Group", "Lecturer"][i],
-                  ["All", ...a],
-                  filters[k],
-                  "filter-" + k,
-                ),
-              ),
-            )
-          : ""}
         {active ? btn("clearFilters", t("Clear filters"), "link") : ""}
       </div>
     </details>
   );
 }
+/** What the assistant and the field under the calendar know about the plan. */
+const commandsKnow = () => ({
+  today,
+  items: mine().sort((a, b) =>
+    (a.date + a.start).localeCompare(b.date + b.start),
+  ),
+  subjects: catalogs.subjects,
+  places,
+  teachers: role === 2 ? teachers : [],
+  room: (i: number) => loc().number(i),
+  ahead: upcoming,
+});
+const vacant = (w: { date: string; start: string; end: string }) =>
+  places.filter(
+    (place) =>
+      !db.events.some(
+        (e) =>
+          e.place === place &&
+          e.date === w.date &&
+          !e.async &&
+          !e.cancelled &&
+          e.start < w.end &&
+          e.end > w.start,
+      ),
+  );
+/** Free rooms in words, for the assistant. */
+function vacancies(text: string) {
+  const w = askedRoom(text, now());
+  if (!w) return null;
+  const found = vacant(w);
+  return (
+    `${t("Free rooms")}, ${longDay(w.date)}, ${w.start}–${w.end}:\n` +
+    (found
+      .map((p) => loc().label(places.indexOf(p)).replace(" · ", ", "))
+      .join("\n") || t("No free room then"))
+  );
+}
+/** What a command would do, in words. */
+function inWords({ id, fields: f }: Draft) {
+  const e = id === undefined ? undefined : get(id);
+  return [
+    e && shortWhen(e),
+    f.date && f.date !== e?.date && "→ " + longDay(f.date),
+    f.start && f.start + "–" + f.end,
+    f.place && room({ place: f.place } as Lesson).replace(" · ", ", "),
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+let question = "";
+/** What the field under the calendar offers for the typed text. */
+function options(query: string): Option[] {
+  const q = query.trim();
+  if (!q)
+    return [
+      "Example room",
+      "Example day",
+      ...(role ? ["Example move", "Example create"] : []),
+    ].map((k) => ({ key: k, group: "Try typing", text: t(k), write: t(k) }));
+  const found: Option[] = [],
+    command = role ? understand(q, commandsKnow()) : null,
+    wanted = askedRoom(q, now());
+  if (command && "draft" in command) {
+    const { draft } = command,
+      kind = { create: "New event", change: "Move", cancel: "Cancel class" }[
+        draft.action
+      ];
+    found.push({
+      key: "command",
+      group: "Command",
+      icon: icon(
+        { create: "Plus", change: "CalendarClock", cancel: "CalendarX" }[
+          draft.action
+        ],
+      ),
+      text: `${t(kind)}: ${tn(
+        (draft.id === undefined ? "" : get(draft.id)?.name) ||
+          draft.fields.name ||
+          "",
+      )}`.replace(/: $/, ""),
+      note: inWords(draft),
+      act: () => propose(draft),
+    });
+  } else if (wanted) {
+    const free = vacant(wanted);
+    for (const place of free)
+      found.push({
+        key: "room:" + place,
+        group: "Free rooms",
+        icon: <Plate look={look({ place } as Lesson)} />,
+        text: tn(place),
+        note: `${longDay(wanted.date)}, ${wanted.start}–${wanted.end}`,
+        act: () =>
+          role
+            ? editor([], false, "", { place, ...wanted })
+            : dispatch("place:" + places.indexOf(place)),
+      });
+    if (!free.length)
+      found.push({
+        key: "none",
+        group: "Free rooms",
+        text: t("No free room then"),
+        note: `${longDay(wanted.date)}, ${wanted.start}–${wanted.end}`,
+      });
+  } else {
+    const date = askedDay(q, today),
+      // In "sala 208" only the number says which one.
+      names = q.replace(/^(sal[aięy]|room)\s+(?=\S)/i, ""),
+      hits = commandsKnow().items.filter(
+        (e) =>
+          upcoming(e) &&
+          mentions(names, [
+            ...bothNames(e.name),
+            ...bothNames(e.teacher),
+            ...bothNames(e.place),
+            look(e).number,
+            ...assigned(e),
+          ]),
+      );
+    if (date)
+      found.push({
+        key: "day",
+        group: "Calendar",
+        icon: icon("CalendarDays"),
+        text: longDay(date),
+        note: howMany(
+          commandsKnow().items.filter((e) => e.date === date && !e.cancelled)
+            .length,
+        ),
+        act: () => dispatch("date:" + date),
+      });
+    for (const e of hits.slice(0, 4))
+      found.push({
+        key: "event:" + e.id,
+        group: "Schedule",
+        icon: <Plate look={look(e)} />,
+        text: tn(e.name),
+        note: shortWhen(e),
+        act: () => {
+          chosen = true;
+          day = e.date;
+          render();
+          dispatch("event:" + e.id);
+        },
+      });
+    for (const kind of kinds)
+      for (const x of listed(kind)
+        .filter((x) =>
+          mentions(names, [
+            ...bothNames(x),
+            kind === "place" ? loc().number(places.indexOf(x)) : "",
+          ]),
+        )
+        .slice(0, 2))
+        found.push({
+          key: kind + ":" + x,
+          group: "Show only",
+          icon: icon(
+            { place: "MapPin", teacher: "UserRound", group: "Users" }[kind],
+          ),
+          text: tn(x),
+          act: () => only(kind, x),
+        });
+  }
+  found.push({
+    key: "ask",
+    group: "Assistant",
+    icon: icon("Sparkles"),
+    text: `${t("Ask the assistant")}: „${q}”`,
+    act: () => {
+      question = q;
+      dispatch("Assistant");
+      question = "";
+    },
+  });
+  return found;
+}
+// "/" goes to the field from anywhere in the calendar.
+document.addEventListener("keydown", (ev) => {
+  if (ev.key !== "/" || ev.ctrlKey || ev.metaKey || ev.altKey || dialog.open)
+    return;
+  if ((ev.target as HTMLElement).closest?.("input, select, textarea")) return;
+  const field = root.querySelector<HTMLElement>(".command input");
+  if (!field) return;
+  ev.preventDefault();
+  field.focus();
+});
 function Toolbar() {
   // On a phone staff keep one row of buttons, so the plan starts higher.
   const folded = useNarrow() && role > 0;
@@ -2118,7 +2676,8 @@ function stage(j: Job): Stage {
       tone: "",
       next: "Another one was chosen",
     };
-  if (!open(j)) return { label: j.status, tone: "" };
+  if (!open(j))
+    return { label: j.status, tone: j.status === "Rejected" ? "red" : "" };
   const { errors, stale } = review(j),
     mine = mayPublish(j);
   if (stale)
@@ -2136,7 +2695,7 @@ function stage(j: Job): Stage {
   if (!errors)
     return {
       label: "Ready to publish",
-      tone: "amber",
+      tone: "blue",
       next: mine ? "Nothing collides" : undefined,
       step: mine ? ["publish:" + i, "Publish"] : undefined,
     };
@@ -3634,17 +4193,9 @@ function Body() {
           icon={icon}
           open={dispatch}
           propose={propose}
-          understand={(text) =>
-            understand(text, {
-              today,
-              items: events(),
-              subjects: catalogs.subjects,
-              places,
-              teachers: role === 2 ? teachers : [],
-              room: (i) => loc().number(i),
-              ahead: upcoming,
-            })
-          }
+          understand={(text) => understand(text, commandsKnow())}
+          rooms={vacancies}
+          first={question}
         />
       );
     case "Profile":
@@ -3932,8 +4483,19 @@ dialog.addEventListener("mousedown", (ev) => {
   }
 });
 document.addEventListener("click", (ev) => {
-  const menu = root.querySelector<HTMLDetailsElement>(".more[open]");
-  if (menu && !menu.contains(ev.target as Node)) menu.open = false;
+  for (const menu of root.querySelectorAll<HTMLDetailsElement>(
+    ":is(.more, .filters)[open]",
+  ))
+    if (!ev.composedPath().includes(menu)) menu.open = false;
+});
+document.addEventListener("keydown", (ev) => {
+  const menu =
+    ev.key === "Escape" &&
+    !dialog.open &&
+    root.querySelector<HTMLDetailsElement>(":is(.more, .filters)[open]");
+  if (!menu) return;
+  menu.open = false;
+  menu.querySelector("summary")!.focus();
 });
 // Typed data must not vanish with Escape or the close button.
 let typed = false;
@@ -3996,7 +4558,7 @@ function modal(title: string, html: ReactNode) {
 function dispatch(action: string) {
   let [a, v] = action.split(":"),
     e = get(v);
-  const seen = { page, day, mode };
+  const seen = { page, day, mode: view() };
   switch (a) {
     case "landing":
       // The session stays, so the landing page offers the way back.
@@ -4051,12 +4613,11 @@ function dispatch(action: string) {
     case "next": {
       chosen = true;
       let dir = a === "prev" ? -1 : 1;
-      if (page === "Calendar" && mode === "Month") {
+      if (view() === "Month") {
         let x = dt(day);
         x.setMonth(x.getMonth() + dir, 1);
         day = iso(x);
-      } else
-        day = add(day, dir * (page === "Calendar" && mode === "Day" ? 1 : 7));
+      } else day = add(day, dir * (view() === "Day" ? 1 : 7));
       break;
     }
     case "today":
@@ -4067,16 +4628,22 @@ function dispatch(action: string) {
       chosen = true;
       day = v;
       if (page === "Calendar") mode = "Day";
+      else agenda = "Day";
       break;
     case "openDay":
       chosen = true;
       day = v;
       mode = "Day";
       filters = {};
+      showAll();
       page = "Calendar";
       window.scrollTo(0, 0);
       break;
     case "mode":
+      if (page === "Home") {
+        agenda = v;
+        break;
+      }
       mode = v;
       // In the evening nothing of today can be moved, so open the next classes.
       if (v === "Arrange" && day === today) {
@@ -4098,6 +4665,7 @@ function dispatch(action: string) {
 
     case "clearFilters":
       filters = {};
+      showAll();
       filterKey++;
       break;
     case "accounts":
@@ -4135,6 +4703,7 @@ function dispatch(action: string) {
       role = roleOf(account);
       dialog.close();
       filters = {};
+      showAll();
       selected = [];
       page = "Calendar";
       break;
@@ -4149,6 +4718,7 @@ function dispatch(action: string) {
         sessionStorage.demo = v;
         page = role === 2 ? "Calendar" : "Home";
         filters = {};
+        showAll();
         selected = [];
         day = today;
         chosen = false;
@@ -4263,6 +4833,9 @@ function dispatch(action: string) {
               ? btn("done:" + v, t("Mark completed"), "outline")
               : ""}
             {role === 2 ? btn("copy:" + v, t("Copy"), "outline") : ""}
+            {role && unfinished(e) && !e.async && canPutAside()
+              ? btn("aside:" + v, t("Put aside to move"), "outline")
+              : ""}
             {btn("ics:" + v, t("Export to calendar"), "outline")}
             {btn("history:" + v, t("Changes"), "outline")}
           </div>
@@ -4445,6 +5018,11 @@ function dispatch(action: string) {
         "Conflicts",
         nodes(conflicts(db.events).map(clash(true))) || empty("No conflicts"),
       );
+    case "aside":
+      if (!e || !role) return;
+      trayOpen = true;
+      putAside(withWork().find((x) => x.id === e.id) || e);
+      break;
     case "copy":
       if (!e) return;
       return editor([+v], true, add(e.date, 7));
@@ -4559,7 +5137,7 @@ function dispatch(action: string) {
   dialog.close();
   render();
   // Weeks look alike, so the move shows whether time went on or back.
-  if (page === seen.page && (day !== seen.day || mode !== seen.mode))
+  if (page === seen.page && (day !== seen.day || view() !== seen.mode))
     turn(day < seen.day ? -1 : 1);
   Array.from(document.querySelectorAll<HTMLElement>("[data-a]"))
     .find((x) => x.dataset.a === action)
@@ -4615,6 +5193,7 @@ function handleChange(ev: React.FormEvent) {
   } else if (n === "membership") {
     db.studentGroup = v;
     filters = {};
+    showAll();
     save();
   } else if (n === "Appearance") localStorage.theme = theme = v;
   else if (dialog.open) return;

@@ -3,7 +3,7 @@ import type { Job } from "./domain";
 /** Where a change is now and what this person can do about it. */
 export type Stage = {
   label: string;
-  tone: "green" | "amber" | "";
+  tone: "green" | "amber" | "blue" | "red" | "";
   next?: string;
   /** The one step that moves it on: the action and the text of its button. */
   step?: [string, string];
@@ -20,6 +20,19 @@ type Props = {
   stage: (j: Job) => Stage;
   difference: (j: Job) => ReactNode;
 };
+/** What needs a person comes first, then what is ready, then the rest. */
+const order = [
+  "Needs your decision",
+  "Not in the plan yet",
+  "Out of date",
+  "Draft",
+  "Ready to publish",
+  "Approved",
+  "Agreed differently",
+  "Rejected",
+  "Undone",
+  "Withdrawn",
+];
 export function Requests({
   open,
   act,
@@ -37,7 +50,7 @@ export function Requests({
   const mergeable =
     admin && jobs.filter((j) => j.status === "Draft").length > 1;
   const row = (j: Job, i: number) => {
-    const { label, tone, next, step } = stage(j);
+    const { label, next, step } = stage(j);
     return (
       <div className="row" key={i}>
         {mergeable && j.status === "Draft" && (
@@ -60,7 +73,8 @@ export function Requests({
             className="request"
             onClick={() => open(i)}
           >
-            <span className={"tag " + tone}>{t(label)}</span>
+            {/* The heading of the group shows it to the eye. */}
+            <span className="sr">{t(label)}: </span>
             <strong>
               {tn(j.items[0].after.name)}
               {j.items.length > 1 ? " +" + (j.items.length - 1) : ""}
@@ -94,6 +108,26 @@ export function Requests({
     isOpen = (j: Job) => ["Draft", "Pending"].includes(j.status),
     todo = all.filter(([j]) => isOpen(j)),
     past = all.filter(([j]) => !isOpen(j));
+  /** Changes at the same point stand together, under its coloured label. */
+  const byStatus = (list: (typeof all)[number][]) => {
+    const found = new Map<string, { tone: string; rows: typeof list }>();
+    for (const x of list) {
+      const { label, tone } = stage(x[0]);
+      if (!found.has(label)) found.set(label, { tone, rows: [] });
+      found.get(label)!.rows.push(x);
+    }
+    return [...found]
+      .sort(([a], [b]) => order.indexOf(a) - order.indexOf(b))
+      .map(([label, { tone, rows }]) => (
+        <details open className="status" key={label}>
+          <summary>
+            <span className={"tag " + tone}>{t(label)}</span>
+            <b>{rows.length}</b>
+          </summary>
+          {rows.map(([j, i]) => row(j, i))}
+        </details>
+      ));
+  };
   return (
     <>
       {mergeable && (
@@ -109,13 +143,13 @@ export function Requests({
       {todo.length > 0 && (
         <section>
           <h2>{t("To do")}</h2>
-          {todo.map(([j, i]) => row(j, i))}
+          {byStatus(todo)}
         </section>
       )}
       {past.length > 0 && (
         <section>
           <h2>{t("Settled changes")}</h2>
-          {past.map(([j, i]) => row(j, i))}
+          {byStatus(past)}
         </section>
       )}
     </>
