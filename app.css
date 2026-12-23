@@ -834,9 +834,12 @@ summary {
   line-height: 28px;
 }
 /* The timetable and what waits next to it */
+.calendar {
+  --tray: 232px;
+}
 .planner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 232px;
+  grid-template-columns: minmax(0, 1fr) var(--tray);
   gap: 18px;
 }
 .planner .tray {
@@ -915,6 +918,11 @@ summary {
   z-index: 4;
   width: min(520px, 100%);
   margin: 18px auto 0;
+}
+/* It stays under the timetable and never covers the panel next to it. */
+.calendar:has(.planner) .command {
+  width: min(520px, 100% - var(--tray) - 18px);
+  margin-inline: max(0px, (100% - var(--tray) - 18px - 520px) / 2) auto;
 }
 .commandField {
   position: relative;
@@ -2688,8 +2696,8 @@ dd {
   .command {
     bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px);
   }
-  .planner {
-    grid-template-columns: minmax(0, 1fr) 200px;
+  .calendar {
+    --tray: 200px;
   }
   .side {
     position: fixed;
