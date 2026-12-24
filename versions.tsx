@@ -23,6 +23,8 @@ type Props = {
 /** What needs a person comes first, then what is ready, then the rest. */
 const order = [
   "Needs your decision",
+  "Needs your agreement",
+  "Waits for others",
   "Not in the plan yet",
   "Out of date",
   "Draft",

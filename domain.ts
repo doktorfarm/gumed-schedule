@@ -1,4 +1,5 @@
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
+import type { Coordinator } from "./years";
 export const zone = "Europe/Warsaw";
 export const now = () =>
   formatInTimeZone(new Date(), zone, "yyyy-MM-dd'T'HH:mm");
@@ -135,6 +136,8 @@ export type Job = {
   who?: string;
   version?: number;
   published?: number;
+  /** Coordinators who agreed; classes of several years need each of them. */
+  agreed?: string[];
 };
 /** Hours that one group has to get in a semester. */
 export type Course = {
@@ -147,6 +150,8 @@ export type Course = {
   length: number;
   /** Teaching hours in the semester. */
   hours: number;
+  /** The academic year, 2026 for 2026/27; without it the first one. */
+  academic?: number;
 };
 /** Requirements for the timetable, typed in by the person who arranges it. */
 export type Needs = {
@@ -161,6 +166,10 @@ export type Needs = {
   seats: Record<string, { seats?: number; type?: string }>;
 };
 export interface CampusData {
+  /** Who arranges which year of studies. */
+  years?: Coordinator[];
+  /** This person arranges the whole timetable. */
+  whole?: boolean;
   needs?: Needs;
   schema: number;
   events: Lesson[];

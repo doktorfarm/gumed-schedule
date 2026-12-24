@@ -52,7 +52,7 @@ export function Sign({ mode, lang, done, demo }: Props) {
               password: v.password,
               role,
               group: v.group || "M2/A/1",
-              teacher: v.teacher || teachers[0],
+              teacher: v.teacher ?? teachers[0],
             },
             !!v.stay,
           )
@@ -122,6 +122,7 @@ export function Sign({ mode, lang, done, demo }: Props) {
                       {tn(x)}
                     </option>
                   ))}
+                  <option value="">{t("I do not teach")}</option>
                 </select>
               </label>
             ) : (

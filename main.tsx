@@ -44,7 +44,7 @@ import { flushSync } from "react-dom";
 import { arrive, leave, menuMark, travel, turn } from "./transitions";
 import React, { useState, type ReactNode } from "react";
 import { nodes, type Translate, type Button, type Field } from "./ui";
-import type { CampusData, Lesson, Notice, Change, Job } from "./domain";
+import type { CampusData, Course, Lesson, Notice, Change, Job } from "./domain";
 
 import { formatInTimeZone } from "date-fns-tz";
 import { directory, lookup } from "./features";
@@ -62,6 +62,20 @@ import { Arrange, Status, whyNot, type Tab } from "./arrange-view";
 import * as arranging from "./arrange";
 import { ConflictCheck } from "./conflictCheck";
 import * as cloud from "./cloud";
+import { Coordinators, target as yearToConfirm } from "./coordinators";
+import {
+  academicOf,
+  firstYear,
+  holds,
+  lasts,
+  partsOf,
+  same,
+  trackOf,
+  tracksOf,
+  yearName,
+  type Coordinator,
+  type Track,
+} from "./years";
 import {
   now,
   zone,
@@ -180,13 +194,74 @@ const root = $("#app");
 const appRoot = createRoot(root),
   modalRoot = createRoot(dialog);
 
-/** An employee who is also a planner sees own classes or the whole timetable. */
+/** An employee who also arranges a year or everything has two views: own
+    classes, or the timetable as role 2. Who teaches nothing has only that one. */
 const roleOf = (person: Account | null) =>
   person
-    ? person.planner && localStorage.getItem("gumed-scope") !== "own"
+    ? (person.planner || myYears().length) &&
+      !(person.teacher && localStorage.getItem("gumed-scope") === "own")
       ? 2
       : person.role
     : Number(sessionStorage.demo);
+/** Who arranges which year. The demo has made-up people, like all its data. */
+const yearsNow = (): Coordinator[] =>
+  db.years ||
+  (account
+    ? []
+    : [1, 2, 3, 4, 5, 6].flatMap((year) =>
+        (["PL", "EN"] as const).map((program, i) => ({
+          person: "demo" + ((year + i) % 3),
+          name: teachers[(year + i) % 3],
+          program,
+          year,
+          academic: academicOf(today),
+        })),
+      ));
+/** The years that the signed-in person arranges. */
+const myYears = () =>
+  account
+    ? yearsNow().filter((x) => x.person === account!.id && lasts(x, today))
+    : [];
+/** Arranges every year, not only some of them. */
+const whole = () =>
+  role === 2 && (!account || account.role === 2 || !!account.planner);
+/** A class with at least one group from the years of this person. */
+const arranges = (e?: Lesson | null) =>
+  role === 2 &&
+  !!e &&
+  (whole() || tracksOf(e).some((x) => holds(myYears(), x)));
+/** The same for a group, whatever the academic year. */
+const arrangesGroup = (g: string) =>
+  whole() || myYears().some((x) => same(x, trackOf(g, x.academic)));
+const trackName = (x: Track) =>
+  x.year ? `${t("Year")} ${x.year} ${x.program}` : t("Other groups");
+/** Years with the people who arrange them, in words. */
+const keepers = (tracks: Track[]) =>
+  tracks
+    .filter((x, i) => tracks.findIndex((y) => same(x, y)) === i)
+    .map((x) => {
+      const people = yearsNow().filter((y) => same(x, y) && lasts(y, today));
+      return `${trackName(x)}: ${
+        people.map((y) => tn(y.name)).join(", ") ||
+        t(x.year ? "No coordinator" : "Whole timetable").toLowerCase()
+      }`;
+    })
+    .join("; ");
+/** Why this person may only look at a class; empty when they may change it. */
+const locked = (e: Lesson) =>
+  role !== 2 || e.id < 0 || arranges(e)
+    ? ""
+    : `${t("View only")}. ${keepers(tracksOf(e))}.` +
+      (e.teacher === lecturer() ? " " + t("Own class of another year") : "");
+/** A coordinator starts with the own year; the filter can show the others. */
+const startFilters = (): Record<string, string> => {
+  const mine = myYears(),
+    now = mine.filter((x) => x.academic === academicOf(today)),
+    found = new Set((now.length ? now : mine).map((x) => x.year));
+  return role === 2 && !whole() && found.size === 1
+    ? { year: String([...found][0]) }
+    : {};
+};
 let today = now().slice(0, 10);
 // An own account shares one plan on the server; the demo keeps its own here.
 let account = current(),
@@ -249,12 +324,13 @@ loadCatalogs();
 const yearOf = (e: Pick<Lesson, "group" | "year">) =>
   e.year || e.group.match(/^M(\d+)/)?.[1] || "2";
 const programOf = (e: Pick<Lesson, "group" | "program">) =>
-  e.program || (e.group.endsWith("/EN") ? programs[1] : programs[0]);
+  e.program ||
+  (trackOf(e.group, 0).program === "EN" ? programs[1] : programs[0]);
 const includesStudent = (e: Lesson) =>
   assigned(e).some((g) => matches(g, studentGroup()));
 const person = () => account?.name || names[role];
 /** The lecturer whose classes an employee sees. */
-const lecturer = () => account?.teacher || teachers[0];
+const lecturer = () => (account ? account.teacher : teachers[0]);
 /** Choices of an own account. The demo roles keep theirs in the shared data. */
 const own = () =>
   account &&
@@ -316,6 +392,15 @@ async function sync(force = false) {
     db = next;
     choicesThere = JSON.stringify(own());
     loaded = true;
+    // A right given or taken back meanwhile counts at once.
+    if (account.role === 1 && next.whole !== undefined)
+      account = { ...account, planner: next.whole };
+    const was = role;
+    role = roleOf(account);
+    if (role !== was) {
+      filters = startFilters();
+      showAll();
+    }
     cloud.keep(account.id, db);
     loadCatalogs();
     selected = selected.filter((id) => get(id));
@@ -400,7 +485,17 @@ const hours = (e: Lesson) =>
   e.async ? t("Asynchronous") : time(e.start) + " – " + time(e.end);
 /** Opens the building of a class, with the way there from the class before. */
 const placeOf = (e: Lesson) => "place:" + places.indexOf(e.place) + ":" + e.id;
-const loc = () => directory({ db, places, rooms, field, btn, t, tn, role });
+const loc = () =>
+  directory({
+    db,
+    places,
+    rooms,
+    field,
+    btn,
+    t,
+    tn,
+    role: whole() ? 2 : Math.min(role, 1),
+  });
 // Every building keeps one colour in all views, like the lines on a corridor floor.
 const tone = (i: number) => (i < 0 ? "toneNone" : "tone" + (i % 6));
 const look = (e: Lesson): Look => {
@@ -541,10 +636,16 @@ function toggle(e: Lesson) {
   finish(joined(e) ? "Added to your plan" : "Removed from your plan");
 }
 const belongs = (e: Lesson) =>
-  role === 2 ||
-  (role === 1
-    ? e.teacher === lecturer()
-    : includesStudent(e) && (e.type !== "Elective" || joined(e)));
+  role === 2
+    ? // A coordinator may look at other years, but only in the calendar.
+      ["Calendar", "Reports"].includes(page) ||
+      arranges(e) ||
+      e.teacher === lecturer()
+    : role === 1
+      ? e.teacher === lecturer()
+      : includesStudent(e) && (e.type !== "Elective" || joined(e));
+/** What this person can move or has to settle. */
+const tasked = (e: Lesson) => (role === 2 ? arranges(e) : belongs(e));
 const events = (from = db.events) =>
   from
     .filter(belongs)
@@ -561,7 +662,10 @@ const events = (from = db.events) =>
                 : k === "term"
                   ? term(e.date)
                   : e[k as keyof Lesson]) === v ||
-            (k === "group" && assigned(e).some((g) => matches(g, v))),
+            (k === "group" && assigned(e).some((g) => matches(g, v))) ||
+            // A lecture for several years belongs to each of them.
+            (k === "year" &&
+              assigned(e).some((g) => trackOf(g, 0).year === +v)),
         ),
     )
     .filter(
@@ -575,10 +679,13 @@ const events = (from = db.events) =>
     )
     .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
 const get = (id: string | number) => db.events.find((e) => e.id === Number(id));
+/** Changes in own years matter also while own classes are open. */
+const concerns = (e: Lesson) =>
+  belongs(e) || (role === 1 && tracksOf(e).some((x) => holds(myYears(), x)));
 const changes = () =>
   db.changes
     .map((x, i) => ({ ...x, i }))
-    .filter((x) => belongs(x.after) || (x.before && belongs(x.before)))
+    .filter((x) => [x.before, x.after].some((e) => e && concerns(e)))
     .sort((a, b) => urgent(b) - urgent(a));
 const urgent = (x: Notice) =>
   +[x.before, x.after].some(
@@ -591,13 +698,17 @@ const pages: Record<string, string> = {
   Notifications: "Bell",
   Requests: "ClipboardList",
   Reports: "ChartColumn",
+  Years: "GraduationCap",
   Profile: "UserRound",
   Settings: "UserRound",
   Assistant: "Sparkles",
   History: "Clock3",
 };
 const allowed = (p: string) =>
-  p in pages && (p !== "Requests" || role > 0) && (p !== "History" || role > 1);
+  p in pages &&
+  (p !== "Requests" || role > 0) &&
+  (p !== "Years" || whole()) &&
+  (p !== "History" || role > 1);
 const changeLanguage = (i: number) => {
   lang = i;
   render();
@@ -648,6 +759,7 @@ function Shell() {
           {["Home", "Calendar", "Campus", "Notifications"].map(item)}
           {role ? item("Requests") : ""}
           {role === 2 ? item("Reports") : ""}
+          {whole() ? item("Years") : ""}
           {item("Profile")}
         </nav>
         <div className="navFooter">
@@ -681,7 +793,7 @@ function Shell() {
             <span>
               {person()}
               <small>
-                {t(title())}
+                {title()}
                 {account ? "" : " (demo)"}
               </small>
             </span>
@@ -713,7 +825,7 @@ const whereabouts = (e: Lesson) =>
 function EventCard({ e }: { e: Lesson }) {
   return (
     <div className="row">
-      {role === 2 && page === "Calendar" && mode === "Agenda" ? (
+      {arranges(e) && page === "Calendar" && mode === "Agenda" ? (
         <input
           aria-label={`${t("Select")} ${tn(e.name)}`}
           type="checkbox"
@@ -1093,6 +1205,22 @@ function NextClass() {
     </section>
   );
 }
+/** Conflicts that this person can solve. */
+const myConflicts = () =>
+  conflicts(db.events).filter(({ a, b }) => arranges(a) || arranges(b));
+/** Coordinators for the next year are confirmed from June on. */
+function yearsDue() {
+  if (!whole()) return 0;
+  const academic = yearToConfirm(today),
+    next = yearsNow().filter((x) => x.academic === academic);
+  return yearsNow().some(
+    (x) =>
+      x.academic === academic - 1 &&
+      !next.some((y) => y.year === x.year && y.program === x.program),
+  ) || !next.length
+    ? academic
+    : 0;
+}
 function AdminDesk() {
   const count = (action: string, label: string, n: number) =>
     btn(
@@ -1103,19 +1231,28 @@ function AdminDesk() {
       </>,
       n ? "count busy" : "count",
     );
+  const due = yearsDue();
   return (
     <div className="counts">
+      {due > 0 &&
+        btn(
+          "Years",
+          <span>
+            {t("Confirm the coordinators")} {yearName(due)}
+          </span>,
+          "count remind",
+        )}
       {count(
         "Requests",
         "Requests to review",
-        db.jobs.filter((j) => j.status === "Pending").length,
+        db.jobs.filter((j) => j.status === "Pending" && decides(j)).length,
       )}
       {count(
         "Requests",
         "Drafts to publish",
-        db.jobs.filter((j) => j.status === "Draft").length,
+        db.jobs.filter((j) => j.status === "Draft" && decides(j)).length,
       )}
-      {count("inspect", "Conflicts in the plan", conflicts(db.events).length)}
+      {count("inspect", "Conflicts in the plan", myConflicts().length)}
     </div>
   );
 }
@@ -1737,15 +1874,15 @@ function waitingTasks(all: Lesson[]): Tasks {
     e,
     open: show(e),
   });
-  const wants = needsNow();
+  const wants = needsHere();
   return {
     conflicts: [
       ...[...days]
         .sort(([a], [b]) => a.localeCompare(b))
         .flatMap(([, list]) => conflicts(list))
-        .filter(({ a, b }) => belongs(a) || belongs(b))
+        .filter(({ a, b }) => tasked(a) || tasked(b))
         .map((x) => {
-          const [e, other] = belongs(x.b) ? [x.b, x.a] : [x.a, x.b];
+          const [e, other] = tasked(x.b) ? [x.b, x.a] : [x.a, x.b];
           return {
             ...card(e, x.a.id + "-" + x.b.id, [
               collision([{ ...x, a: e, b: other }]),
@@ -1755,7 +1892,12 @@ function waitingTasks(all: Lesson[]): Tasks {
         }),
       // A change that waits because of a conflict has its own way out.
       ...visibleJobs()
-        .filter((j) => open(j) && conflictsOf(j.items, db.events).length)
+        .filter(
+          (j) =>
+            (role === 1 || mayPublish(j)) &&
+            open(j) &&
+            conflictsOf(j.items, db.events).length,
+        )
         .map((j) => ({
           key: "job" + db.jobs.indexOf(j),
           title: tn(j.items[0].after.name),
@@ -1769,7 +1911,7 @@ function waitingTasks(all: Lesson[]): Tasks {
     ],
     roomless: [
       ...ahead
-        .filter((e) => belongs(e) && !places.includes(e.place))
+        .filter((e) => tasked(e) && !places.includes(e.place))
         .map((e) => card(e, "e" + e.id, [])),
       // Courses from the requirements have neither a room nor a time yet.
       ...(role === 2 ? wants.courses : [])
@@ -1800,7 +1942,7 @@ function waitingTasks(all: Lesson[]): Tasks {
             e.id === x.id &&
             e.date === x.date &&
             e.start === x.start &&
-            belongs(e),
+            tasked(e),
         )
         .map((e) => ({
           ...card(e, "a" + e.id, []),
@@ -1814,8 +1956,21 @@ const canPutAside = () =>
   page === "Calendar" && ["Day", "Week"].includes(mode) && !narrow.matches;
 const needsNow = () =>
   db.needs || (account ? arranging.noNeeds() : arranging.demoNeeds());
+/** Courses from before the academic years belong to the first one. */
+const courseYear = (c: Course) =>
+  c.academic ?? (account ? firstYear : academicOf(today));
+/** The requirements of the open academic year that this person looks after. */
+const needsHere = (academic = academicOf(day)) => {
+  const all = needsNow();
+  return {
+    ...all,
+    courses: all.courses.filter(
+      (c) => courseYear(c) === academic && arrangesGroup(c.group),
+    ),
+  };
+};
 const worldNow = (): arranging.World => ({
-  needs: needsNow(),
+  needs: needsHere(),
   places,
   leaves: leaves(),
   walk: (a, b) => walk(places.indexOf(a), places.indexOf(b))?.minutes,
@@ -1864,6 +2019,7 @@ function movingHere(): Moving {
     ),
     fit: fit(all),
     aside: putAside,
+    locked,
     place: (there) => {
       const course = needsNow().courses.find((c) => c.id === -there.id);
       if (course)
@@ -1925,7 +2081,8 @@ function Moves({ children }: { children?: ReactNode }) {
 }
 function Arranging() {
   const { items, past, ...work } = useWork(),
-    needs = needsNow();
+    needs = needsHere(),
+    known = needsNow().courses;
   const year = filters.year === "All" ? "" : filters.year,
     groupRows = leaves();
   const world = React.useMemo<arranging.World>(worldNow, [
@@ -1985,8 +2142,22 @@ function Arranging() {
         render();
       }}
       change={(next) => setWork(next, [...past, items])}
+      locked={locked}
+      mine={whole() ? undefined : arrangesGroup}
+      fresh={{
+        id: Math.max(0, ...known.map((c) => c.id)) + 1,
+        academic: academicOf(day),
+      }}
+      older={needsHere(academicOf(day) - 1).courses}
       saveNeeds={(next) => {
-        db.needs = next;
+        // Courses of other years are not in this form and stay as they are.
+        db.needs = {
+          ...next,
+          courses: [
+            ...known.filter((c) => !needs.courses.some((x) => x.id === c.id)),
+            ...next.courses,
+          ],
+        };
         if (account) return void send(() => cloud.configure(db));
         finish();
       }}
@@ -2307,7 +2478,7 @@ function Toolbar() {
             {role === 2 ? (
               <>
                 {btn("copyWeek", t("Copy week"))}
-                {btn("resources", t("Resources"))}
+                {whole() ? btn("resources", t("Resources")) : ""}
               </>
             ) : (
               ""
@@ -2675,19 +2846,42 @@ const settled = (j: Job) =>
 const open = (j?: Job) => !!j && ["Draft", "Pending"].includes(j.status);
 /** Sent by the signed-in employee. */
 const sentByMe = (j: Job) =>
-  role === 1 && j.author === 1 && (j.by || "") === (account?.id || "");
-/** Staff publish changes to their own classes; an administrator any change. */
+  (role === 1 || (role === 2 && !!account)) &&
+  j.author === 1 &&
+  (j.by || "") === (account?.id || "");
+/** This person arranges a year that the change concerns. */
+const decides = (j: Job) =>
+  whole() || j.items.some((x) => arranges(x.before) || arranges(x.after));
+/** Years whose coordinators have not agreed yet. */
+const lacking = (j: Job, agreed: string[]) => {
+  const held = yearsNow().filter(
+      (x) => agreed.includes(x.person) && lasts(x, today),
+    ),
+    found = partsOf(j.items).flat();
+  return found.filter((x) => !holds(held, x));
+};
+/** What is still missing when this person agrees; nothing for own classes. */
+const others = (j: Job) =>
+  whole() || !account || (sentByMe(j) && j.status === "Pending")
+    ? []
+    : lacking(j, [...(j.agreed || []), account.id]);
+/** Staff publish changes to their own classes, and who arranges the years also
+    the changes of others. */
 const mayPublish = (j?: Job): j is Job =>
   !!j &&
   open(j) &&
-  (role === 2 ||
+  (decides(j) ||
     (sentByMe(j) &&
-      j.items.every((x) =>
-        belongs((x.before && get(x.before.id)) || x.before || x.after),
+      j.items.every(
+        (x) =>
+          ((x.before && get(x.before.id)) || x.before || x.after).teacher ===
+          lecturer(),
       )));
 /** One class or a series; a set of different classes has no common free time. */
 const solvable = (j?: Job): j is Job =>
   mayPublish(j) &&
+  (sentByMe(j) ||
+    j.items.every((x) => arranges(x.before) || arranges(x.after))) &&
   j.items.every(({ after: x }) =>
     (["name", "place", "start", "end"] as const).every(
       (k) => x[k] === j.items[0].after[k],
@@ -2712,13 +2906,21 @@ function stage(j: Job): Stage {
       label: "Out of date",
       tone: "amber",
       next: "Class changed meanwhile",
-      step:
-        role === 2
-          ? ["reject:" + i, "Reject"]
-          : sentByMe(j)
-            ? ["withdraw:" + i, "Withdraw"]
-            : undefined,
+      step: decides(j)
+        ? ["reject:" + i, "Reject"]
+        : sentByMe(j)
+          ? ["withdraw:" + i, "Withdraw"]
+          : undefined,
     };
+  if (!errors && decides(j) && others(j).length)
+    return j.agreed?.includes(account!.id)
+      ? { label: "Waits for others", tone: "amber", next: "Other years too" }
+      : {
+          label: "Needs your agreement",
+          tone: "blue",
+          next: "Other years too",
+          step: ["publish:" + i, "Agree"],
+        };
   if (!errors)
     return {
       label: "Ready to publish",
@@ -2730,7 +2932,7 @@ function stage(j: Job): Stage {
     label:
       j.status === "Draft"
         ? "Draft"
-        : role === 2
+        : decides(j)
           ? "Needs your decision"
           : "Not in the plan yet",
     tone: "amber",
@@ -2738,7 +2940,7 @@ function stage(j: Job): Stage {
       ? "Conflict in a set"
       : j.status === "Draft"
         ? "Conflict in a draft"
-        : role === 2
+        : decides(j)
           ? "Conflict from an employee"
           : "Conflict of my own",
     step: solvable(j)
@@ -2848,7 +3050,7 @@ function solve(form: HTMLFormElement) {
     return fail(form, t(stale ? "Outdated" : "Has conflict"));
   if (account)
     return void send(
-      () => cloud.solve(j.id!, items, role === 2),
+      () => cloud.solve(j.id!, items, whole() || !sentByMe(j)),
       (n) => {
         page = "Requests";
         render();
@@ -2865,7 +3067,9 @@ function solve(form: HTMLFormElement) {
 const mayUndo = (j?: Job): j is Job =>
   !!j &&
   j.status === "Approved" &&
-  (role === 2 || sentByMe(j)) &&
+  (whole() ||
+    sentByMe(j) ||
+    (role === 2 && !!account && !lacking(j, [account.id]).length)) &&
   // Later changes or finished classes must not be overwritten.
   j.items.every(
     (x) => JSON.stringify(get(x.after.id)) === JSON.stringify(x.after),
@@ -2912,6 +3116,11 @@ function jobPanel(i: number) {
         <span className={"tag " + tone}>{t(label)}</span>
         {next && <p>{t(next)}</p>}
         {j.status === "Approved" && <p>{t("In the plan")}</p>}
+        {open(j) && decides(j) && !whole() && others(j).length > 0 && (
+          <p>
+            {t("Waits for")}: {keepers(others(j))}
+          </p>
+        )}
       </div>
       {open(j) && !stale && clashes(conflictsOf(j.items, db.events))}
       {open(j) && waiting(j.items, j)}
@@ -2921,7 +3130,7 @@ function jobPanel(i: number) {
           {step &&
             !/^(panel|reject|withdraw)/.test(step[0]) &&
             btn(step[0], t(step[1]), "primary")}
-          {role === 2
+          {decides(j)
             ? btn("reject:" + i, t("Reject"), "outline")
             : btn("withdraw:" + i, t("Withdraw"), "outline")}
         </div>
@@ -2951,7 +3160,8 @@ function staffCode(then: () => void) {
       {!account?.verified && (
         <p>
           {t("Lecturer in the timetable")}:{" "}
-          <strong>{tn(account?.teacher || "")}</strong>. {t("Lecturer check")}
+          <strong>{tn(account?.teacher || "") || t("I do not teach")}</strong>.{" "}
+          {t("Lecturer check")}
         </p>
       )}
       <form id="staffCode" className="form">
@@ -2966,16 +3176,22 @@ async function confirmCode(form: HTMLFormElement, code: string) {
   sending = true;
   try {
     await cloud.confirmStaff(code);
-    const planned = account?.planner;
     account = (await refresh()) || account;
-    // A new planner starts with the whole timetable.
-    if (account?.planner && !planned) dispatch("scope:all");
-    else afterCode();
+    afterCode();
   } catch (error) {
     fail(form, t(error instanceof AuthError ? error.message : "Server error"));
   } finally {
     sending = false;
   }
+}
+/** Says why nothing can be changed here, when that is so. */
+function refused(list: Lesson[]) {
+  const why =
+    role === 1 && !lecturer()
+      ? t("No lecturer hint")
+      : list.map(locked).find(Boolean);
+  if (why) modal("View only", <p>{why}</p>);
+  return !!why;
 }
 let editing: Lesson[] = [],
   copying = false;
@@ -3008,6 +3224,13 @@ function editor(
     return staffCode(() => editor(ids, copy, target, fields, weekly));
   copying = copy;
   editing = ids.map(get).filter((x): x is Lesson => !!x);
+  if (refused(editing)) return;
+  // A coordinator adds classes only for the own years.
+  const own = editing[0]?.group,
+    offered =
+      whole() || role !== 2
+        ? groups
+        : groups.filter((g) => g === own || arrangesGroup(g));
   let e: Partial<Lesson> & {
       name: string;
       date: string;
@@ -3031,7 +3254,7 @@ function editor(
       ...e,
       id: 0,
       place: e.place || places[0],
-      group: e.group || groups[0],
+      group: e.group || offered[0],
       teacher: e.teacher || teachers[0],
       type: e.type || types[0],
       async: false,
@@ -3090,7 +3313,7 @@ function editor(
             </div>
             <div className="pair">
               {select("Type", types, e.type, "Type", copy && role === 1)}
-              {select("Group", groups, e.group)}
+              {select("Group", offered, e.group)}
             </div>
             {field("Date", target || e.date, "date")}
             <div className="pair">
@@ -3150,12 +3373,12 @@ function editor(
                 {select(
                   "Program",
                   programs,
-                  e.group ? programOf({ ...e, group: e.group }) : programs[0],
+                  programOf({ ...e, group: e.group || offered[0] }),
                 )}
                 {select(
                   "Year",
                   years,
-                  e.group ? yearOf({ ...e, group: e.group }) : "2",
+                  yearOf({ ...e, group: e.group || offered[0] }),
                 )}
                 {select("Unit", units, e.unit)}
                 {field("Rotation", e.rotation || "", "text", {
@@ -3269,7 +3492,8 @@ const following = (e: Lesson) =>
             a.id !== e.id &&
             a.series === e.series &&
             a.date >= e.date &&
-            !a.cancelled,
+            !a.cancelled &&
+            !locked(a),
         )
         .sort((a, b) => a.date.localeCompare(b.date))
     : [];
@@ -3284,6 +3508,7 @@ function quick(kind: Quick, id: number, fields: Partial<Lesson> = {}) {
   if (!role || !e) return;
   if (account?.role === 1 && !account.verified)
     return staffCode(() => quick(kind, id, fields));
+  if (refused([e])) return;
   copying = false;
   editing = [e];
   modal(
@@ -3453,7 +3678,9 @@ function copiedWeek(form: HTMLFormElement): Change[] {
     id = freeId();
   if (!v.Date) return [];
   return events()
-    .filter((a) => !a.cancelled && monday(a.date) === monday(day))
+    .filter(
+      (a) => !a.cancelled && arranges(a) && monday(a.date) === monday(day),
+    )
     .map((a, i) => ({
       before: null,
       after: {
@@ -3543,6 +3770,9 @@ const proposeChanges = (items: Change[], form: HTMLFormElement) =>
     },
     form,
   );
+/** The server refuses a draft with a class of nobody's own years. */
+const notMine = (items: Change[]) =>
+  role === 2 && !items.every((x) => arranges(x.before) || arranges(x.after));
 function submit(ev: React.FormEvent) {
   const form = ev.target as HTMLFormElement;
   ev.preventDefault();
@@ -3551,7 +3781,7 @@ function submit(ev: React.FormEvent) {
   if (form.id === "staffCode")
     return void confirmCode(form, v["Staff code"] || "");
   if (form.id === "solve") return solve(form);
-  if (form.id === "term" && role === 2) {
+  if (form.id === "term" && whole()) {
     db.terms ??= [];
     if (
       !v.Name.trim() ||
@@ -3568,7 +3798,7 @@ function submit(ev: React.FormEvent) {
     return finish();
   }
   if (form.id === "catalog" || form.id === "location") {
-    if (role !== 2) return;
+    if (!whole()) return;
     const k = form.dataset.key || "places",
       i = Number(form.dataset.index),
       name = storedName(v.Name.trim());
@@ -3603,6 +3833,7 @@ function submit(ev: React.FormEvent) {
   if (form.id === "copyWeek") {
     const items = copiedWeek(form);
     if (!items.length) return fail(form, t("Empty week"));
+    if (notMine(items)) return fail(form, t("Not your year"));
     if (account) return void proposeChanges(items, form);
     db.jobs.unshift({ items, author: 2, status: "Draft" });
     page = "Requests";
@@ -3650,6 +3881,7 @@ function submit(ev: React.FormEvent) {
     )
   )
     return fail(form, t("Invalid time"));
+  if (notMine(items)) return fail(form, t("Not your year"));
   if (account) return void proposeChanges(items, form);
   const job: Job = {
     items,
@@ -3902,7 +4134,7 @@ function Campus() {
               onChange={(ev) => setQuery(ev.currentTarget.value)}
             />
           </label>
-          {role === 2 &&
+          {whole() &&
             btn(
               "locationEdit:" + places.length,
               <>
@@ -3960,14 +4192,26 @@ function Campus() {
   );
 }
 /** The third one reads "Employee, whole timetable": no separate kind of person. */
-const title = () => roles[role];
+const title = () =>
+  t(
+    account?.role === 1 && !account.planner && myYears().length
+      ? "Year coordinator"
+      : roles[role],
+  );
 function Scope() {
-  if (!account?.planner) return null;
+  const mine = myYears();
+  if (account?.role !== 1 || !account.teacher) return null;
+  if (!account.planner && !mine.length) return null;
+  // "Plan roku 3 PL", or without the list when there are many.
+  const names = [...new Set(mine.map((x) => `${x.year} ${x.program}`))],
+    year =
+      t("Timetable of the year") +
+      (names.length < 3 ? " " + names.join(", ") : "");
   return (
     <div className="switch scope">
       {[
-        ["own", "My classes"],
-        ["all", "Whole timetable"],
+        ["own", t("My classes")],
+        ["all", account.planner ? t("Whole timetable") : year],
       ].map(([scope, label]) => (
         <button
           type="button"
@@ -3977,7 +4221,7 @@ function Scope() {
           className={(role === 2) === (scope === "all") ? "active" : ""}
           onClick={() => dispatch("scope:" + scope)}
         >
-          {t(label)}
+          {label}
         </button>
       ))}
     </div>
@@ -3992,7 +4236,7 @@ function Person() {
         <h2>{person()}</h2>
         <p>
           {[
-            t(title()),
+            title(),
             role === 0
               ? tn(programOf({ group: studentGroup() })) +
                 ", " +
@@ -4000,7 +4244,7 @@ function Person() {
                 " " +
                 studentGroup()
               : role === 1 && account
-                ? tn(lecturer())
+                ? tn(lecturer()) || t("I do not teach")
                 : "",
             account ? account.email : t("Demo account"),
           ]
@@ -4010,7 +4254,7 @@ function Person() {
       </div>
       <div className="flex">
         {account ? "" : btn("accounts", t("Change role"), "outline")}
-        {account?.role === 1 && !account.planner
+        {account?.role === 1 && !account.verified
           ? btn("code", t("Enter a code"), "outline")
           : ""}
         {btn("logout", t("Logout"), "outline")}
@@ -4049,7 +4293,7 @@ function Dashboard() {
   return (
     <Overview
       items={items}
-      campus={role === 2}
+      campus={whole()}
       now={now()}
       term={t("Semester") + " " + termName(term(today))}
       termOf={term}
@@ -4106,8 +4350,9 @@ function Dashboard() {
                 ["Reports", "ChartColumn", "Reports"],
                 ...(role ? [["Campus", "MapPin", "Campus"]] : []),
                 ["Assistant", "Sparkles", "Assistant"],
-                ...(role === 2
+                ...(whole()
                   ? [
+                      ["Years", "GraduationCap", "Years"],
                       ["resources", "Building2", "Resources"],
                       ["History", "Clock3", "History"],
                     ]
@@ -4255,6 +4500,52 @@ function Body() {
       );
     case "Reports":
       return <Report />;
+    case "Years":
+      return (
+        <Coordinators
+          years={yearsNow()}
+          today={today}
+          version={db.version}
+          admin={account?.role === 2}
+          load={
+            account
+              ? cloud.colleagues
+              : () =>
+                  Promise.resolve(
+                    teachers.map((name, i) => ({
+                      id: "demo" + i,
+                      name,
+                      teacher: name,
+                      whole: false,
+                    })),
+                  )
+          }
+          confirm={(academic, given) => {
+            if (account)
+              return void send(() => cloud.confirmYears(academic, given));
+            db.years = [
+              ...yearsNow().filter(
+                (x) =>
+                  !given.some(
+                    (y) => same(x, { ...y, academic }) && x.person === y.person,
+                  ),
+              ),
+              ...given
+                .filter((x) => x.on)
+                .map(({ on: _, ...x }) => ({
+                  ...x,
+                  academic,
+                  name: teachers[+x.person.slice(4)],
+                })),
+            ];
+            finish();
+          }}
+          give={(person, on) => void send(() => cloud.giveWhole(person, on))}
+          icon={icon}
+          t={t}
+          tn={tn}
+        />
+      );
     case "Requests":
       return (
         <article className="panel">
@@ -4276,7 +4567,9 @@ function Body() {
           <p className="lead">
             {t(
               role === 2
-                ? "Changes in the whole plan"
+                ? whole()
+                  ? "Changes in the whole plan"
+                  : "Changes in my years"
                 : "Changes of my classes",
             )}
           </p>
@@ -4367,7 +4660,9 @@ window.addEventListener("popstate", () => {
   render();
 });
 function render() {
-  // Only the whole timetable can be arranged.
+  // The right to a page may have ended in the meantime.
+  if (!allowed(page)) page = "Home";
+  // Own classes are changed one by one, not arranged.
   if (mode === "Arrange" && role !== 2) mode = "Week";
   if (!chosen) day = page === "Home" ? startDay() : today;
   t = translate(lang);
@@ -4681,7 +4976,8 @@ function dispatch(action: string) {
               x.date >= day &&
               !x.async &&
               !x.cancelled &&
-              !arranging.fixed(x, now()),
+              !arranging.fixed(x, now()) &&
+              !locked(x),
           )
           .map((x) => x.date)
           .sort();
@@ -4725,11 +5021,11 @@ function dispatch(action: string) {
     case "code":
       return staffCode(() => finish());
     case "scope":
-      if (!account?.planner) return;
+      if (!account?.teacher) return;
       localStorage.setItem("gumed-scope", v);
       role = roleOf(account);
       dialog.close();
-      filters = {};
+      filters = startFilters();
       showAll();
       selected = [];
       page = "Calendar";
@@ -4823,7 +5119,8 @@ function dispatch(action: string) {
           </div>
           {summary(e)}
           {role === 2 && unsaved(e.id)}
-          {role && unfinished(e) ? (
+          {locked(e) && <p className="locked">{locked(e)}</p>}
+          {role && !locked(e) && unfinished(e) ? (
             <div className="quick">
               {(Object.keys(quickForms) as Quick[])
                 .filter((kind) => !e.async || kind === "cancel")
@@ -4843,7 +5140,7 @@ function dispatch(action: string) {
             ""
           )}
           <div className="actions">
-            {role
+            {role && !locked(e)
               ? btn(
                   "edit:" + v,
                   t(unfinished(e) ? "Edit other details" : "Edit"),
@@ -4852,15 +5149,27 @@ function dispatch(action: string) {
               : ""}
             {e.async
               ? ""
-              : btn(placeOf(e), t("Directions"), role ? "outline" : "primary")}
-            {role === 2 &&
+              : btn(
+                  placeOf(e),
+                  t("Directions"),
+                  role && !locked(e) ? "outline" : "primary",
+                )}
+            {(whole() ||
+              (role === 2 &&
+                !lacking(
+                  {
+                    items: [{ before: null, after: e, reason: "" }],
+                    status: "",
+                  },
+                  [account!.id],
+                ).length)) &&
             !e.done &&
             !e.cancelled &&
             e.date + "T" + e.end <= now()
               ? btn("done:" + v, t("Mark completed"), "outline")
               : ""}
-            {role === 2 ? btn("copy:" + v, t("Copy"), "outline") : ""}
-            {role && unfinished(e) && !e.async && canPutAside()
+            {arranges(e) ? btn("copy:" + v, t("Copy"), "outline") : ""}
+            {role && !locked(e) && unfinished(e) && !e.async && canPutAside()
               ? btn("aside:" + v, t("Put aside to move"), "outline")
               : ""}
             {btn("ics:" + v, t("Export to calendar"), "outline")}
@@ -4885,7 +5194,7 @@ function dispatch(action: string) {
             x.type === "Elective" &&
             !x.cancelled &&
             x.date >= today &&
-            (role === 2 ||
+            (arranges(x) ||
               (role === 1 && belongs(x)) ||
               (!role && includesStudent(x))),
         )
@@ -5043,7 +5352,7 @@ function dispatch(action: string) {
     case "inspect":
       return modal(
         "Conflicts",
-        nodes(conflicts(db.events).map(clash(true))) || empty("No conflicts"),
+        nodes(myConflicts().map(clash(true))) || empty("No conflicts"),
       );
     case "aside":
       if (!e || !role) return;
@@ -5086,7 +5395,7 @@ function dispatch(action: string) {
       return jobPanel(db.jobs.indexOf(jobs[+v]));
     }
     case "reject":
-      if (role !== 2 || !open(db.jobs[+v])) return;
+      if (!open(db.jobs[+v]) || !decides(db.jobs[+v])) return;
       if (account) return void decide(db.jobs[+v], "reject");
       audit("Rejected", db.jobs[+v].items[0].after.name);
       db.jobs[+v].status = "Rejected";
@@ -5251,6 +5560,7 @@ window.onstorage = (ev) => {
   render();
 };
 matchMedia("(prefers-color-scheme:dark)").onchange = render;
+filters = startFilters();
 route();
 render();
 appRoot.render(<Application />);

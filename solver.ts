@@ -147,6 +147,7 @@ function movers(
   days: Set<string>,
   now: string,
   skip: Set<string>,
+  locked: (e: Lesson) => boolean,
 ) {
   const found: Lesson[] = [];
   for (const date of days) {
@@ -157,7 +158,7 @@ function movers(
         for (const e of [a, b]) count.set(e, (count.get(e) || 0) + 1);
       // The one with the most conflicts; then the one with fewer people.
       const [e] = [...count.keys()]
-        .filter((e) => !fixed(e, now) && !skip.has(series(e)))
+        .filter((e) => !fixed(e, now) && !locked(e) && !skip.has(series(e)))
         .sort(
           (a, b) =>
             count.get(b)! - count.get(a)! ||
@@ -763,13 +764,15 @@ export function* solve(
     better: boolean;
     /** Keys of the rows that the person does not want. */
     skip: string[];
+    /** Classes that this person may not move. */
+    locked?: (e: Lesson) => boolean;
     /** The first free number for a new class. */
     first: number;
     /** Unsaved changes that are in the draft already. */
     used: number;
   },
 ): Generator<undefined, Proposal> {
-  const { day, now, semester, first } = asked,
+  const { day, now, semester, first, locked = () => false } = asked,
     skip = new Set(asked.skip),
     weeks = weeksOf(day, semester),
     from = shift(now.slice(0, 10), ahead),
@@ -815,7 +818,7 @@ export function* solve(
     ),
   );
   const groups = new Map<string, Lesson[]>();
-  for (const e of movers(w, all, days, now, skip))
+  for (const e of movers(w, all, days, now, skip, locked))
     groups.set(series(e), [...(groups.get(series(e)) || []), e]);
   for (const key of skip)
     if (key.startsWith("move,")) {
@@ -926,6 +929,7 @@ export function* solve(
         !e.done &&
         !still.includes(e.type) &&
         !busy.has(e.id) &&
+        !locked(e) &&
         !skip.has(series(e))
       )
         found.set(series(e), [...(found.get(series(e)) || []), e]);

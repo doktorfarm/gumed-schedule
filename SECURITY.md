@@ -13,7 +13,7 @@ Nie opisuj luki w publicznym zgłoszeniu. Napisz prywatnie do właściciela repo
 1. Każda nowa tabela ma włączone RLS i jawne `grant` tylko na potrzebne kolumny.
 2. Zmiana wspólnego planu idzie przez funkcję w bazie, która sama sprawdza, kto pyta. Ukryty przycisk nie jest zabezpieczeniem.
 3. Funkcja `security definer` ma `set search_path = ''` i `revoke execute … from public, anon`.
-4. Test w tests/shared.mjs sprawdza też odmowę: student, inny prowadzący, osoba bez konta.
+4. Test w tests/shared.mjs sprawdza też odmowę: student, inny prowadzący, opiekun innego roku, osoba bez konta.
 
 **Dane wejściowe** ([Input Validation](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html), [XSS](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html))
 
@@ -35,7 +35,7 @@ Nie opisuj luki w publicznym zgłoszeniu. Napisz prywatnie do właściciela repo
 **Sekrety** ([Secrets Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html))
 
 1. W repozytorium jest tylko klucz `sb_publishable_…`. Klucze `sb_secret_…` i `service_role` nigdy tu nie trafiają.
-2. Kody pracownika i całego planu są losowe, a w bazie są tylko ich skróty.
+2. Kod pracownika jest losowy, a w bazie jest tylko jego skrót. Prawa do roku i całego planu nadaje się po nazwisku, bez kodu.
 
 **Biblioteki i publikacja** ([Vulnerable Dependency Management](https://cheatsheetseries.owasp.org/cheatsheets/Vulnerable_Dependency_Management_Cheat_Sheet.html))
 
@@ -46,12 +46,12 @@ Nie opisuj luki w publicznym zgłoszeniu. Napisz prywatnie do właściciela repo
 ## Raz na kwartał
 
 1. Supabase, Advisors, Security: przejrzyj ostrzeżenia.
-2. Sprawdź, kto ma dostęp do całego planu: `select id, name, role, planner from public.profiles where role = 2 or planner;`.
-3. Zmień kody i odbierz dostęp osobom, które odeszły.
+2. Sprawdź, kto ma dostęp do całego planu: `select id, name, role, planner from public.profiles where role = 2 or planner;`. Przejrzyj też stronę „Opiekunowie lat”.
+3. Zmień kod i odbierz dostęp osobom, które odeszły.
 4. Zrób kopię bazy i sprawdź, czy da się ją odtworzyć.
 
 ## Gdy coś się stanie
 
-1. Zmień kody w bazie i odbierz dostęp podejrzanemu kontu.
+1. Zmień kod w bazie i odbierz dostęp podejrzanemu kontu.
 2. Zapisz godzinę i to, co widać w logach Supabase.
 3. Jeśli mogły wyciec dane osobowe, od razu powiadom inspektora ochrony danych. Administrator danych ma 72 godziny na zgłoszenie do UODO ([art. 33 RODO](https://eur-lex.europa.eu/eli/reg/2016/679/oj)).

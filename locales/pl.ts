@@ -203,7 +203,7 @@ export const pl: Record<TextKey, string> = {
     "Wybrane szkice zmieniają te same zajęcia. Opublikuj je osobno.",
   "Staff code": "Twój kod",
   "Staff code hint":
-    "Plan jest wspólny, więc zajęcia zmieniają tylko pracownicy z kodem. Wpisz go raz. Od kodu zależy, czy zmieniasz swoje zajęcia, czy cały plan.",
+    "Plan jest wspólny, więc zajęcia zmieniają tylko pracownicy z kodem. Wpisz go raz, aby zmieniać swoje zajęcia. Prawo do układania roku nadaje się osobno.",
   "Staff code needed":
     "Zajęcia zmieniają tylko pracownicy z potwierdzonym kodem.",
   "Too many codes": "Za dużo błędnych kodów. Spróbuj ponownie za godzinę.",
@@ -220,7 +220,6 @@ export const pl: Record<TextKey, string> = {
   "My classes": "Moje zajęcia",
   "Whole timetable": "Cały plan",
   "Enter a code": "Wpisz kod",
-  "Planner code needed": "To konto nie ma dostępu do całego planu.",
   "Send to administrator": "Wyślij do uzgodnienia",
   "Publish change": "Opublikuj zmianę",
   "Free rooms": "Wolne sale",
@@ -618,4 +617,45 @@ export const pl: Record<TextKey, string> = {
   "Command field": "Szukaj zajęć i wolnych sal",
   "Command field staff": "Szukaj zajęć i wolnych sal albo wpisz polecenie",
   "No free room then": "O tej porze żadna sala nie jest wolna.",
+  Years: "Opiekunowie lat",
+  "Year coordinator": "Opiekun roku",
+  "Timetable of the year": "Plan roku",
+  "View only": "Tylko podgląd",
+  "Own class of another year":
+    "To Twoje zajęcia, więc zmienisz je w „Moje zajęcia”.",
+  "Other groups": "Inne grupy",
+  "No coordinator": "Brak opiekuna",
+  "Not your year": "Układasz tylko zajęcia swoich lat.",
+  "Whole plan needed": "To konto nie ma dostępu do całego planu.",
+  "No lecturer hint":
+    "To konto osoby, która nie prowadzi zajęć, więc nie ma tu własnych zajęć do zmiany.",
+  "I do not teach": "Nie prowadzę zajęć",
+  "Changes in my years": "Tu czekają szkice i kolidujące zmiany z Twoich lat.",
+  "Needs your agreement": "Czeka na Twoją zgodę",
+  "Waits for others": "Czeka na innych opiekunów",
+  "Other years too":
+    "Te zajęcia dotyczą kilku lat. Wejdą do planu, gdy zgodzi się opiekun każdego z nich.",
+  "Waits for": "Brakuje zgody",
+  Agree: "Zgadzam się",
+  "Confirm the coordinators": "Potwierdź opiekunów na rok",
+  "Coordinators hint":
+    "Opiekun układa plan swojego roku i publikuje w nim zmiany. To prawo samo wygasa 30 września.",
+  "Academic year": "Rok akademicki",
+  Person: "Osoba",
+  "No staff yet":
+    "Nikt nie podał jeszcze kodu pracownika. Osoby pojawią się tu, gdy to zrobią.",
+  "Suggested from": "Te osoby były opiekunami w roku",
+  "Confirm all of them": "Potwierdź wszystkich z listy",
+  "Take the year back": "Odbierz rok",
+  "Add a coordinator": "Dodaj opiekuna lub zastępcę",
+  "Deputy hint":
+    "Jeden rok może mieć kilka osób. Każda z nich ma te same prawa.",
+  "Confirm for": "Potwierdź na rok",
+  "Whole hint":
+    "Te osoby zmieniają plan wszystkich lat i potwierdzają opiekunów. To prawo jest dla sekcji planowania.",
+  "Take the right back": "Odbierz prawo",
+  "Give the right": "Nadaj prawo",
+  "Needs of own years":
+    "Widzisz przedmioty i grupy swoich lat. Przerwy i sale są wspólne dla wszystkich.",
+  "Take courses of last year": "Przepisz przedmioty z poprzedniego roku",
 };

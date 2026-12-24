@@ -24,6 +24,8 @@ export type Moving = {
     over: boolean,
   ) => ReactNode;
   aside: (e: Lesson) => void;
+  /** Why this person may not move a class; empty when they may. */
+  locked?: (e: Lesson) => string;
 };
 type Props = {
   columns: Column[];
@@ -157,16 +159,19 @@ export function Timetable({
   };
   const overTray = (d: { x: number; y: number }) =>
     !!document.elementFromPoint(d.x, d.y)?.closest(".tray");
+  /** Why a class stays where it is; empty when it can be moved. */
+  const stays = (e: Lesson) =>
+    fixed(e, moving!.now) ? t("Past classes stay") : moving!.locked?.(e) || "";
   const { drag, grab, dropped } = useDrag<{
     e: Lesson;
     name: string;
     waiting?: boolean;
   }>((d) => {
     if (overTray(d)) {
-      if (moving && !d.waiting && !fixed(d.e, moving.now)) moving.aside(d.e);
+      if (moving && !d.waiting && !stays(d.e)) moving.aside(d.e);
       return;
     }
-    const there = moving && !fixed(d.e, moving.now) ? target(d) : null;
+    const there = moving && !stays(d.e) ? target(d) : null;
     if (
       there &&
       there.date + "T" + there.start > moving!.now &&
@@ -175,14 +180,10 @@ export function Timetable({
       moving!.place(there);
   });
   const held = moving && drag?.moving ? drag : null,
-    stuck = !!held && fixed(held.e, moving!.now),
+    stuck = !!held && !!stays(held.e),
     over = !!held && !stuck && !held.waiting && overTray(held),
     landing = held && !stuck && !over ? target(held) : null,
-    reason = stuck
-      ? t("Past classes stay")
-      : landing
-        ? moving!.why(landing)
-        : "";
+    reason = stuck ? stays(held!.e) : landing ? moving!.why(landing) : "";
   /** Times at which the held class would collide, shown before the drop. */
   const busy = useMemo(
     () =>
@@ -224,7 +225,7 @@ export function Timetable({
             ? " running"
             : "") +
           (e.date + "T" + e.end <= today + "T" + clock ? " past" : "") +
-          (mine ? (fixed(e, moving.now) ? " fixed" : " movable") : "") +
+          (mine ? (stays(e) ? " fixed" : " movable") : "") +
           (moving?.changed.has(e.id) ? " changed" : "") +
           (moving?.changed.get(e.id) ? " clash" : "") +
           (held?.e.id === e.id ? " moved" : "")

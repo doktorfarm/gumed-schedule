@@ -38,7 +38,7 @@ Pracownik zmienia własne zajęcia bez zatwierdzania: zmiana bez konfliktu od ra
 
 ## Układanie całego planu
 
-Osoba z dostępem do całego planu ma w Kalendarzu widok „Układanie” (arrange-view.tsx, reguły w arrange.ts). Zajęcia przeciąga się na siatkę grup, sal albo prowadzących, a kolizje widać przed upuszczeniem. Na telefonie dotyka się zajęć i wybiera wolny termin lub salę. Zmiany zostają w karcie przeglądarki, dopóki nie zapisze się ich jako jednego szkicu w zakładce Zmiany; stamtąd publikuje się je tak jak inne. Szkicu z konfliktem nie da się zapisać z tego widoku.
+Opiekun roku i osoba z dostępem do całego planu mają w Kalendarzu widok „Układanie” (arrange-view.tsx, reguły w arrange.ts). Zajęcia przeciąga się na siatkę grup, sal albo prowadzących, a kolizje widać przed upuszczeniem. Na telefonie dotyka się zajęć i wybiera wolny termin lub salę. Zmiany zostają w karcie przeglądarki, dopóki nie zapisze się ich jako jednego szkicu w zakładce Zmiany; stamtąd publikuje się je tak jak inne. Szkicu z konfliktem nie da się zapisać z tego widoku.
 
 Wymogi (godziny przedmiotu w semestrze, osoby w grupach, miejsca i rodzaje sal, przerwa na posiłek) wpisuje się w tym samym widoku. Są częścią ustawień wspólnego planu, więc nie potrzebują osobnej migracji. Czas dojścia pochodzi z walks.ts. Niespełniony wymóg tylko ostrzega: serwer sprawdza wyłącznie konflikty z conflicts.ts. Role demo mają przykładowe wymogi, wspólny plan zaczyna bez nich.
 
@@ -62,7 +62,14 @@ values ('staff', sha256(convert_to('KOD-WIELKIMI-LITERAMI', 'UTF8')))
 on conflict (kind) do update set hash = excluded.hash;
 ```
 
-Drugi kod, `'planner'`, nadaje pracownikowi rolę planisty. Planista to nadal pracownik z własnymi zajęciami, ale przełącza się między „Moje zajęcia” i „Cały plan”. W całym planie zmienia zajęcia wszystkich, zapisuje szkice i sam je publikuje. Rolę odbiera się w bazie: `update public.profiles set planner = false where id = '…';`. Zmiana kodu nie odbiera roli nikomu, kto już go podał.
+Prawo do układania planu nie ma kodu. Nadaje się je po nazwisku na stronie „Opiekunowie lat” (coordinators.tsx, zasady w years.ts i w migracji `…_years.sql`: zmieniaj je razem).
+
+- **Opiekun roku** układa jeden rok i kierunek (PL albo EN) w jednym roku akademickim. Rok może mieć kilka osób z tymi samymi prawami. Prawo wygasa samo 30 września i nigdy się nie odnawia. Od czerwca strona prosi o potwierdzenie opiekunów na następny rok i podpowiada obecnych.
+- **Cały plan** ma administrator i osoby, którym go nada, na przykład sekcja planowania. Zmieniają one wszystkie lata i potwierdzają opiekunów, ale nie nadają „Całego planu” innym.
+
+Opiekun to nadal prowadzący: przełącza się między „Moje zajęcia” i „Plan roku”. Do którego roku należą zajęcia, decydują ich grupy i data, a nie pola „Rok” i „Kierunek”. Zajęcia innych lat opiekun tylko ogląda. Zajęcia kilku lat wchodzą do planu, gdy zgodzi się opiekun każdego z nich. W wymogach opiekun zmienia przedmioty i grupy swoich lat; sale, przerwy i semestry są wspólne. Wymogi przedmiotów wpisuje się osobno na każdy rok akademicki.
+
+Osoba, która nie uczy, wybiera przy zakładaniu konta „Nie prowadzę zajęć”.
 
 Administratora też wyznacza się w bazie: `update public.profiles set role = 2 where id = '…';`. Pusty plan wypełnia `node supabase/seed.mjs RRRR-MM-DD`.
 
