@@ -15,7 +15,7 @@ export interface Account {
   role: 0 | 1 | 2;
   /** Gave the staff code, so may change classes. */
   verified?: boolean;
-  /** Gave the planner code, so arranges and publishes the whole timetable. */
+  /** Arranges the whole timetable; only an administrator gives this right. */
   planner?: boolean;
   group: string;
   teacher: string;

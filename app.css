@@ -588,6 +588,64 @@ summary {
   color: var(--accent);
 }
 
+.count.remind {
+  grid-column: 1 / -1;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* Who arranges which year */
+.keepers {
+  display: grid;
+  gap: 20px;
+  max-width: 860px;
+}
+.keepers .switch {
+  width: fit-content;
+  margin-block: 16px;
+}
+.keepers table {
+  table-layout: fixed;
+}
+.keepers thead th:first-child {
+  width: 56px;
+}
+.keepers td {
+  height: 60px;
+}
+.keepers form > button {
+  align-self: end;
+}
+.keepers td small {
+  color: var(--muted);
+}
+.keeper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 44px;
+}
+.keepers .drop {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  color: var(--muted);
+}
+.keeper.maybe {
+  color: var(--muted);
+}
+.suggested {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+.keepers form {
+  margin-top: 16px;
+}
+
 /* Date strip */
 .week {
   display: grid;
@@ -2719,6 +2777,7 @@ dd {
   .top .profile,
   .top .collapse,
   .side nav [data-a="Reports"],
+  .side nav [data-a="Years"],
   .staff .side nav [data-a="Campus"] {
     display: none;
   }

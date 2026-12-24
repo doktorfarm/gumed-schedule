@@ -64,6 +64,14 @@ type Props = {
   save: () => void;
   saveNeeds: (needs: Needs) => void;
   details: (id: number) => void;
+  /** Why this person may not move a class; empty when they may. */
+  locked: (e: Lesson) => string;
+  /** Arranges only some years, so the common requirements are not theirs. */
+  mine?: (group: string) => boolean;
+  /** What a new course starts with: a free number and the academic year. */
+  fresh: { id: number; academic: number };
+  /** Courses of the year before, to start the next one with. */
+  older: Course[];
   t: Translate;
   tn: Translate;
 };
@@ -185,6 +193,7 @@ export function Arrange(props: Props) {
     const steps = solve(world, settled, {
       ...asked,
       semester: props.semester,
+      locked: (e) => !!props.locked(e),
       used: work.length,
     });
     let timer = 0;
@@ -243,7 +252,7 @@ export function Arrange(props: Props) {
             .filter((x) => x.c.id === -chosen)
             .map(({ c }) => ({ e: lesson(c), course: c }))[0]
         : all.filter((e) => e.id === chosen).map((e) => ({ e }))[0];
-  const fixed = (e: Lesson) => over(e, now);
+  const fixed = (e: Lesson) => over(e, now) || !!props.locked(e);
 
   // The board, to scale in time: a row for each group, room or lecturer.
   const shown = whole ? dates : [dates.includes(day) ? day : dates[0]],
@@ -311,7 +320,11 @@ export function Arrange(props: Props) {
   });
   const stuck = !!drag?.moving && fixed(drag.e),
     landing = drag?.moving && !stuck ? target(drag) : null,
-    reason = stuck ? t("Past classes stay") : landing ? why(landing) : "";
+    reason = stuck
+      ? props.locked(drag.e) || t("Past classes stay")
+      : landing
+        ? why(landing)
+        : "";
   /** Times at which the held class would collide, shown before the drop. */
   const taken = useMemo(
     () =>
@@ -1080,6 +1093,7 @@ function Details({
   dates,
   now,
   fixed,
+  locked,
   issues,
   place,
   remove,
@@ -1138,7 +1152,7 @@ function Details({
         </p>
       ))}
       {fixed ? (
-        <p>{t("Past classes stay")}</p>
+        <p>{locked(e) || t("Past classes stay")}</p>
       ) : (
         <>
           {e.date && (
@@ -1203,6 +1217,9 @@ function Requirements({
   names,
   rows,
   saveNeeds,
+  mine,
+  fresh,
+  older,
   t,
   tn,
 }: Props & { courses: { c: Course; all: number; done: number }[] }) {
@@ -1238,6 +1255,8 @@ function Requirements({
       />
     </label>
   );
+  const nextId = () =>
+    Math.max(fresh.id, ...needs.courses.map((c) => c.id + 1));
   const setCourse = (id: number, x: Partial<Course>) =>
     set({
       ...needs,
@@ -1255,7 +1274,8 @@ function Requirements({
       courses: [
         ...needs.courses,
         {
-          id: Math.max(0, ...needs.courses.map((c) => c.id)) + 1,
+          ...fresh,
+          id: nextId(),
           name: v.course,
           type: v.kind,
           group: v.for,
@@ -1293,20 +1313,23 @@ function Requirements({
           {t("Study regulations")}
         </a>
       </p>
-      {number(
-        "meal",
-        `${t("Meal break")}, ${mealFrom}–${mealTo} (min)`,
-        needs.meal,
-        (meal) => set({ ...needs, meal }),
-        120,
-      )}
-      {number(
-        "unit",
-        t("Teaching hour") + " (min)",
-        needs.unit,
-        (unit) => set({ ...needs, unit: unit || saved.unit }),
-        120,
-      )}
+      {mine && <p>{t("Needs of own years")}</p>}
+      {!mine &&
+        number(
+          "meal",
+          `${t("Meal break")}, ${mealFrom}–${mealTo} (min)`,
+          needs.meal,
+          (meal) => set({ ...needs, meal }),
+          120,
+        )}
+      {!mine &&
+        number(
+          "unit",
+          t("Teaching hour") + " (min)",
+          needs.unit,
+          (unit) => set({ ...needs, unit: unit || saved.unit }),
+          120,
+        )}
       <details open={!needs.courses.length || undefined}>
         <summary>
           {t("Hours in the semester")} ({needs.courses.length})
@@ -1343,11 +1366,33 @@ function Requirements({
             </div>
           );
         })}
+        {!needs.courses.length && older.length > 0 && (
+          <button
+            type="button"
+            className="outline"
+            onClick={() =>
+              set({
+                ...needs,
+                courses: older.map((c, i) => ({
+                  ...c,
+                  ...fresh,
+                  id: fresh.id + i,
+                })),
+              })
+            }
+          >
+            {t("Take courses of last year")} ({older.length})
+          </button>
+        )}
         <form className="addCourse" onSubmit={add}>
           <h4>{t("Add a course")}</h4>
           {choice("course", "Name", names)}
           {choice("kind", "Type", types, t)}
-          {choice("for", "Group", rows.groups)}
+          {choice(
+            "for",
+            "Group",
+            rows.groups.filter((g) => !mine || mine(g)),
+          )}
           {choice("by", "Lecturer", rows.teachers)}
           <label>
             {t("Length of one class")}
@@ -1370,20 +1415,22 @@ function Requirements({
       </details>
       <details>
         <summary>{t("People in groups")}</summary>
-        {world.leaves.map((g) =>
-          number(
-            g,
-            g,
-            needs.groups[g],
-            (n) => {
-              const { [g]: _, ...rest } = needs.groups;
-              set({ ...needs, groups: n ? { ...rest, [g]: n } : rest });
-            },
-            999,
-          ),
-        )}
+        {world.leaves
+          .filter((g) => !mine || mine(g))
+          .map((g) =>
+            number(
+              g,
+              g,
+              needs.groups[g],
+              (n) => {
+                const { [g]: _, ...rest } = needs.groups;
+                set({ ...needs, groups: n ? { ...rest, [g]: n } : rest });
+              },
+              999,
+            ),
+          )}
       </details>
-      <details>
+      <details hidden={!!mine}>
         <summary>{t("Seats and types of rooms")}</summary>
         {world.places.map((p) => (
           <div key={p} className="course">

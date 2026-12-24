@@ -3,11 +3,15 @@
    check the rules again (supabase/migrations). Demo roles never come here. */
 import { AuthError, rest } from "./auth";
 import type { CampusData, Change } from "./domain";
+import type { Colleague, Coordinator } from "./years";
 
 type Choices = { joined: (string | number)[]; read: number; seen: number[] } & {
   muted?: boolean;
 };
-type Answer = Pick<CampusData, "events" | "changes" | "jobs"> & {
+type Answer = Pick<
+  CampusData,
+  "events" | "changes" | "jobs" | "years" | "whole"
+> & {
   version: number;
   settings: Pick<CampusData, "catalogs" | "terms" | "locations" | "needs">;
   choices: Choices | null;
@@ -69,7 +73,8 @@ export async function load(
 ): Promise<CampusData | null> {
   const answer: Answer | null = await call("campus", { known: known ?? null });
   if (!answer) return null;
-  const { events, changes, jobs, version, settings, choices } = answer;
+  const { events, changes, jobs, years, whole, version, settings, choices } =
+    answer;
   let mine = choices || chosenHere(id);
   if (mine && !choices) await choose(mine);
   mine ||= { joined: [], read: 0, seen: [] };
@@ -79,6 +84,8 @@ export async function load(
     events,
     changes,
     jobs,
+    years,
+    whole,
     version,
     people: { [id]: mine },
   };
@@ -96,10 +103,10 @@ export const decide = (
 export async function solve(
   request: number,
   items: Change[],
-  planner: boolean,
+  arranges: boolean,
 ) {
-  const next = await propose(items, planner);
-  if (planner)
+  const next = await propose(items, arranges);
+  if (arranges)
     try {
       await decide(next, "publish");
     } catch (error) {
@@ -107,7 +114,7 @@ export async function solve(
       throw error;
     }
   // It is in the plan already; the old one can also be closed by hand.
-  await decide(request, planner ? "reject" : "withdraw").catch(() => {});
+  await decide(request, arranges ? "reject" : "withdraw").catch(() => {});
   return next;
 }
 export const merge = (requests: number[]): Promise<number> =>
@@ -115,6 +122,17 @@ export const merge = (requests: number[]): Promise<number> =>
 export const complete = (lesson: number) => call("complete_class", { lesson });
 export const configure = ({ catalogs, terms, locations, needs }: CampusData) =>
   call("save_settings", { given: { catalogs, terms, locations, needs } });
+/** Accounts that can become coordinators; only for the whole timetable. */
+export const colleagues = (): Promise<Colleague[]> => call("staff_list", {});
+export type Confirmation = Pick<Coordinator, "person" | "program" | "year"> & {
+  on: boolean;
+};
+export const confirmYears = (
+  academic: number,
+  given: Confirmation[],
+): Promise<void> => call("set_years", { academic, given });
+export const giveWhole = (person: string, given: boolean): Promise<void> =>
+  call("set_whole", { person, given });
 /** The server answers with the reason when it refuses, so it can count tries. */
 export async function confirmStaff(code: string) {
   const refusal: unknown = await call("confirm_staff", { code });

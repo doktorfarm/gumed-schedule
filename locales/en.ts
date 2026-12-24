@@ -202,7 +202,7 @@ export const en = {
     "The chosen drafts change the same class. Publish them one by one.",
   "Staff code": "Your code",
   "Staff code hint":
-    "Everybody shares this timetable, so only staff with a code change classes. Enter it once. The code decides whether you change your own classes or the whole timetable.",
+    "Everybody shares this timetable, so only staff with a code change classes. Enter it once to change your own classes. The right to arrange a year is given separately.",
   "Staff code needed": "Only staff with a confirmed code change classes.",
   "Too many codes": "Too many wrong codes. Try again in an hour.",
   "Lecturer taken":
@@ -218,7 +218,6 @@ export const en = {
   "My classes": "My classes",
   "Whole timetable": "Whole timetable",
   "Enter a code": "Enter a code",
-  "Planner code needed": "This account has no access to the whole timetable.",
   "Send to administrator": "Send to be agreed",
   "Publish change": "Publish change",
   "Free rooms": "Free rooms",
@@ -622,5 +621,47 @@ export const en = {
   "Command field": "Search classes and free rooms",
   "Command field staff": "Search classes and free rooms or type a command",
   "No free room then": "No room is free then.",
+  Years: "Year coordinators",
+  "Year coordinator": "Year coordinator",
+  "Timetable of the year": "Timetable of year",
+  "View only": "View only",
+  "Own class of another year":
+    "This is your class, so change it in “My classes”.",
+  "Other groups": "Other groups",
+  "No coordinator": "No coordinator",
+  "Not your year": "You arrange only the classes of your own years.",
+  "Whole plan needed": "This account has no access to the whole timetable.",
+  "No lecturer hint":
+    "This account belongs to somebody who does not teach, so it has no own classes to change.",
+  "I do not teach": "I do not teach",
+  "Changes in my years":
+    "Drafts and changes that collide in your years wait here.",
+  "Needs your agreement": "Needs your agreement",
+  "Waits for others": "Waits for other coordinators",
+  "Other years too":
+    "These classes concern several years. They enter the timetable when each coordinator agrees.",
+  "Waits for": "Still to agree",
+  Agree: "Agree",
+  "Confirm the coordinators": "Confirm the coordinators for",
+  "Coordinators hint":
+    "A coordinator arranges the timetable of one year and publishes changes in it. The right ends by itself on 30 September.",
+  "Academic year": "Academic year",
+  Person: "Person",
+  "No staff yet":
+    "Nobody has confirmed the staff code yet. People appear here once they give it.",
+  "Suggested from": "These people were coordinators in",
+  "Confirm all of them": "Confirm all of them",
+  "Take the year back": "Take the year back",
+  "Add a coordinator": "Add a coordinator or a deputy",
+  "Deputy hint":
+    "A year can have several people. Each of them may do the same.",
+  "Confirm for": "Confirm for",
+  "Whole hint":
+    "These people change all years and confirm the coordinators. It is meant for the timetable planning section.",
+  "Take the right back": "Take the right back",
+  "Give the right": "Give the right",
+  "Needs of own years":
+    "You see the courses and groups of your years. Breaks and rooms are set for all years together.",
+  "Take courses of last year": "Take the courses of last year",
 };
 export type TextKey = keyof typeof en;

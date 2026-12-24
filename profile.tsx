@@ -269,7 +269,7 @@ export function Settings({
   }>();
   const [leaving, leave] = useState(false);
   // With the code given, the server keeps the lecturer as it is.
-  const settled = !!account.verified && !account.planner && account.role === 1;
+  const settled = !!account.verified && account.role === 1;
   const attempt = async (form: string, work: () => unknown) => {
     try {
       await work();
@@ -384,6 +384,7 @@ export function Settings({
                     {tn(x)}
                   </option>
                 ))}
+                <option value="">{t("I do not teach")}</option>
               </select>
               {settled && <small>{t("Lecturer settled")}</small>}
             </label>
