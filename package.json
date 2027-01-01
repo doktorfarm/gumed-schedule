@@ -13,13 +13,13 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
-    "@fontsource-variable/mona-sans": "^5.3.1",
+    "@fontsource-variable/mona-sans": "^6.0.1",
     "@supabase/auth-js": "^2.121.0",
     "date-fns": "^4.4.0",
     "date-fns-tz": "^3.2.0",
     "gsap": "^3.15.1",
     "leaflet": "^1.9.4",
-    "lucide": "^1.94.0",
+    "lucide": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -31,8 +31,8 @@
     "axe-core": "^4.14.1",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
-    "typescript": "^5.9.3",
-    "vite": "^7.3.8"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   },
   "private": true
 }
